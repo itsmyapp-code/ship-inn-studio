@@ -1296,234 +1296,6 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 </div>
               )}
 
-              {/* Royalty-Free Music Picker Drawer */}
-              {showMusicDrawer && (
-                <div className="bg-slate-50 border border-violet-200 rounded-2xl p-3.5 space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">Royalty-Free Music Library</p>
-                      <p className="text-[10px] text-slate-500">
-                        {jamendoEnabled
-                          ? 'Live Jamendo catalog • Tap play to preview'
-                          : 'Instant starter pack • Or upload your own MP3'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        stopMusicPreview()
-                        setShowMusicDrawer(false)
-                      }}
-                      className="p-1 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
-                      aria-label="Close music library"
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <input
-                      type="text"
-                      value={musicSearchQuery}
-                      onChange={(e) => setMusicSearchQuery(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          fetchMusicTracks(musicMood, musicSearchQuery)
-                        }
-                      }}
-                      placeholder="Search mood or track..."
-                      className="flex-1 min-h-[36px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:border-violet-500 focus:outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => fetchMusicTracks(musicMood, musicSearchQuery)}
-                      className="min-h-[36px] px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shrink-0"
-                    >
-                      Go
-                    </button>
-                    <input
-                      ref={musicFileInputRef}
-                      type="file"
-                      accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/aac"
-                      onChange={handleCustomMusicUpload}
-                      className="hidden"
-                    />
-                    <button
-                      type="button"
-                      disabled={isUploadingMusic}
-                      onClick={() => musicFileInputRef.current?.click()}
-                      title="Upload your own MP3/M4A file"
-                      className="min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition cursor-pointer shrink-0"
-                    >
-                      {isUploadingMusic ? '...' : 'MP3'}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                    {(['all', 'upbeat', 'corporate', 'chill', 'energetic', 'cinematic'] as const).map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setMusicMood(m)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold capitalize transition shrink-0 cursor-pointer ${
-                          musicMood === m
-                            ? 'bg-violet-600 text-white'
-                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                        }`}
-                      >
-                        {m}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="max-h-[210px] overflow-y-auto divide-y divide-slate-100 border border-slate-200 bg-white rounded-xl">
-                    {isLoadingMusic ? (
-                      <p className="text-xs text-slate-500 text-center py-5 animate-pulse">Loading royalty-free tracks...</p>
-                    ) : musicTracks.length === 0 ? (
-                      <p className="text-xs text-slate-500 text-center py-5">No matching tracks found.</p>
-                    ) : (
-                      musicTracks.map((track) => {
-                        const isSelected = musicUrl === track.audioUrl
-                        const isPreviewing = previewingTrackId === track.id
-                        return (
-                          <div
-                            key={track.id}
-                            className={`flex items-center justify-between gap-2 px-2.5 py-2 transition ${
-                              isSelected ? 'bg-violet-50/80' : 'hover:bg-slate-50'
-                            }`}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => toggleTrackPreview(track)}
-                              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition cursor-pointer ${
-                                isPreviewing
-                                  ? 'bg-violet-600 text-white'
-                                  : 'bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700'
-                              }`}
-                            >
-                              {isPreviewing ? '❚❚' : '▶'}
-                            </button>
-
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-bold text-slate-900 truncate">{track.title}</p>
-                              <p className="text-[10px] text-slate-500 truncate">
-                                {track.artist} • <span className="capitalize">{track.mood}</span>
-                              </p>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => {
-                                stopMusicPreview()
-                                setMusicUrl(track.audioUrl)
-                                setMusicTitle(track.title)
-                                setMusicArtist(track.artist)
-                                setShowMusicDrawer(false)
-                              }}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${
-                                isSelected
-                                  ? 'bg-emerald-600 text-white'
-                                  : 'bg-slate-900 hover:bg-violet-600 text-white'
-                              }`}
-                            >
-                              {isSelected ? 'Selected ✓' : 'Use'}
-                            </button>
-                          </div>
-                        )
-                      })
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Video Title / Text Overlay Drawer */}
-              {showOverlayDrawer && (
-                <div className="bg-slate-50 border border-sky-200 rounded-2xl p-3.5 space-y-3 shadow-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">Video Title / Text Overlay</p>
-                      <p className="text-[10px] text-slate-500">
-                        Shows over your video AND is baked into the Facebook share card!
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowOverlayDrawer(false)}
-                      className="p-1 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
-                      aria-label="Close text overlay editor"
-                    >
-                      ×
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      maxLength={85}
-                      value={overlayText}
-                      onChange={(e) => setOverlayText(e.target.value)}
-                      placeholder="e.g. Cosy Fireside Pints at Porlock Weir"
-                      className="flex-1 min-h-[38px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-sky-500 focus:outline-none"
-                    />
-                    {overlayText && (
-                      <button
-                        type="button"
-                        onClick={() => setOverlayText('')}
-                        className="text-[11px] font-bold text-red-600 hover:bg-red-50 px-2 py-1.5 rounded-lg cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-slate-600">Position</span>
-                    <div className="inline-flex bg-white p-0.5 rounded-xl border border-slate-200">
-                      {(['top', 'center', 'bottom'] as const).map((pos) => (
-                        <button
-                          key={pos}
-                          type="button"
-                          onClick={() => setOverlayPosition(pos)}
-                          className={`px-3 py-1 rounded-lg text-[11px] font-bold capitalize transition cursor-pointer ${
-                            overlayPosition === pos
-                              ? 'bg-sky-600 text-white shadow-xs'
-                              : 'text-slate-600 hover:text-slate-900'
-                          }`}
-                        >
-                          {pos}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    <span className="text-[11px] font-bold text-slate-600 block">Style</span>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                      {(
-                        [
-                          { id: 'brand', label: 'Navy + Gold', cls: 'bg-[#0A192F] text-amber-300 border-amber-400/40' },
-                          { id: 'bold', label: 'Bold Dark', cls: 'bg-black text-white border-slate-700' },
-                          { id: 'clean', label: 'Clean White', cls: 'bg-white text-slate-900 border-slate-300' },
-                          { id: 'orange', label: 'Orange Pop', cls: 'bg-gradient-to-r from-[#FF6B00] to-[#FF9F1C] text-white border-orange-400' },
-                        ] as const
-                      ).map((st) => (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => setOverlayStyle(st.id)}
-                          className={`px-2 py-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${st.cls} ${
-                            overlayStyle === st.id ? 'ring-2 ring-blue-500 ring-offset-1' : 'opacity-80 hover:opacity-100'
-                          }`}
-                        >
-                          {st.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
               {showSocialInput && (
                 <div className="space-y-3 p-4 bg-slate-50 border border-slate-200 rounded-2xl">
                   <div className="flex items-center justify-between">
@@ -1662,53 +1434,283 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
               <div className="pt-2 border-t border-slate-100 space-y-1">
                 <p className="text-xs font-bold text-slate-900 px-1 pb-1">Post settings</p>
 
-                {/* Add Music / Audio Row */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowMusicDrawer((prev) => !prev)
-                    setShowOverlayDrawer(false)
-                  }}
-                  className="w-full flex items-center justify-between gap-3 px-2 py-2.5 rounded-xl hover:bg-violet-50/70 transition cursor-pointer text-left"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 shrink-0 text-sm">
-                      🎵
+                {/* Add Music / Audio Row + Inline Drawer */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowMusicDrawer((prev) => !prev)
+                      setShowOverlayDrawer(false)
+                    }}
+                    className="w-full flex items-center justify-between gap-3 px-2 py-2.5 rounded-xl hover:bg-violet-50/70 transition cursor-pointer text-left"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-violet-100 flex items-center justify-center text-violet-700 shrink-0 text-sm">
+                        🎵
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900">Add music / audio</p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {musicTitle ? `Selected: ${musicTitle}` : 'Pick royalty-free music or upload MP3'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900">Add music / audio</p>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {musicTitle ? `Selected: ${musicTitle}` : 'Pick royalty-free music or upload MP3'}
-                      </p>
-                    </div>
-                  </div>
-                  <span className="text-slate-400 text-xs">{showMusicDrawer ? '▾' : '▸'}</span>
-                </button>
+                    <span className="text-slate-400 text-xs">{showMusicDrawer ? '▾' : '▸'}</span>
+                  </button>
 
-                {/* Video Title / Text Overlay Row */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowOverlayDrawer((prev) => !prev)
-                    setShowMusicDrawer(false)
-                  }}
-                  className="w-full flex items-center justify-between gap-3 px-2 py-2.5 rounded-xl hover:bg-sky-50/70 transition cursor-pointer text-left"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-sky-100 flex items-center justify-center text-sky-700 shrink-0 text-xs font-extrabold">
-                      Aa
+                  {showMusicDrawer && (
+                    <div className="mt-1 mb-2 mx-1 bg-slate-50 border border-violet-200 rounded-2xl p-3.5 space-y-3 shadow-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">Royalty-Free Music Library</p>
+                          <p className="text-[10px] text-slate-500">
+                            {jamendoEnabled
+                              ? 'Live Jamendo catalog • Tap play to preview'
+                              : 'Instant starter pack • Or upload your own MP3'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            stopMusicPreview()
+                            setShowMusicDrawer(false)
+                          }}
+                          className="p-1 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
+                          aria-label="Close music library"
+                        >
+                          ×
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value={musicSearchQuery}
+                          onChange={(e) => setMusicSearchQuery(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault()
+                              fetchMusicTracks(musicMood, musicSearchQuery)
+                            }
+                          }}
+                          placeholder="Search mood or track..."
+                          className="flex-1 min-h-[36px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs text-slate-900 focus:border-violet-500 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => fetchMusicTracks(musicMood, musicSearchQuery)}
+                          className="min-h-[36px] px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-xl transition cursor-pointer shrink-0"
+                        >
+                          Go
+                        </button>
+                        <input
+                          ref={musicFileInputRef}
+                          type="file"
+                          accept="audio/mpeg,audio/mp3,audio/mp4,audio/x-m4a,audio/wav,audio/ogg,audio/aac"
+                          onChange={handleCustomMusicUpload}
+                          className="hidden"
+                        />
+                        <button
+                          type="button"
+                          disabled={isUploadingMusic}
+                          onClick={() => musicFileInputRef.current?.click()}
+                          title="Upload your own MP3/M4A file"
+                          className="min-h-[36px] px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold rounded-xl transition cursor-pointer shrink-0"
+                        >
+                          {isUploadingMusic ? '...' : 'MP3'}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        {(['all', 'upbeat', 'corporate', 'chill', 'energetic', 'cinematic'] as const).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => setMusicMood(m)}
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold capitalize transition shrink-0 cursor-pointer ${
+                              musicMood === m
+                                ? 'bg-violet-600 text-white'
+                                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                            }`}
+                          >
+                            {m}
+                          </button>
+                        ))}
+                      </div>
+
+                      <div className="max-h-[210px] overflow-y-auto divide-y divide-slate-100 border border-slate-200 bg-white rounded-xl">
+                        {isLoadingMusic ? (
+                          <p className="text-xs text-slate-500 text-center py-5 animate-pulse">Loading royalty-free tracks...</p>
+                        ) : musicTracks.length === 0 ? (
+                          <p className="text-xs text-slate-500 text-center py-5">No matching tracks found.</p>
+                        ) : (
+                          musicTracks.map((track) => {
+                            const isSelected = musicUrl === track.audioUrl
+                            const isPreviewing = previewingTrackId === track.id
+                            return (
+                              <div
+                                key={track.id}
+                                className={`flex items-center justify-between gap-2 px-2.5 py-2 transition ${
+                                  isSelected ? 'bg-violet-50/80' : 'hover:bg-slate-50'
+                                }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => toggleTrackPreview(track)}
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition cursor-pointer ${
+                                    isPreviewing
+                                      ? 'bg-violet-600 text-white'
+                                      : 'bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700'
+                                  }`}
+                                >
+                                  {isPreviewing ? '❚❚' : '▶'}
+                                </button>
+
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-bold text-slate-900 truncate">{track.title}</p>
+                                  <p className="text-[10px] text-slate-500 truncate">
+                                    {track.artist} • <span className="capitalize">{track.mood}</span>
+                                  </p>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    stopMusicPreview()
+                                    setMusicUrl(track.audioUrl)
+                                    setMusicTitle(track.title)
+                                    setMusicArtist(track.artist)
+                                    setShowMusicDrawer(false)
+                                  }}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${
+                                    isSelected
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'bg-slate-900 hover:bg-violet-600 text-white'
+                                  }`}
+                                >
+                                  {isSelected ? 'Selected ✓' : 'Use'}
+                                </button>
+                              </div>
+                            )
+                          })
+                        )}
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-900">Video title / text overlay</p>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {overlayText.trim()
-                          ? `"${overlayText.trim()}"`
-                          : 'Shows over video & on Facebook share card'}
-                      </p>
+                  )}
+                </div>
+
+                {/* Video Title / Text Overlay Row + Inline Drawer */}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowOverlayDrawer((prev) => !prev)
+                      setShowMusicDrawer(false)
+                    }}
+                    className="w-full flex items-center justify-between gap-3 px-2 py-2.5 rounded-xl hover:bg-sky-50/70 transition cursor-pointer text-left"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-sky-100 flex items-center justify-center text-sky-700 shrink-0 text-xs font-extrabold">
+                        Aa
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-900">Video title / text overlay</p>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {overlayText.trim()
+                            ? `"${overlayText.trim()}"`
+                            : 'Shows over video & on Facebook share card'}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <span className="text-slate-400 text-xs">{showOverlayDrawer ? '▾' : '▸'}</span>
-                </button>
+                    <span className="text-slate-400 text-xs">{showOverlayDrawer ? '▾' : '▸'}</span>
+                  </button>
+
+                  {showOverlayDrawer && (
+                    <div className="mt-1 mb-2 mx-1 bg-slate-50 border border-sky-200 rounded-2xl p-3.5 space-y-3 shadow-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">Video Title / Text Overlay</p>
+                          <p className="text-[10px] text-slate-500">
+                            Shows over your video AND is baked into the Facebook share card!
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowOverlayDrawer(false)}
+                          className="p-1 text-slate-400 hover:text-slate-700 font-bold cursor-pointer"
+                          aria-label="Close text overlay editor"
+                        >
+                          ×
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          maxLength={85}
+                          value={overlayText}
+                          onChange={(e) => setOverlayText(e.target.value)}
+                          placeholder="e.g. Cosy Fireside Pints at Porlock Weir"
+                          className="flex-1 min-h-[38px] bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-900 focus:border-sky-500 focus:outline-none"
+                        />
+                        {overlayText && (
+                          <button
+                            type="button"
+                            onClick={() => setOverlayText('')}
+                            className="text-[11px] font-bold text-red-600 hover:bg-red-50 px-2 py-1.5 rounded-lg cursor-pointer"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-slate-600">Position</span>
+                        <div className="inline-flex bg-white p-0.5 rounded-xl border border-slate-200">
+                          {(['top', 'center', 'bottom'] as const).map((pos) => (
+                            <button
+                              key={pos}
+                              type="button"
+                              onClick={() => setOverlayPosition(pos)}
+                              className={`px-3 py-1 rounded-lg text-[11px] font-bold capitalize transition cursor-pointer ${
+                                overlayPosition === pos
+                                  ? 'bg-sky-600 text-white shadow-xs'
+                                  : 'text-slate-600 hover:text-slate-900'
+                              }`}
+                            >
+                              {pos}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="text-[11px] font-bold text-slate-600 block">Style</span>
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                          {(
+                            [
+                              { id: 'brand', label: 'Navy + Gold', cls: 'bg-[#0A192F] text-amber-300 border-amber-400/40' },
+                              { id: 'bold', label: 'Bold Dark', cls: 'bg-black text-white border-slate-700' },
+                              { id: 'clean', label: 'Clean White', cls: 'bg-white text-slate-900 border-slate-300' },
+                              { id: 'orange', label: 'Orange Pop', cls: 'bg-gradient-to-r from-[#FF6B00] to-[#FF9F1C] text-white border-orange-400' },
+                            ] as const
+                          ).map((st) => (
+                            <button
+                              key={st.id}
+                              type="button"
+                              onClick={() => setOverlayStyle(st.id)}
+                              className={`px-2 py-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${st.cls} ${
+                                overlayStyle === st.id ? 'ring-2 ring-blue-500 ring-offset-1' : 'opacity-80 hover:opacity-100'
+                              }`}
+                            >
+                              {st.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 {/* Silent Ambient Mode Toggle Switch */}
                 <div className="flex items-center justify-between gap-3 px-2 py-2.5 rounded-xl hover:bg-slate-50 transition">

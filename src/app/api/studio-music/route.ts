@@ -106,45 +106,65 @@ export async function GET(req: NextRequest) {
 
   if (jamendoClientId) {
     try {
-      const params = new URLSearchParams({
-        client_id: jamendoClientId,
-        format: 'json',
-        limit: '12',
-        audioformat: 'mp32',
-        order: 'popularity_total',
-        include: 'musicinfo',
-      })
-      if (query) params.set('search', query)
-      if (mood && mood !== 'all') params.set('fuzzytags', mood)
+      const fetchJamendo = async (withFilters: boolean) => {
+        const params = new URLSearchParams({
+          client_id: jamendoClientId,
+          format: 'json',
+          limit: withFilters ? '15' : '30',
+          audioformat: 'mp32',
+          include: 'musicinfo',
+        })
+        if (withFilters && query) params.set('search', query)
+        if (withFilters && mood && mood !== 'all') params.set('fuzzytags', mood)
 
-      const res = await fetch(`https://api.jamendo.com/v3.0/tracks/?${params.toString()}`, {
-        cache: 'no-store',
-      })
-
-      if (res.ok) {
+        const res = await fetch(`https://api.jamendo.com/v3.0/tracks/?${params.toString()}`, {
+          cache: 'no-store',
+        })
+        if (!res.ok) return []
         const json = await res.json()
-        const rawTracks = Array.isArray(json?.results) ? json.results : []
-        const tracks: MusicTrack[] = rawTracks
-          .filter((t: any) => t?.audio)
-          .map((t: any) => ({
+        return Array.isArray(json?.results) ? json.results : []
+      }
+
+      let rawTracks = await fetchJamendo(Boolean(query || (mood && mood !== 'all')))
+      if (rawTracks.length === 0) {
+        rawTracks = await fetchJamendo(false)
+      }
+
+      let tracks: MusicTrack[] = rawTracks
+        .filter((t: any) => t?.audio)
+        .map((t: any) => {
+          const genres: string[] = t?.musicinfo?.tags?.genres || []
+          const moodLabel = genres[0] || (mood && mood !== 'all' ? mood : 'royalty-free')
+          return {
             id: `jamendo-${t.id}`,
             title: t.name || 'Untitled Track',
             artist: t.artist_name || 'Jamendo Artist',
-            mood: mood || 'royalty-free',
+            mood: moodLabel,
             duration: Number(t.duration) || 120,
             audioUrl: t.audio,
             source: 'jamendo' as const,
             license: t.license_ccurl || 'Creative Commons (Jamendo)',
-          }))
+          }
+        })
 
-        if (tracks.length > 0) {
-          return NextResponse.json({
-            success: true,
-            provider: 'jamendo',
-            jamendoEnabled: true,
-            tracks,
-          })
-        }
+      if (query && tracks.length > 0) {
+        const q = query.toLowerCase()
+        const matched = tracks.filter(
+          (t) =>
+            t.title.toLowerCase().includes(q) ||
+            t.artist.toLowerCase().includes(q) ||
+            t.mood.toLowerCase().includes(q)
+        )
+        if (matched.length > 0) tracks = matched
+      }
+
+      if (tracks.length > 0) {
+        return NextResponse.json({
+          success: true,
+          provider: 'jamendo',
+          jamendoEnabled: true,
+          tracks: tracks.slice(0, 15),
+        })
       }
     } catch (err) {
       console.warn('[studio-music] Jamendo search fallback:', err)
