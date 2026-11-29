@@ -109,9 +109,12 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   }
 
   const isVideoReel = Boolean(post.videoUrl)
+  const isMultiPhoto = !isVideoReel && Array.isArray(post.coverImages) && post.coverImages.length > 1
   const overlayVersion = post.overlayText ? `&ov=${encodeURIComponent(post.overlayStyle || 'brand')}` : ''
   let imageUrl = isVideoReel
     ? `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}&v=play2${overlayVersion}`
+    : isMultiPhoto
+    ? `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}&v=collage${post.coverImages.length}`
     : post.coverImage || DEFAULT_IMAGE
   if (imageUrl.startsWith('data:image')) {
     imageUrl = `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}`

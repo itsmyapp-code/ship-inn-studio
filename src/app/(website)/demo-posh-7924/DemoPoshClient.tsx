@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import SmartImage from '@/components/SmartImage'
 import SocialVideoEmbed from '@/components/SocialVideoEmbed'
+import PhotoGalleryGrid from '@/components/PhotoGalleryGrid'
 import { compressImage, CompressionResult } from '@/lib/imageCompressor'
 import { trackEvent } from '@/lib/analytics'
 
@@ -16,6 +17,7 @@ interface DemoPostItem {
   location?: string
   excerpt: string
   coverImage: string
+  coverImages?: string[]
   videoUrl?: string
   musicUrl?: string
   musicTitle?: string
@@ -457,6 +459,13 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
                       overlayPosition={item.overlayPosition}
                       overlayStyle={item.overlayStyle}
                     />
+                  </div>
+                ) : item.coverImages && item.coverImages.length > 1 ? (
+                  <div className="relative w-full bg-slate-950 overflow-hidden">
+                    <PhotoGalleryGrid images={item.coverImages} alt={item.title} heightClass="h-72 sm:h-84" />
+                    <div className="absolute top-3 left-3 z-20 bg-slate-950/80 backdrop-blur-xs text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/20 pointer-events-none">
+                      📷 {item.coverImages.length} Photos
+                    </div>
                   </div>
                 ) : (
                   <div className="relative h-72 sm:h-84 w-full bg-slate-950 overflow-hidden flex items-center justify-center group">

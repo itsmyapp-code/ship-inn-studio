@@ -6,6 +6,7 @@ import SmartImage from '@/components/SmartImage'
 import { compressImage } from '@/lib/imageCompressor'
 import { upload } from '@vercel/blob/client'
 import SocialVideoEmbed from '@/components/SocialVideoEmbed'
+import PhotoGalleryGrid from '@/components/PhotoGalleryGrid'
 import { normalizeSocialUrl, NormalizedSocial } from '@/lib/socialUrlHelper'
 
 const STAFF_DEFAULT_PIN = '1572'
@@ -30,6 +31,7 @@ interface PublishedItem {
   location?: string
   excerpt: string
   coverImage?: string
+  coverImages?: string[]
   videoUrl?: string
   videoFileName?: string
   platform?: 'facebook' | 'instagram'
@@ -91,8 +93,7 @@ export default function StaffPwaClient() {
   const [normalizedSocial, setNormalizedSocial] = useState<NormalizedSocial | null>(null)
   const [socialParseError, setSocialParseError] = useState<string | null>(null)
 
-  const [photoFile, setPhotoFile] = useState<File | null>(null)
-  const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null)
+  const [photoItems, setPhotoItems] = useState<{ id: string; file: File; dataUrl: string }[]>([])
   const [isCompressingPhoto, setIsCompressingPhoto] = useState(false)
 
   const [videoFile, setVideoFile] = useState<File | null>(null)
@@ -325,41 +326,62 @@ export default function StaffPwaClient() {
     }
   }
 
-  // Unified File Handler (Photos OR Videos via click or drag-and-drop)
-  const processUnifiedFile = async (file: File) => {
-    if (!file) return
+  // Unified Multi-File Handler (Multiple Photos OR Single Video via click or drag-and-drop)
+  const processUnifiedFiles = async (filesInput: FileList | File[]) => {
+    const files = Array.from(filesInput || [])
+    if (files.length === 0) return
+
     setShowSocialInput(false)
     setSocialLink('')
     setNormalizedSocial(null)
     setSocialParseError(null)
 
-    if (file.type.startsWith('image/')) {
+    const imageFiles = files.filter((f) => f.type.startsWith('image/'))
+    const videoCandidate = files.find((f) => f.type.startsWith('video/'))
+
+    if (imageFiles.length > 0) {
       setMediaTab('photo')
       setVideoFile(null)
       setVideoFileUrl(null)
       setVideoThumbnailPreview(null)
       setVideoFileSize(null)
-      setPhotoFile(file)
       setIsCompressingPhoto(true)
       try {
-        const res = await compressImage(file, { maxWidthOrHeight: 1200, quality: 0.8 })
-        setPhotoDataUrl(res.dataUrl)
-      } catch {
-        setPhotoDataUrl(URL.createObjectURL(file))
+        const remainingSlots = Math.max(0, 10 - photoItems.length)
+        const batch = imageFiles.slice(0, remainingSlots)
+        if (batch.length === 0) {
+          alert('You can attach up to 10 photos per post.')
+          return
+        }
+        const processed: { id: string; file: File; dataUrl: string }[] = []
+        for (const file of batch) {
+          let dataUrl = ''
+          try {
+            const res = await compressImage(file, { maxWidthOrHeight: 1200, quality: 0.8 })
+            dataUrl = res.dataUrl
+          } catch {
+            dataUrl = URL.createObjectURL(file)
+          }
+          processed.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            file,
+            dataUrl,
+          })
+        }
+        setPhotoItems((prev) => [...prev, ...processed].slice(0, 10))
       } finally {
         setIsCompressingPhoto(false)
       }
       return
     }
 
-    if (file.type.startsWith('video/')) {
+    if (videoCandidate) {
       setMediaTab('video')
-      setPhotoFile(null)
-      setPhotoDataUrl(null)
-      const sizeMB = (file.size / (1024 * 1024)).toFixed(1)
-      setVideoFile(file)
+      setPhotoItems([])
+      const sizeMB = (videoCandidate.size / (1024 * 1024)).toFixed(1)
+      setVideoFile(videoCandidate)
       setVideoFileSize(`${sizeMB} MB`)
-      const blobUrl = URL.createObjectURL(file)
+      const blobUrl = URL.createObjectURL(videoCandidate)
       setVideoFileUrl(blobUrl)
 
       const video = document.createElement('video')
@@ -385,11 +407,10 @@ export default function StaffPwaClient() {
     }
   }
 
-  // Photo Selection with WebP compression
+  // Photo Selection with WebP compression (supports multiple photos)
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    await processUnifiedFile(file)
+    if (!e.target.files || e.target.files.length === 0) return
+    await processUnifiedFiles(e.target.files)
   }
 
   // Video Selection & Canvas Frame Extraction
@@ -455,7 +476,7 @@ export default function StaffPwaClient() {
   // Can Submit Check
   const isPostReady = Boolean(
     (mediaTab === 'social' && normalizedSocial) ||
-    (mediaTab === 'photo' && (photoFile || photoDataUrl)) ||
+    (mediaTab === 'photo' && photoItems.length > 0) ||
     (mediaTab === 'video' && videoFile)
   )
 
@@ -463,7 +484,7 @@ export default function StaffPwaClient() {
   const handlePostSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!isPostReady) {
-      alert('Please add a valid Reel link, Flyer image, or Video clip.')
+      alert('Please add a valid Reel link, Photo(s), or Video clip.')
       return
     }
 
@@ -472,10 +493,11 @@ export default function StaffPwaClient() {
 
     try {
       let finalMediaUrl = ''
-      let finalCoverImage = photoDataUrl || videoThumbnailPreview || '/images/Ship -new-thatch.webp'
+      let finalCoverImage = photoItems[0]?.dataUrl || videoThumbnailPreview || '/images/Ship -new-thatch.webp'
+      let finalCoverImages: string[] | undefined = undefined
       let finalPdfUrl: string | undefined = undefined
 
-      // 1. Direct Video Upload via Vercel Blob
+      // 1. Direct Video or Multi-Photo Upload via Vercel Blob
       if (mediaTab === 'video' && videoFile) {
         setUploadStatusText('Uploading video to Edge CDN...')
         const newBlob = await upload(videoFile.name, videoFile, {
@@ -483,19 +505,28 @@ export default function StaffPwaClient() {
           handleUploadUrl: '/api/upload-video',
         })
         finalMediaUrl = newBlob.url
-      } else if (mediaTab === 'photo' && photoFile) {
-        setUploadStatusText('Uploading flyer image...')
-        try {
-          const uniqueFilename = `flyer-${Date.now()}-${photoFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`
-          const newBlob = await upload(uniqueFilename, photoFile, {
-            access: 'public',
-            handleUploadUrl: '/api/upload-video',
-          })
-          finalCoverImage = newBlob.url
-          finalMediaUrl = newBlob.url
-        } catch {
-          finalCoverImage = photoDataUrl || ''
+      } else if (mediaTab === 'photo' && photoItems.length > 0) {
+        const uploadedUrls: string[] = []
+        for (let i = 0; i < photoItems.length; i++) {
+          const item = photoItems[i]
+          setUploadStatusText(
+            photoItems.length > 1
+              ? `Uploading photo ${i + 1} of ${photoItems.length}...`
+              : 'Uploading flyer image...'
+          )
+          try {
+            const uniqueFilename = `flyer-${Date.now()}-${i}-${item.file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`
+            const newBlob = await upload(uniqueFilename, item.file, {
+              access: 'public',
+              handleUploadUrl: '/api/upload-video',
+            })
+            uploadedUrls.push(newBlob?.url || item.dataUrl)
+          } catch {
+            uploadedUrls.push(item.dataUrl)
+          }
         }
+        finalCoverImages = uploadedUrls.filter(Boolean)
+        finalCoverImage = finalCoverImages[0] || '/images/Ship -new-thatch.webp'
       } else if (mediaTab === 'social' && normalizedSocial) {
         finalMediaUrl = normalizedSocial.url
       }
@@ -545,6 +576,7 @@ export default function StaffPwaClient() {
         location: postType === 'event' ? location : undefined,
         excerpt: excerptText,
         coverImage: finalCoverImage,
+        coverImages: finalCoverImages,
         videoUrl: finalMediaUrl || undefined,
         videoFileName: mediaTab === 'video' && videoFile ? videoFile.name : undefined,
         platform: normalizedSocial?.platform,
@@ -592,8 +624,7 @@ export default function StaffPwaClient() {
       setExtendedSummary('')
       setSocialLink('')
       setNormalizedSocial(null)
-      setPhotoFile(null)
-      setPhotoDataUrl(null)
+      setPhotoItems([])
       setVideoFile(null)
       setVideoFileUrl(null)
       setVideoThumbnailPreview(null)
@@ -945,10 +976,12 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
               <input
                 ref={unifiedFileInputRef}
                 type="file"
+                multiple
                 accept="image/*,video/mp4,video/quicktime,video/webm"
                 onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) processUnifiedFile(file)
+                  if (e.target.files && e.target.files.length > 0) {
+                    processUnifiedFiles(e.target.files)
+                  }
                   e.target.value = ''
                 }}
                 className="hidden"
@@ -956,10 +989,12 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
               <input
                 ref={photoOnlyInputRef}
                 type="file"
+                multiple
                 accept="image/*"
                 onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) processUnifiedFile(file)
+                  if (e.target.files && e.target.files.length > 0) {
+                    processUnifiedFiles(e.target.files)
+                  }
                   e.target.value = ''
                 }}
                 className="hidden"
@@ -969,15 +1004,16 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 type="file"
                 accept="video/mp4,video/quicktime,video/webm"
                 onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  if (file) processUnifiedFile(file)
+                  if (e.target.files && e.target.files.length > 0) {
+                    processUnifiedFiles(e.target.files)
+                  }
                   e.target.value = ''
                 }}
                 className="hidden"
               />
 
               {/* Unified Drag-and-Drop Media Zone (Facebook "Add photos or videos / or drag and drop") */}
-              {!photoDataUrl && !videoFileUrl && !showSocialInput && (
+              {photoItems.length === 0 && !videoFileUrl && !showSocialInput && (
                 <div
                   role="button"
                   tabIndex={0}
@@ -993,8 +1029,9 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                   onDrop={(e) => {
                     e.preventDefault()
                     setIsDragging(false)
-                    const file = e.dataTransfer.files?.[0]
-                    if (file) processUnifiedFile(file)
+                    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                      processUnifiedFiles(e.dataTransfer.files)
+                    }
                   }}
                   className={`flex flex-col items-center justify-center min-h-[148px] rounded-2xl border-2 border-dashed transition-all cursor-pointer p-6 text-center ${
                     isDragging
@@ -1010,34 +1047,120 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                     </svg>
                   </div>
                   <span className="text-sm font-bold text-slate-900">Add photos or videos</span>
-                  <span className="text-xs text-slate-500 mt-0.5">or drag and drop</span>
+                  <span className="text-xs text-slate-500 mt-0.5">Select multiple photos or drag and drop</span>
                 </div>
               )}
 
               {isCompressingPhoto && (
                 <p className="text-xs text-blue-600 font-semibold animate-pulse text-center py-2">
-                  Optimizing photo to lightweight WebP...
+                  Optimising photos to lightweight WebP...
                 </p>
               )}
 
-              {photoDataUrl && (
-                <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 p-3 flex justify-center">
-                  <img
-                    src={photoDataUrl}
-                    alt="Attached preview"
-                    className="max-h-[340px] w-auto rounded-xl object-contain shadow-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPhotoFile(null)
-                      setPhotoDataUrl(null)
-                    }}
-                    aria-label="Remove photo"
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 shadow-sm flex items-center justify-center font-bold cursor-pointer transition"
-                  >
-                    ×
-                  </button>
+              {/* Facebook-Style Multi-Photo Preview Grid */}
+              {photoItems.length > 0 && (
+                <div
+                  onDragOver={(e) => {
+                    e.preventDefault()
+                    setIsDragging(true)
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault()
+                    setIsDragging(false)
+                    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                      processUnifiedFiles(e.dataTransfer.files)
+                    }
+                  }}
+                  className={`relative rounded-2xl overflow-hidden border bg-slate-50 p-3 space-y-2.5 transition ${
+                    isDragging ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-bold text-slate-700">
+                      {photoItems.length === 1 ? '1 Photo Ready' : `${photoItems.length} Photos Ready`}{' '}
+                      <span className="text-[10px] font-medium text-slate-400">(max 10)</span>
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      {photoItems.length < 10 && (
+                        <button
+                          type="button"
+                          onClick={() => photoOnlyInputRef.current?.click()}
+                          className="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer transition"
+                        >
+                          + Add More
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setPhotoItems([])}
+                        aria-label="Remove all photos"
+                        className="px-2 py-1 rounded-lg bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 text-[11px] font-bold cursor-pointer transition"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  {photoItems.length === 1 ? (
+                    <div className="relative flex justify-center">
+                      <img
+                        src={photoItems[0].dataUrl}
+                        alt="Attached preview"
+                        className="max-h-[340px] w-auto rounded-xl object-contain shadow-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setPhotoItems([])}
+                        aria-label="Remove photo"
+                        className="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/95 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 shadow-sm flex items-center justify-center font-bold cursor-pointer transition"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ) : (
+                    <div
+                      className={`grid gap-2 ${
+                        photoItems.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+                      }`}
+                    >
+                      {photoItems.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-white"
+                        >
+                          <img
+                            src={item.dataUrl}
+                            alt={`Photo ${idx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          <span className="absolute bottom-1.5 left-1.5 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-bold">
+                            {idx === 0 ? 'Cover' : idx + 1}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPhotoItems((prev) => prev.filter((p) => p.id !== item.id))
+                            }
+                            aria-label={`Remove photo ${idx + 1}`}
+                            className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-white/95 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 shadow-xs flex items-center justify-center text-xs font-bold cursor-pointer transition"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                      {photoItems.length < 10 && (
+                        <button
+                          type="button"
+                          onClick={() => photoOnlyInputRef.current?.click()}
+                          className="aspect-square rounded-xl border-2 border-dashed border-slate-300 hover:border-blue-500 bg-white hover:bg-blue-50/40 flex flex-col items-center justify-center gap-1 text-slate-500 hover:text-blue-600 transition cursor-pointer"
+                        >
+                          <span className="text-lg font-bold">+</span>
+                          <span className="text-[11px] font-bold">Add Photo</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1465,7 +1588,7 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                   type="button"
                   onClick={() => photoOnlyInputRef.current?.click()}
                   className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    mediaTab === 'photo' && photoDataUrl
+                    mediaTab === 'photo' && photoItems.length > 0
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
                       : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
                   }`}
@@ -1475,7 +1598,7 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                     <circle cx="9" cy="9" r="2" />
                     <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
                   </svg>
-                  <span>Photo / Flyer</span>
+                  <span>{photoItems.length > 0 ? `Photos (${photoItems.length})` : 'Photos / Flyer'}</span>
                 </button>
 
                 <button
@@ -1499,8 +1622,7 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                   onClick={() => {
                     setShowSocialInput(true)
                     setMediaTab('social')
-                    setPhotoFile(null)
-                    setPhotoDataUrl(null)
+                    setPhotoItems([])
                     setVideoFile(null)
                     setVideoFileUrl(null)
                   }}
@@ -1841,9 +1963,19 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                           overlayStyle={item.overlayStyle}
                         />
                       </div>
-                    ) : item.coverImage ? (
-                      <div className="rounded-2xl overflow-hidden border border-slate-200 max-w-[280px]">
-                        <img src={item.coverImage} alt={item.title} className="w-full h-auto object-cover" />
+                    ) : (item.coverImages?.length || item.coverImage) ? (
+                      <div className="rounded-2xl overflow-hidden border border-slate-200 max-w-[320px]">
+                        <PhotoGalleryGrid
+                          images={
+                            item.coverImages && item.coverImages.length > 0
+                              ? item.coverImages
+                              : item.coverImage
+                              ? [item.coverImage]
+                              : []
+                          }
+                          alt={item.title}
+                          heightClass="h-56"
+                        />
                       </div>
                     ) : null}
 

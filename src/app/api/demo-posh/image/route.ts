@@ -78,6 +78,46 @@ export async function GET(req: NextRequest) {
     }
 
     const isVideoReel = Boolean(item.videoUrl)
+    const photoList: string[] = Array.isArray(item.coverImages)
+      ? item.coverImages
+          .filter((u: unknown): u is string => typeof u === 'string' && u.trim().length > 0)
+          .map((u: string) => (u.startsWith('/') ? `https://www.theshipinnporlockweir.co.uk${encodeURI(u)}` : u))
+      : []
+    const isMultiPhoto = !isVideoReel && photoList.length > 1
+
+    const renderJpegCard = async (element: React.ReactElement): Promise<Response> => {
+      const imgRes = new ImageResponse(element, {
+        width: 1200,
+        height: 630,
+      })
+
+      try {
+        const sharpMod = await import('sharp')
+        const sharpFn = sharpMod.default || (sharpMod as any)
+        const pngBuffer = Buffer.from(await imgRes.arrayBuffer())
+        const jpegBuffer = await sharpFn(pngBuffer)
+          .jpeg({ quality: 82, mozjpeg: true })
+          .toBuffer()
+
+        return new NextResponse(new Uint8Array(jpegBuffer), {
+          status: 200,
+          headers: {
+            'Content-Type': 'image/jpeg',
+            'Content-Length': String(jpegBuffer.length),
+            'Cache-Control': cacheHeader,
+          },
+        })
+      } catch (compressErr) {
+        console.warn('[demo-posh/image] JPEG compression fallback to PNG:', compressErr)
+        return new ImageResponse(element, {
+          width: 1200,
+          height: 630,
+          headers: {
+            'Cache-Control': cacheHeader,
+          },
+        })
+      }
+    }
 
     // Render 1200x630 Facebook-ready OG card with Play button + optional baked Text Overlay for video reels
     if (isVideoReel) {
@@ -246,38 +286,119 @@ export async function GET(req: NextRequest) {
         ...children
       )
 
-      const imgRes = new ImageResponse(element, {
-        width: 1200,
-        height: 630,
-      })
+      return await renderJpegCard(element)
+    }
 
-      // Compress 1200x630 PNG (~1.2MB) to lightweight JPEG (~65KB) so WhatsApp (300KB limit), iMessage, and Facebook always render it
-      try {
-        const sharpMod = await import('sharp')
-        const sharpFn = sharpMod.default || (sharpMod as any)
-        const pngBuffer = Buffer.from(await imgRes.arrayBuffer())
-        const jpegBuffer = await sharpFn(pngBuffer)
-          .jpeg({ quality: 82, mozjpeg: true })
-          .toBuffer()
+    // For multi-photo posts (2+ images), render a crisp 1200x630 Facebook/WhatsApp collage JPEG card
+    if (isMultiPhoto) {
+      const count = photoList.length
+      const gap = 6
+      const halfW = Math.floor((1200 - gap) / 2)
+      const halfH = Math.floor((630 - gap) / 2)
 
-        return new NextResponse(new Uint8Array(jpegBuffer), {
-          status: 200,
-          headers: {
-            'Content-Type': 'image/jpeg',
-            'Content-Length': String(jpegBuffer.length),
-            'Cache-Control': cacheHeader,
-          },
-        })
-      } catch (compressErr) {
-        console.warn('[demo-posh/image] JPEG compression fallback to PNG:', compressErr)
-        return new ImageResponse(element, {
-          width: 1200,
-          height: 630,
-          headers: {
-            'Cache-Control': cacheHeader,
-          },
-        })
+      let collageContent: React.ReactNode
+      if (count === 2) {
+        collageContent = React.createElement(
+          'div',
+          { style: { width: '1200px', height: '630px', display: 'flex', flexDirection: 'row', backgroundColor: '#0A192F' } },
+          React.createElement('img', { src: photoList[0], alt: '', style: { width: `${halfW}px`, height: '630px', objectFit: 'cover', marginRight: `${gap}px` } }),
+          React.createElement('img', { src: photoList[1], alt: '', style: { width: `${1200 - halfW - gap}px`, height: '630px', objectFit: 'cover' } })
+        )
+      } else if (count === 3) {
+        collageContent = React.createElement(
+          'div',
+          { style: { width: '1200px', height: '630px', display: 'flex', flexDirection: 'row', backgroundColor: '#0A192F' } },
+          React.createElement('img', { src: photoList[0], alt: '', style: { width: `${halfW}px`, height: '630px', objectFit: 'cover', marginRight: `${gap}px` } }),
+          React.createElement(
+            'div',
+            { style: { width: `${1200 - halfW - gap}px`, height: '630px', display: 'flex', flexDirection: 'column' } },
+            React.createElement('img', { src: photoList[1], alt: '', style: { width: '100%', height: `${halfH}px`, objectFit: 'cover', marginBottom: `${gap}px` } }),
+            React.createElement('img', { src: photoList[2], alt: '', style: { width: '100%', height: `${630 - halfH - gap}px`, objectFit: 'cover' } })
+          )
+        )
+      } else {
+        const extra = count - 4
+        collageContent = React.createElement(
+          'div',
+          { style: { width: '1200px', height: '630px', display: 'flex', flexDirection: 'column', backgroundColor: '#0A192F' } },
+          React.createElement(
+            'div',
+            { style: { width: '1200px', height: `${halfH}px`, display: 'flex', flexDirection: 'row', marginBottom: `${gap}px` } },
+            React.createElement('img', { src: photoList[0], alt: '', style: { width: `${halfW}px`, height: `${halfH}px`, objectFit: 'cover', marginRight: `${gap}px` } }),
+            React.createElement('img', { src: photoList[1], alt: '', style: { width: `${1200 - halfW - gap}px`, height: `${halfH}px`, objectFit: 'cover' } })
+          ),
+          React.createElement(
+            'div',
+            { style: { width: '1200px', height: `${630 - halfH - gap}px`, display: 'flex', flexDirection: 'row' } },
+            React.createElement('img', { src: photoList[2], alt: '', style: { width: `${halfW}px`, height: '100%', objectFit: 'cover', marginRight: `${gap}px` } }),
+            React.createElement(
+              'div',
+              { style: { position: 'relative', width: `${1200 - halfW - gap}px`, height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' } },
+              React.createElement('img', { src: photoList[3], alt: '', style: { width: '100%', height: '100%', objectFit: 'cover' } }),
+              extra > 0
+                ? React.createElement(
+                    'div',
+                    {
+                      style: {
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: '100%',
+                        backgroundColor: 'rgba(10, 25, 47, 0.62)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#FFFFFF',
+                        fontSize: '76px',
+                        fontWeight: 900,
+                      },
+                    },
+                    `+${extra}`
+                  )
+                : null
+            )
+          )
+        )
       }
+
+      const collageWrapper = React.createElement(
+        'div',
+        {
+          style: {
+            width: '1200px',
+            height: '630px',
+            display: 'flex',
+            position: 'relative',
+            backgroundColor: '#0A192F',
+            overflow: 'hidden',
+          },
+        },
+        collageContent,
+        React.createElement(
+          'div',
+          {
+            style: {
+              position: 'absolute',
+              bottom: '22px',
+              left: '22px',
+              padding: '10px 20px',
+              borderRadius: '9999px',
+              backgroundColor: 'rgba(10, 25, 47, 0.86)',
+              border: '2px solid rgba(251, 191, 36, 0.6)',
+              color: '#FFFFFF',
+              fontSize: '24px',
+              fontWeight: 800,
+              display: 'flex',
+              alignItems: 'center',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+            },
+          },
+          `${count} Photos • Tap to View Gallery`
+        )
+      )
+
+      return await renderJpegCard(collageWrapper)
     }
 
     if (!raw) {
