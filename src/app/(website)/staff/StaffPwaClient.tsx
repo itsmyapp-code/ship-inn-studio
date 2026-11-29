@@ -18,7 +18,7 @@ interface MusicTrackItem {
   mood: string
   duration: number
   audioUrl: string
-  source: 'jamendo' | 'starter'
+  source: 'incompetech' | 'jamendo' | 'starter'
   license?: string
 }
 
@@ -1465,7 +1465,7 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                           <p className="text-xs font-bold text-slate-900">Royalty-Free Music Library</p>
                           <p className="text-[10px] text-slate-500">
                             {jamendoEnabled
-                              ? 'Live Jamendo catalog • Tap play to preview'
+                              ? '1,400+ Instrumental Tracks • Tap play to preview'
                               : 'Instant starter pack • Or upload your own MP3'}
                           </p>
                         </div>
