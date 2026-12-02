@@ -489,6 +489,36 @@ export default function CampaignStudioClient() {
                 placeholder="Or paste an image web link (https://...)"
                 className="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 focus:outline-none focus:bg-white focus:border-blue-600"
               />
+
+              {/* Editable Photo Caption & Click Link */}
+              {draft.heroImageUrl && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Photo Caption <span className="text-slate-400 font-normal">(leave blank to hide)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.heroCaption}
+                      onChange={(e) => setDraft({ ...draft, heroCaption: e.target.value })}
+                      placeholder="e.g. Tap above to explore our menus"
+                      className="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                      Photo Click Link
+                    </label>
+                    <input
+                      type="url"
+                      value={draft.heroLinkUrl}
+                      onChange={(e) => setDraft({ ...draft, heroLinkUrl: e.target.value })}
+                      placeholder="https://www.theshipinnporlockweir.co.uk/..."
+                      className="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-blue-600"
+                    />
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Body Copy */}
