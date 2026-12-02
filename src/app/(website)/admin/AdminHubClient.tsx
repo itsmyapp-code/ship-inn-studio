@@ -217,6 +217,15 @@ export default function AdminHubClient() {
       badge: 'DEMO ONLY',
       badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
       accent: 'hover:border-amber-400'
+    },
+    {
+      title: 'Gift Vouchers (DEMO ONLY)',
+      subtitle: 'DEMO ONLY — Interactive preview of the Online Gift Voucher storefront, live printable PDF generator & bar QR redemption ledger.',
+      href: '/demo-vouchers-7924',
+      icon: '🎁',
+      badge: 'DEMO ONLY',
+      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
+      accent: 'hover:border-amber-400'
     }
   ]
 
