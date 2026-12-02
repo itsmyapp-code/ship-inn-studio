@@ -1,4 +1,14 @@
-export type CampaignTemplateId = 'christmas' | 'shipwreck' | 'events' | 'general'
+export type CampaignTemplateId =
+  | 'events'
+  | 'general'
+  | 'christmas'
+  | 'newyear'
+  | 'valentines'
+  | 'mothersday'
+  | 'easter'
+  | 'fathersday'
+  | 'shipwreck'
+  | 'sundayroast'
 
 export interface PromoVoucherAttachment {
   enabled: boolean
@@ -99,6 +109,108 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink',
     secondaryCtaText: 'Contact & Bookings',
     secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact'
+  },
+  newyear: {
+    templateId: 'newyear',
+    subject: "New Year's Eve Celebrations at The Ship Inn, Porlock Weir",
+    preheader: 'Ring in the New Year by Porlock Weir Harbour with fine West Country dining, live music & midnight cheer.',
+    eyebrow: "NEW YEAR'S EVE  •  THE SHIP INN, PORLOCK WEIR",
+    headline: "New Year's Eve by the Harbour",
+    subheadline: 'Fine Coastal Dining, Live Music & Midnight Toast',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    heroCaption: 'Celebrate New Year’s Eve beside our roaring 15th-century hearth',
+    bodyParagraphs:
+      'Welcome the New Year in unforgettable style at The Ship Inn, Porlock Weir.\n\nEnjoy our special New Year’s Eve menu showcasing the finest local Exmoor produce and Porlock Bay seafood, followed by great company, local real ales, and a midnight toast by the harbour.\n\nTables and overnight rooms are strictly limited — reserve early to avoid disappointment!',
+    primaryCtaText: "Book Your New Year's Table →",
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    secondaryCtaText: 'View Food & Drink Menus',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink'
+  },
+  valentines: {
+    templateId: 'valentines',
+    subject: "Valentine's Evening by the Sea at The Ship Inn, Porlock Weir",
+    preheader: 'Candlelit tables, roaring log fires, fresh Porlock Bay oysters & romantic coastal stays.',
+    eyebrow: "VALENTINE'S EVENING  •  THE SHIP INN, PORLOCK WEIR",
+    headline: "Candlelit Valentine's by the Sea",
+    subheadline: 'Romantic Dining, Fine Wines & Cosy Harbourside Rooms',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    heroCaption: 'Treat someone special to an intimate candlelit supper at Porlock Weir',
+    bodyParagraphs:
+      'Escape to Porlock Weir Harbour for an intimate candlelit Valentine’s supper in our historic 15th-century inn.\n\nOur kitchen team has crafted a romantic seasonal menu featuring fresh Porlock Bay oysters, West Country steaks, decadent desserts, and carefully paired wines.\n\nWhy not make a night of it? Ask about our cosy harbour-view rooms for a peaceful Exmoor coastal retreat.',
+    primaryCtaText: "Reserve a Valentine's Table →",
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    secondaryCtaText: 'Explore Our Rooms',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/rooms'
+  },
+  mothersday: {
+    templateId: 'mothersday',
+    subject: "Treat Mum This Mother's Day at The Ship Inn, Porlock Weir",
+    preheader: 'Traditional West Country Sunday lunch, sea air & a warm Exmoor welcome for Mum.',
+    eyebrow: "MOTHER'S DAY  •  THE SHIP INN, PORLOCK WEIR",
+    headline: "Mother's Day by the Harbour",
+    subheadline: 'Traditional Sunday Roasts, Coastal Views & Sweet Treats for Mum',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink',
+    heroCaption: 'Celebrate Mum with a relaxed Sunday lunch at The Ship Inn',
+    bodyParagraphs:
+      'Say thank you to Mum this Mother’s Day with a relaxed family lunch beside Porlock Weir Harbour.\n\nEnjoy our famous West Country Sunday Roasts with all the trimmings, fresh local seafood, homemade puddings, and a glass of fizz by the fire.\n\nMother’s Day is always one of our busiest Sundays of the year — book your family table early!',
+    primaryCtaText: "Book Mother's Day Lunch →",
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    secondaryCtaText: 'Explore Our Menus',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink'
+  },
+  easter: {
+    templateId: 'easter',
+    subject: 'Easter Weekend by the Sea at The Ship Inn, Porlock Weir',
+    preheader: 'Spring coastal walks, fresh Exmoor ales, family dining & Easter Sunday roasts at Porlock Weir.',
+    eyebrow: 'EASTER WEEKEND  •  THE SHIP INN, PORLOCK WEIR',
+    headline: 'Spring & Easter at Porlock Weir',
+    subheadline: 'Coastal Walks, Family Dining & Easter Sunday Roasts',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink',
+    heroCaption: 'Enjoy spring sunshine and hearty coastal dining at The Ship Inn',
+    bodyParagraphs:
+      'Spring has arrived on the Exmoor coast, and we are ready to welcome you for a wonderful Easter Bank Holiday weekend at The Ship Inn!\n\nWhether you are walking the South West Coast Path with the dog, stopping in for Good Friday fish & chips, or gathering the family for Easter Sunday Roast, our harbourside tables and garden are waiting.\n\nReserve your table early to guarantee your spot over the Easter weekend.',
+    primaryCtaText: 'Book Your Easter Table →',
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    secondaryCtaText: 'See Food & Drink Menus',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink'
+  },
+  fathersday: {
+    templateId: 'fathersday',
+    subject: "Father's Day Ales & Sunday Roast at The Ship Inn, Porlock Weir",
+    preheader: 'Proper Exmoor real ales, hearty West Country roasts & harbour views for Dad.',
+    eyebrow: "FATHER'S DAY  •  THE SHIP INN, PORLOCK WEIR",
+    headline: "Father's Day at The Ship Inn",
+    subheadline: 'Exmoor Real Ales, Hearty Sunday Roasts & Harbour Views',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink',
+    heroCaption: 'Treat Dad to proper Exmoor ales and a hearty Sunday roast by the sea',
+    bodyParagraphs:
+      'Celebrate Dad this Father’s Day with everything he loves best — freshly poured Exmoor real ales, a hearty West Country Sunday Roast, and unbeatable views over Porlock Weir Harbour.\n\nBring the whole family (four-legged friends welcome too!) and let us take care of the cooking and washing up.\n\nTables fill quickly for Father’s Day — call 01643 863288 or book online today.',
+    primaryCtaText: "Book Father's Day Table →",
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    secondaryCtaText: 'View Sunday & Drinks Menus',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink'
+  },
+  sundayroast: {
+    templateId: 'sundayroast',
+    subject: 'Roaring Fires & Sunday Roasts at The Ship Inn, Porlock Weir',
+    preheader: 'Locally sourced West Country roasts, crispy Yorkshire puddings & cosy harbourside pints.',
+    eyebrow: 'SUNDAY TRADITION  •  THE SHIP INN, PORLOCK WEIR',
+    headline: 'Sunday Roasts by the Fire',
+    subheadline: 'West Country Meats, Homemade Trimmings & Exmoor Real Ales',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink',
+    heroCaption: 'Nothing beats a crisp coastal walk followed by Sunday Roast by the hearth',
+    bodyParagraphs:
+      'There is no better way to spend a Sunday on Exmoor than a brisk walk along Porlock Weir followed by a traditional Sunday Roast beside our roaring log fire.\n\nServed with crispy roast potatoes, seasonal West Country vegetables, giant Yorkshire puddings, and rich homemade gravy — alongside freshly pulled Exmoor ales and fine wines.\n\nBook your Sunday table now so you don’t miss out!',
+    primaryCtaText: 'Reserve Your Sunday Table →',
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact',
+    secondaryCtaText: 'View Food & Drink Menus',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink'
   }
 }
 
@@ -121,12 +233,22 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
     )
     .join('\n')
 
-  const isShipwreck = draft.templateId === 'shipwreck'
-  const isChristmas = draft.templateId === 'christmas'
-  const outerBg = isChristmas ? '#2a0a10' : isShipwreck ? '#0b1220' : '#f1f5f9'
-  const headerBg = isChristmas ? '#5b0f1b' : '#0a192f'
-  const borderCol = isChristmas || isShipwreck ? '#d97706' : '#cbd5e1'
-  const subCol = isChristmas ? '#fde68a' : '#38bdf8'
+  const themeStyles: Record<
+    CampaignTemplateId,
+    { outerBg: string; headerBg: string; borderCol: string; subCol: string }
+  > = {
+    christmas: { outerBg: '#2a0a10', headerBg: '#5b0f1b', borderCol: '#d97706', subCol: '#fde68a' },
+    newyear: { outerBg: '#090d1a', headerBg: '#0f172a', borderCol: '#eab308', subCol: '#fef08a' },
+    valentines: { outerBg: '#2d0a1a', headerBg: '#6b1235', borderCol: '#f472b6', subCol: '#fbcfe8' },
+    mothersday: { outerBg: '#27122c', headerBg: '#4c1d57', borderCol: '#d97706', subCol: '#f5d0fe' },
+    easter: { outerBg: '#0f2419', headerBg: '#164e33', borderCol: '#d97706', subCol: '#bbf7d0' },
+    fathersday: { outerBg: '#1a1410', headerBg: '#2c1e16', borderCol: '#d97706', subCol: '#fde68a' },
+    shipwreck: { outerBg: '#0b1220', headerBg: '#0a192f', borderCol: '#d97706', subCol: '#38bdf8' },
+    sundayroast: { outerBg: '#1f120d', headerBg: '#451a03', borderCol: '#d97706', subCol: '#fed7aa' },
+    events: { outerBg: '#f1f5f9', headerBg: '#0a192f', borderCol: '#cbd5e1', subCol: '#38bdf8' },
+    general: { outerBg: '#f1f5f9', headerBg: '#0a192f', borderCol: '#cbd5e1', subCol: '#38bdf8' }
+  }
+  const { outerBg, headerBg, borderCol, subCol } = themeStyles[draft.templateId] || themeStyles.general
   const unsubHref = isBroadcast ? '{{{RESEND_UNSUBSCRIBE_URL}}}' : 'https://www.theshipinnporlockweir.co.uk/contact'
 
   // Automatically tag Ship Inn links with UTM parameters for Vercel Analytics & GA4

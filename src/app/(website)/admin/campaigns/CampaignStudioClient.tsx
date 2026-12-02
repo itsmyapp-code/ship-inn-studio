@@ -360,16 +360,14 @@ export default function CampaignStudioClient() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT: 60-Second Generator Form */}
           <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-5 min-w-0">
-            {/* Template Picker */}
+            {/* Template Picker: Core Buttons + Seasonal & Events Dropdown */}
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
                 1. Choose Branded Template
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 gap-2 mb-2.5">
                 {(
                   [
-                    { id: 'christmas', label: '🎄 Christmas' },
-                    { id: 'shipwreck', label: '🎸 ShipWreck' },
                     { id: 'events', label: "📅 What's On" },
                     { id: 'general', label: '⚓ Pub News' }
                   ] as Array<{ id: CampaignTemplateId; label: string }>
@@ -378,7 +376,7 @@ export default function CampaignStudioClient() {
                     key={tpl.id}
                     type="button"
                     onClick={() => handleSelectTemplate(tpl.id)}
-                    className={`py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${
                       draft.templateId === tpl.id
                         ? 'bg-slate-900 text-amber-300 border-slate-900'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
@@ -387,6 +385,55 @@ export default function CampaignStudioClient() {
                     {tpl.label}
                   </button>
                 ))}
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-500 mb-1">
+                  ✨ Or Pick a Seasonal / Special Event Template:
+                </label>
+                <select
+                  value={
+                    draft.templateId === 'events' || draft.templateId === 'general' ? '' : draft.templateId
+                  }
+                  onChange={(e) => {
+                    if (e.target.value) {
+                      handleSelectTemplate(e.target.value as CampaignTemplateId)
+                    }
+                  }}
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${
+                    draft.templateId !== 'events' && draft.templateId !== 'general'
+                      ? 'bg-slate-900 text-amber-300 border-slate-900'
+                      : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400'
+                  }`}
+                >
+                  <option value="" className="bg-white text-slate-600">
+                    — Select Seasonal / Special Event Template —
+                  </option>
+                  <option value="christmas" className="bg-white text-slate-900">
+                    🎄 Christmas &amp; Festive Dining
+                  </option>
+                  <option value="newyear" className="bg-white text-slate-900">
+                    🥂 New Year&apos;s Eve Celebrations
+                  </option>
+                  <option value="valentines" className="bg-white text-slate-900">
+                    ❤️ Valentine&apos;s Evening by the Sea
+                  </option>
+                  <option value="mothersday" className="bg-white text-slate-900">
+                    💐 Mother&apos;s Day Sunday Lunch
+                  </option>
+                  <option value="easter" className="bg-white text-slate-900">
+                    🐣 Easter Bank Holiday Weekend
+                  </option>
+                  <option value="fathersday" className="bg-white text-slate-900">
+                    🍺 Father&apos;s Day Ales &amp; Roast
+                  </option>
+                  <option value="shipwreck" className="bg-white text-slate-900">
+                    🎸 ShipWreck Music Festival 2027
+                  </option>
+                  <option value="sundayroast" className="bg-white text-slate-900">
+                    🍂 Autumn &amp; Fireside Sunday Roasts
+                  </option>
+                </select>
               </div>
             </div>
 
