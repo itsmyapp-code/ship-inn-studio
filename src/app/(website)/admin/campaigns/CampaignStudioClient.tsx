@@ -556,6 +556,150 @@ export default function CampaignStudioClient() {
               </div>
             </div>
 
+            {/* Optional Capped Promo Campaign Voucher Attachment */}
+            <div className="bg-amber-50/80 border-2 border-amber-300 rounded-2xl p-3.5 space-y-3">
+              <label className="flex items-center justify-between gap-2 cursor-pointer">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(draft.promoVoucher?.enabled)}
+                    onChange={(e) => {
+                      const checked = e.target.checked
+                      setDraft({
+                        ...draft,
+                        promoVoucher: checked
+                          ? draft.promoVoucher
+                            ? { ...draft.promoVoucher, enabled: true }
+                            : {
+                                enabled: true,
+                                code: 'PROMO-XMAS-5GBP',
+                                campaignName: 'Christmas Warm-Up 2026',
+                                amount: 5,
+                                maxRedemptions: 50,
+                                expiresDateIso: '2027-02-28',
+                                conditionText:
+                                  'Show this QR code at the bar for £5.00 off your next Food, Drink or Accommodation spend.'
+                              }
+                          : draft.promoVoucher
+                            ? { ...draft.promoVoucher, enabled: false }
+                            : undefined
+                      })
+                    }}
+                    className="w-4 h-4 accent-amber-600"
+                  />
+                  <span className="text-xs font-extrabold text-amber-950">
+                    🎟️ Attach Capped Promo Voucher (Scannable QR at Bar)
+                  </span>
+                </div>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-950">
+                  Option A
+                </span>
+              </label>
+
+              {draft.promoVoucher?.enabled && (
+                <div className="space-y-2.5 pt-2 border-t border-amber-200">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Campaign Name</label>
+                      <input
+                        type="text"
+                        value={draft.promoVoucher.campaignName}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            promoVoucher: { ...draft.promoVoucher!, campaignName: e.target.value }
+                          })
+                        }
+                        className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-semibold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Shared Promo Code</label>
+                      <input
+                        type="text"
+                        value={draft.promoVoucher.code}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            promoVoucher: { ...draft.promoVoucher!, code: e.target.value.toUpperCase() }
+                          })
+                        }
+                        className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-mono font-bold text-slate-900 uppercase"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Value (£)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={100}
+                        step={1}
+                        value={draft.promoVoucher.amount}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            promoVoucher: { ...draft.promoVoucher!, amount: Number(e.target.value) || 5 }
+                          })
+                        }
+                        className="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Max Scans Cap</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={1000}
+                        value={draft.promoVoucher.maxRedemptions}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            promoVoucher: { ...draft.promoVoucher!, maxRedemptions: Number(e.target.value) || 50 }
+                          })
+                        }
+                        className="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-900"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Expiry Date</label>
+                      <input
+                        type="date"
+                        value={draft.promoVoucher.expiresDateIso}
+                        onChange={(e) =>
+                          setDraft({
+                            ...draft,
+                            promoVoucher: { ...draft.promoVoucher!, expiresDateIso: e.target.value }
+                          })
+                        }
+                        className="w-full px-2 py-1.5 bg-white border border-amber-300 rounded-xl text-[11px] font-bold text-slate-900"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Voucher Condition / Message
+                    </label>
+                    <input
+                      type="text"
+                      value={draft.promoVoucher.conditionText || ''}
+                      onChange={(e) =>
+                        setDraft({
+                          ...draft,
+                          promoVoucher: { ...draft.promoVoucher!, conditionText: e.target.value }
+                        })
+                      }
+                      placeholder="e.g. Valid on any Food or Drink spend over £20"
+                      className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs text-slate-900"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Send Test Email Box */}
             <form
               onSubmit={handleSendTest}

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import QRCode from 'qrcode'
 
 type VoucherTheme = 'banknote' | 'christmas' | 'birthday'
-type VoucherSource = 'stripe' | 'complimentary'
+type VoucherSource = 'stripe' | 'complimentary' | 'promo'
 type VoucherDepartment = 'Food & Drink' | 'Drink Only' | 'Accommodation'
 
 interface RedemptionEntry {
@@ -34,6 +34,9 @@ interface DemoVoucher {
   purchaserEmail: string
   source: VoucherSource
   compReason?: string
+  campaignName?: string
+  maxRedemptions?: number
+  redemptionsCount?: number
   message: string
   theme: VoucherTheme
   issuedAt: string
@@ -131,7 +134,7 @@ function formatNowUk(): string {
 }
 
 function extractVoucherCode(raw: string): string {
-  const match = raw.match(/(SHIP|COMP)-[A-Z0-9]{4}-[A-Z0-9]{4}/i)
+  const match = raw.match(/(SHIP|COMP|PROMO)-[A-Z0-9]{4,6}-[A-Z0-9]{4,6}/i)
   return match ? match[0].toUpperCase() : raw.trim().toUpperCase()
 }
 
@@ -139,7 +142,16 @@ function isVoucherExpired(v: DemoVoucher): boolean {
   return v.expiresDateIso < todayIso()
 }
 
-function getVoucherStatus(v: DemoVoucher): 'EXPIRED' | 'REDEEMED' | 'PARTIAL' | 'ACTIVE' {
+function isPromoCapReached(v: DemoVoucher): boolean {
+  return v.source === 'promo' && Boolean(v.maxRedemptions) && (v.redemptionsCount || 0) >= (v.maxRedemptions || 0)
+}
+
+function getVoucherStatus(v: DemoVoucher): 'EXPIRED' | 'CAP REACHED' | 'REDEEMED' | 'PARTIAL' | 'ACTIVE' {
+  if (v.source === 'promo') {
+    if (isVoucherExpired(v)) return 'EXPIRED'
+    if (isPromoCapReached(v)) return 'CAP REACHED'
+    return 'ACTIVE'
+  }
   if (v.remaining <= 0) return 'REDEEMED'
   if (isVoucherExpired(v)) return 'EXPIRED'
   if (v.remaining < v.amount) return 'PARTIAL'
@@ -147,6 +159,30 @@ function getVoucherStatus(v: DemoVoucher): 'EXPIRED' | 'REDEEMED' | 'PARTIAL' | 
 }
 
 const INITIAL_VOUCHERS: DemoVoucher[] = [
+  {
+    code: 'PROMO-XMAS-5GBP',
+    amount: 5,
+    remaining: 5,
+    recipient: 'Email Campaign Subscribers (First 50 Guests)',
+    sender: 'The Ship Inn Email Campaigns',
+    purchaserName: 'Email Campaign Promo (Capped)',
+    purchaserEmail: 'hello@theshipinnporlockweir.co.uk',
+    source: 'promo',
+    campaignName: 'Christmas Warm-Up 2026',
+    maxRedemptions: 50,
+    redemptionsCount: 12,
+    message: 'Show this QR code at the bar for £5.00 off your next Food, Drink or Accommodation spend.',
+    theme: 'christmas',
+    issuedAt: '02/12/2026 10:00',
+    issuedDateIso: '2026-12-02',
+    expiresAt: '28/02/2027',
+    expiresDateIso: '2027-02-28',
+    deliveryMode: 'recipient',
+    history: [
+      { date: '02/12/2026 13:10', dateIso: '2026-12-02', amount: 5, department: 'Food & Drink', ref: 'Scan #12 (Table 3)' },
+      { date: '02/12/2026 12:40', dateIso: '2026-12-02', amount: 5, department: 'Drink Only', ref: 'Scan #11 (Saloon Bar)' }
+    ]
+  },
   {
     code: 'SHIP-DEMO-7924',
     amount: 50,
@@ -329,7 +365,7 @@ export default function VoucherDemoClient() {
   const [reportFrom, setReportFrom] = useState<string>('2025-01-01')
   const [reportTo, setReportTo] = useState<string>('2027-12-31')
   const [reportDept, setReportDept] = useState<'ALL' | VoucherDepartment>('ALL')
-  const [reportSource, setReportSource] = useState<'ALL' | 'stripe' | 'complimentary' | 'expired'>('ALL')
+  const [reportSource, setReportSource] = useState<'ALL' | 'stripe' | 'complimentary' | 'promo' | 'expired'>('ALL')
 
   // Customer Balance Checker state
   const [balanceQuery, setBalanceQuery] = useState<string>('SHIP-XMAS-2026')
@@ -483,12 +519,14 @@ export default function VoucherDemoClient() {
             const codes = await detector.detect(videoRef.current)
             if (codes && codes.length > 0) {
               const raw = String(codes[0].rawValue || '')
-              const match = raw.match(/(SHIP|COMP)-[A-Z0-9]{4}-[A-Z0-9]{4}/i)
-              const foundCode = match ? match[0].toUpperCase() : raw.trim().toUpperCase()
+              const foundCode = extractVoucherCode(raw)
               stopCamera()
-              setSearchCode(foundCode)
-              setSelectedCode(foundCode)
-              setAdminToast({ type: 'success', text: `QR Code scanned at bar: ${foundCode}` })
+              if (activeTab === 'balance') {
+                setBalanceQuery(foundCode)
+                setCheckedCode(foundCode)
+              } else {
+                handleScannedCode(foundCode, 'Bar Phone Camera')
+              }
               return
             }
           } catch {
@@ -635,12 +673,15 @@ export default function VoucherDemoClient() {
   const totals = useMemo(() => {
     const paidSold = vouchers.filter((v) => v.source === 'stripe').reduce((s, v) => s + v.amount, 0)
     const compIssued = vouchers.filter((v) => v.source === 'complimentary').reduce((s, v) => s + v.amount, 0)
-    const redeemed = vouchers.reduce((s, v) => s + (v.amount - v.remaining), 0)
+    const redeemed = vouchers.reduce((s, v) => {
+      if (v.source === 'promo') return s + (v.redemptionsCount || 0) * v.amount
+      return s + (v.amount - v.remaining)
+    }, 0)
     const activeOutstanding = vouchers
-      .filter((v) => !isVoucherExpired(v))
+      .filter((v) => v.source !== 'promo' && !isVoucherExpired(v))
       .reduce((s, v) => s + v.remaining, 0)
     const expiredUnused = vouchers
-      .filter((v) => isVoucherExpired(v) && v.remaining > 0)
+      .filter((v) => v.source !== 'promo' && isVoucherExpired(v) && v.remaining > 0)
       .reduce((s, v) => s + v.remaining, 0)
     return { paidSold, compIssued, redeemed, activeOutstanding, expiredUnused }
   }, [vouchers])
@@ -675,6 +716,41 @@ export default function VoucherDemoClient() {
       })
       return
     }
+
+    // Capped Email Campaign Promo Voucher (1 scan = 1× £amount toward cap)
+    if (activeVoucher.source === 'promo') {
+      const cap = activeVoucher.maxRedemptions || 50
+      const used = activeVoucher.redemptionsCount || 0
+      if (used >= cap) {
+        setAdminToast({
+          type: 'error',
+          text: `⛔ CAMPAIGN CAP REACHED: ${activeVoucher.code} has reached its ${cap}/${cap} redemption limit.`
+        })
+        return
+      }
+      const nextCount = used + 1
+      const entry: RedemptionEntry = {
+        date: formatNowUk(),
+        dateIso: todayIso(),
+        amount: activeVoucher.amount,
+        department: deductDept,
+        ref: deductRef.trim() ? `Scan #${nextCount} (${deductRef.trim()})` : `Scan #${nextCount}`
+      }
+      setVouchers((prev) =>
+        prev.map((v) =>
+          v.code === activeVoucher.code
+            ? { ...v, redemptionsCount: nextCount, history: [entry, ...v.history] }
+            : v
+        )
+      )
+      setDeductRef('')
+      setAdminToast({
+        type: 'success',
+        text: `📣 Logged Campaign Scan #${nextCount}/${cap} (£${activeVoucher.amount.toFixed(2)} under [${deductDept}]) for "${activeVoucher.campaignName}".`
+      })
+      return
+    }
+
     if (activeVoucher.remaining <= 0) return
 
     const rawDeduct = full ? activeVoucher.remaining : Number(deductInput)
@@ -713,6 +789,7 @@ export default function VoucherDemoClient() {
     const matchingVouchers = vouchers.filter((v) => {
       if (reportSource === 'stripe' && v.source !== 'stripe') return false
       if (reportSource === 'complimentary' && v.source !== 'complimentary') return false
+      if (reportSource === 'promo' && v.source !== 'promo') return false
       if (reportSource === 'expired' && !(isVoucherExpired(v) && v.remaining > 0)) return false
 
       const issuedInRange = inDateRange(v.issuedDateIso)
@@ -1539,11 +1616,12 @@ export default function VoucherDemoClient() {
                 <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
                   {filteredVouchers.map((v) => {
                     const st = getVoucherStatus(v)
-                    const badgeMap = {
+                    const badgeMap: Record<string, string> = {
                       ACTIVE: 'bg-emerald-100 text-emerald-900',
                       PARTIAL: 'bg-amber-100 text-amber-900',
                       REDEEMED: 'bg-slate-200 text-slate-600',
-                      EXPIRED: 'bg-red-100 text-red-800 border border-red-300'
+                      EXPIRED: 'bg-red-100 text-red-800 border border-red-300',
+                      'CAP REACHED': 'bg-red-100 text-red-800 border border-red-300'
                     }
                     return (
                       <button
@@ -1564,16 +1642,34 @@ export default function VoucherDemoClient() {
                                 FREE
                               </span>
                             )}
+                            {v.source === 'promo' && (
+                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
+                                PROMO
+                              </span>
+                            )}
                           </div>
                           <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${badgeMap[st]}`}>
-                            {st === 'EXPIRED' ? '⛔ EXPIRED' : st}
+                            {st === 'EXPIRED' ? '⛔ EXPIRED' : st === 'CAP REACHED' ? '⛔ CAP FULL' : st}
                           </span>
                         </div>
                         <div className="flex items-center justify-between mt-1 text-xs">
-                          <span className="text-slate-700 font-semibold truncate">{v.recipient}</span>
+                          <span className="text-slate-700 font-semibold truncate">
+                            {v.source === 'promo' ? v.campaignName : v.recipient}
+                          </span>
                           <span className="font-bold text-slate-900 shrink-0 ml-2">
-                            £{v.remaining.toFixed(2)}{' '}
-                            <span className="text-[10px] text-slate-400 font-normal">/ £{v.amount.toFixed(0)}</span>
+                            {v.source === 'promo' ? (
+                              <>
+                                £{v.amount.toFixed(0)} Off{' '}
+                                <span className="text-[10px] text-amber-700 font-bold">
+                                  ({v.redemptionsCount || 0}/{v.maxRedemptions || 50})
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                £{v.remaining.toFixed(2)}{' '}
+                                <span className="text-[10px] text-slate-400 font-normal">/ £{v.amount.toFixed(0)}</span>
+                              </>
+                            )}
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5 truncate">
@@ -1598,7 +1694,11 @@ export default function VoucherDemoClient() {
                           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                             Selected Voucher
                           </span>
-                          {activeVoucher.source === 'complimentary' ? (
+                          {activeVoucher.source === 'promo' ? (
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-400">
+                              📣 EMAIL CAMPAIGN PROMO — {activeVoucher.campaignName}
+                            </span>
+                          ) : activeVoucher.source === 'complimentary' ? (
                             <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
                               🎟️ FREE / COMP — {activeVoucher.compReason}
                             </span>
@@ -1618,14 +1718,26 @@ export default function VoucherDemoClient() {
                       </div>
                       <div
                         className={`text-right rounded-2xl px-4 py-2.5 text-white ${
-                          activeStatus === 'EXPIRED' ? 'bg-red-800' : 'bg-slate-900'
+                          activeStatus === 'EXPIRED' || activeStatus === 'CAP REACHED' ? 'bg-red-800' : 'bg-slate-900'
                         }`}
                       >
                         <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
-                          {activeStatus === 'EXPIRED' ? 'Expired Unused' : 'Remaining Balance'}
+                          {activeVoucher.source === 'promo'
+                            ? 'Campaign Scans Cap'
+                            : activeStatus === 'EXPIRED'
+                              ? 'Expired Unused'
+                              : 'Remaining Balance'}
                         </div>
-                        <div className="text-2xl font-extrabold">£{activeVoucher.remaining.toFixed(2)}</div>
-                        <div className="text-[10px] text-slate-300">Original £{activeVoucher.amount.toFixed(2)}</div>
+                        <div className="text-2xl font-extrabold">
+                          {activeVoucher.source === 'promo'
+                            ? `${activeVoucher.redemptionsCount || 0} / ${activeVoucher.maxRedemptions || 50}`
+                            : `£${activeVoucher.remaining.toFixed(2)}`}
+                        </div>
+                        <div className="text-[10px] text-slate-300">
+                          {activeVoucher.source === 'promo'
+                            ? `£${activeVoucher.amount.toFixed(2)} off per scan`
+                            : `Original £${activeVoucher.amount.toFixed(2)}`}
+                        </div>
                       </div>
                     </div>
 
@@ -1789,28 +1901,43 @@ export default function VoucherDemoClient() {
                         </div>
 
                         <div className="flex flex-wrap gap-2.5 pt-1">
-                          <button
-                            type="button"
-                            onClick={() => handleRedeem(false)}
-                            className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition cursor-pointer"
-                          >
-                            ✂️ Deduct Partial ({deductDept})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleRedeem(true)}
-                            className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
-                          >
-                            ✅ Redeem Full £{activeVoucher.remaining.toFixed(2)} ({deductDept})
-                          </button>
-                          <a
-                            href={buildPdfUrl(activeVoucher)}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition"
-                          >
-                            📄 Print / View PDF ↗
-                          </a>
+                          {activeVoucher.source === 'promo' ? (
+                            <button
+                              type="button"
+                              disabled={isPromoCapReached(activeVoucher)}
+                              onClick={() => handleRedeem(true)}
+                              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                            >
+                              {isPromoCapReached(activeVoucher)
+                                ? '⛔ Campaign Cap Reached'
+                                : `✅ Log 1× £${activeVoucher.amount.toFixed(2)} Campaign Scan (${deductDept})`}
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleRedeem(false)}
+                                className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition cursor-pointer"
+                              >
+                                ✂️ Deduct Partial ({deductDept})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRedeem(true)}
+                                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
+                              >
+                                ✅ Redeem Full £{activeVoucher.remaining.toFixed(2)} ({deductDept})
+                              </button>
+                              <a
+                                href={buildPdfUrl(activeVoucher)}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition"
+                              >
+                                📄 Print / View PDF ↗
+                              </a>
+                            </>
+                          )}
                         </div>
                       </div>
                     ) : (
@@ -1953,9 +2080,10 @@ export default function VoucherDemoClient() {
                     onChange={(e) => setReportSource(e.target.value as any)}
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
                   >
-                    <option value="ALL">All Vouchers (Paid &amp; Free)</option>
+                    <option value="ALL">All Vouchers (Paid, Free &amp; Promos)</option>
                     <option value="stripe">💳 Paid (Stripe) Only</option>
                     <option value="complimentary">🎟️ Free / Comp Only</option>
+                    <option value="promo">📣 Email Campaign Promos Only</option>
                     <option value="expired">⛔ Expired Unused Only</option>
                   </select>
                 </div>
@@ -2139,24 +2267,50 @@ export default function VoucherDemoClient() {
               <form
                 onSubmit={(e) => {
                   e.preventDefault()
-                  setCheckedCode(balanceQuery)
+                  const clean = extractVoucherCode(balanceQuery)
+                  setBalanceQuery(clean)
+                  setCheckedCode(clean)
                 }}
                 className="flex flex-col sm:flex-row gap-2"
               >
                 <input
                   type="text"
                   value={balanceQuery}
-                  onChange={(e) => setBalanceQuery(e.target.value.toUpperCase())}
-                  placeholder="e.g. SHIP-XMAS-2026"
-                  className="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-sm text-slate-900 uppercase focus:outline-none focus:bg-white focus:border-blue-600"
+                  onChange={(e) => setBalanceQuery(e.target.value)}
+                  placeholder="Scan QR or enter code (e.g. SHIP-XMAS-2026)"
+                  className="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
                 />
                 <button
-                  type="submit"
-                  className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer"
+                  type="button"
+                  onClick={scannerOpen ? stopCamera : startBarScanner}
+                  className="px-4 py-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0"
                 >
-                  🔍 Check Balance
+                  {scannerOpen ? '✕ Close' : '📷 Scan QR'}
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer shrink-0"
+                >
+                  🔍 Check
                 </button>
               </form>
+
+              {scannerOpen && (
+                <div className="bg-slate-950 text-white rounded-2xl p-4 border-2 border-blue-500 space-y-2.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-extrabold uppercase tracking-wider text-amber-300">
+                      📷 Point Phone Camera at Voucher QR Code
+                    </span>
+                    <button type="button" onClick={stopCamera} className="underline text-slate-300 cursor-pointer">
+                      Close
+                    </button>
+                  </div>
+                  <div className="rounded-xl overflow-hidden bg-black border border-slate-700">
+                    <video ref={videoRef} playsInline muted className="w-full h-52 object-cover" />
+                  </div>
+                  <p className="text-[11px] text-center text-slate-300">{scannerMsg}</p>
+                </div>
+              )}
 
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                 <span>Try a sample code:</span>

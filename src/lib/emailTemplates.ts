@@ -1,5 +1,15 @@
 export type CampaignTemplateId = 'christmas' | 'shipwreck' | 'events' | 'general'
 
+export interface PromoVoucherAttachment {
+  enabled: boolean
+  code: string
+  campaignName: string
+  amount: number
+  maxRedemptions: number
+  expiresDateIso: string // YYYY-MM-DD
+  conditionText?: string
+}
+
 export interface CampaignDraft {
   templateId: CampaignTemplateId
   subject: string
@@ -15,6 +25,7 @@ export interface CampaignDraft {
   primaryCtaUrl: string
   secondaryCtaText?: string
   secondaryCtaUrl?: string
+  promoVoucher?: PromoVoucherAttachment
 }
 
 export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
@@ -141,6 +152,51 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
   const trackedSecondaryUrl = draft.secondaryCtaUrl ? withUtm(draft.secondaryCtaUrl, 'secondary_button') : ''
   const trackedFooterUrl = withUtm('https://www.theshipinnporlockweir.co.uk', 'footer_link')
 
+  const formatUkDate = (iso?: string): string => {
+    if (!iso) return ''
+    const parts = iso.split('-')
+    return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : iso
+  }
+
+  const pv = draft.promoVoucher
+  const promoBlockHtml =
+    pv && pv.enabled && pv.code.trim()
+      ? `<!-- Attached Capped Campaign Promo Voucher -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 18px 0; background-color:#FAF6E9; border:2px dashed #b45309; border-radius:12px;">
+                <tr>
+                  <td style="padding:18px 18px;">
+                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                      <tr>
+                        <td valign="middle" style="padding-right:14px;">
+                          <p style="margin:0 0 4px 0; font-family:Arial, Helvetica, sans-serif; font-size:10px; font-weight:bold; letter-spacing:1.5px; text-transform:uppercase; color:#b45309;">
+                            EXCLUSIVE EMAIL VOUCHER &bull; ${escapeHtml(pv.campaignName || 'THE SHIP INN')}
+                          </p>
+                          <p style="margin:0 0 6px 0; font-family:Georgia, serif; font-size:26px; font-weight:bold; color:#0a192f; line-height:1.1;">
+                            &pound;${Number(pv.amount || 5).toFixed(2)} OFF
+                          </p>
+                          <p style="margin:0 0 8px 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#334155; line-height:1.4;">
+                            ${escapeHtml(pv.conditionText || 'Present this QR code at the bar to redeem on Food, Drink or Accommodation.')}
+                          </p>
+                          <p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#0a192f; font-weight:bold;">
+                            Code: <span style="font-family:monospace; background:#ffffff; padding:2px 6px; border:1px solid #cbd5e1; border-radius:4px;">${escapeHtml(pv.code.trim().toUpperCase())}</span>
+                          </p>
+                          <p style="margin:6px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:10px; color:#64748b;">
+                            Limited to first ${Number(pv.maxRedemptions || 50)} guests &bull; Valid until ${escapeHtml(formatUkDate(pv.expiresDateIso))}
+                          </p>
+                        </td>
+                        <td width="118" align="center" valign="middle" style="background-color:#ffffff; border:1px solid #cbd5e1; border-radius:8px; padding:8px;">
+                          <img src="https://www.theshipinnporlockweir.co.uk/api/demo-vouchers/qr?code=${encodeURIComponent(pv.code.trim().toUpperCase())}" alt="Scan at Bar" width="102" height="102" style="display:block; width:102px; height:102px;" />
+                          <p style="margin:4px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:9px; font-weight:bold; color:#0a192f; letter-spacing:0.5px;">
+                            SCAN AT BAR
+                          </p>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>`
+      : ''
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -192,6 +248,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
           <tr>
             <td style="padding:28px 28px 24px 28px; background-color:#ffffff;">
               ${paragraphs}
+              ${promoBlockHtml}
 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 10px 0;">
                 <tr>
