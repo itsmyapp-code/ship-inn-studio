@@ -1,0 +1,479 @@
+'use client'
+
+import React, { useState, useEffect, useMemo } from 'react'
+import Link from 'next/link'
+import {
+  CAMPAIGN_PRESETS,
+  renderBrandedEmailHtml,
+  type CampaignDraft,
+  type CampaignTemplateId
+} from '@/lib/emailTemplates'
+
+interface ResendStatus {
+  configured: boolean
+  hasAudience?: boolean
+  domainVerified: boolean
+  domainName?: string | null
+  fromAddress: string
+  subscriberCount: number
+}
+
+const HERO_PRESETS = [
+  {
+    label: '🎸 ShipWreck Play Video',
+    url: 'https://www.theshipinnporlockweir.co.uk/videos/shipwreck-email-hero.jpg'
+  },
+  {
+    label: '🔥 Cosy Fireplace',
+    url: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg'
+  },
+  {
+    label: '⚓ Ship Inn Exterior',
+    url: 'https://www.theshipinnporlockweir.co.uk/images/Ship%20-new-thatch.webp'
+  },
+  {
+    label: '🍺 Saloon Bar',
+    url: 'https://www.theshipinnporlockweir.co.uk/images/bar-area.webp'
+  }
+]
+
+export default function CampaignStudioClient() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [checkingAuth, setCheckingAuth] = useState(true)
+  const [status, setStatus] = useState<ResendStatus | null>(null)
+
+  const [draft, setDraft] = useState<CampaignDraft>(CAMPAIGN_PRESETS.shipwreck)
+  const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
+  const [testEmail, setTestEmail] = useState('')
+  const [sendingTest, setSendingTest] = useState(false)
+  const [sendingBroadcast, setSendingBroadcast] = useState(false)
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  useEffect(() => {
+    fetch('/api/admin-auth')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.authenticated) {
+          setIsAuthenticated(true)
+        }
+      })
+      .catch(() => {})
+      .finally(() => setCheckingAuth(false))
+  }, [])
+
+  useEffect(() => {
+    if (!isAuthenticated) return
+    fetch('/api/admin/campaigns')
+      .then((res) => res.json())
+      .then((data) => setStatus(data))
+      .catch(() => {})
+  }, [isAuthenticated])
+
+  const previewHtml = useMemo(() => renderBrandedEmailHtml(draft, false), [draft])
+
+  const handleSelectTemplate = (id: CampaignTemplateId) => {
+    setDraft(CAMPAIGN_PRESETS[id])
+    setFeedback(null)
+  }
+
+  const handleSendTest = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!testEmail.trim()) return
+    setSendingTest(true)
+    setFeedback(null)
+
+    try {
+      const res = await fetch('/api/admin/campaigns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'test',
+          testEmail: testEmail.trim(),
+          draft
+        })
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setFeedback({ type: 'success', text: data.message })
+      } else {
+        setFeedback({ type: 'error', text: data.error || 'Could not send test email.' })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error sending test email.' })
+    } finally {
+      setSendingTest(false)
+    }
+  }
+
+  const handleSendBroadcast = async () => {
+    const countLabel = status?.subscriberCount ? `${status.subscriberCount} subscribers` : 'all subscribers'
+    if (
+      !window.confirm(
+        `Send "${draft.subject}" to ${countLabel} right now? This will deliver a real email to everyone in your Resend Audience.`
+      )
+    ) {
+      return
+    }
+
+    setSendingBroadcast(true)
+    setFeedback(null)
+
+    try {
+      const res = await fetch('/api/admin/campaigns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'broadcast',
+          draft
+        })
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setFeedback({ type: 'success', text: data.message })
+      } else {
+        setFeedback({ type: 'error', text: data.error || 'Could not send broadcast.' })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error sending broadcast.' })
+    } finally {
+      setSendingBroadcast(false)
+    }
+  }
+
+  if (checkingAuth) {
+    return (
+      <div className="min-h-[70vh] bg-slate-50 flex items-center justify-center p-6">
+        <div className="text-slate-500 text-sm font-sans animate-pulse">Checking admin session...</div>
+      </div>
+    )
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-[70vh] bg-slate-100 flex items-center justify-center p-6 font-sans">
+        <div className="max-w-sm w-full bg-white rounded-3xl border border-slate-200 p-7 text-center shadow-md">
+          <p className="text-2xl mb-2">🔒</p>
+          <h1 className="text-xl font-bold text-slate-900 mb-2">Admin Sign-In Required</h1>
+          <p className="text-xs text-slate-600 mb-5">
+            Please sign in via the unified Admin Hub to access the Email Campaign Studio.
+          </p>
+          <Link
+            href="/admin"
+            className="inline-block w-full bg-slate-900 hover:bg-blue-900 text-white font-bold py-3 rounded-2xl text-sm transition"
+          >
+            Go to Admin Hub →
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-16">
+      {/* DEMO ONLY Banner */}
+      <div className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 text-slate-950 px-4 py-2.5 border-b border-amber-600">
+        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <div className="flex items-center gap-2">
+            <span className="bg-slate-950 text-amber-300 font-extrabold px-2.5 py-0.5 rounded text-[11px] uppercase tracking-wider">
+              DEMO ONLY
+            </span>
+            <span className="font-bold">
+              In-House Branded Email Generator (Resend) — Send safe test emails to your own inbox!
+            </span>
+          </div>
+          {status && (
+            <span className="bg-slate-950/90 text-white text-xs font-semibold px-3 py-1 rounded-lg">
+              {status.configured
+                ? `Resend Connected • ${status.subscriberCount} Subscribers${status.domainVerified ? ` • ${status.domainName} Verified` : ' • Test Mode (Verify Domain for Broadcasts)'}`
+                : 'RESEND_API_KEY not found in Vercel'}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Top Bar */}
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <img src="/images/the_ship_inn2.webp" alt="The Ship Inn" className="h-9 w-auto" />
+            <div>
+              <h1 className="font-extrabold text-base text-slate-900 leading-tight">
+                Email Campaign Studio
+              </h1>
+              <p className="text-[11px] text-slate-500">
+                Sender: {status?.fromAddress || 'Loading...'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin"
+              className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-white text-xs font-bold transition flex items-center gap-1"
+            >
+              <span>←</span>
+              <span>Admin Home</span>
+            </Link>
+            <Link
+              href="/demo-shipwreck-7924"
+              target="_blank"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition flex items-center"
+            >
+              🎸 ShipWreck Demo ↗
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Split Workspace: Composer Left + Live Preview Right */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+        {feedback && (
+          <div
+            className={`mb-5 p-4 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
+              feedback.type === 'success'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                : 'bg-red-50 border-red-300 text-red-900'
+            }`}
+          >
+            <span>
+              {feedback.type === 'success' ? '✅ ' : '⚠️ '}
+              {feedback.text}
+            </span>
+            <button
+              type="button"
+              onClick={() => setFeedback(null)}
+              className="text-xs underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT: 60-Second Generator Form */}
+          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+            {/* Template Picker */}
+            <div>
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                1. Choose Branded Template
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: 'shipwreck', label: '🎸 ShipWreck' },
+                    { id: 'events', label: "📅 What's On" },
+                    { id: 'general', label: '⚓ Pub News' }
+                  ] as Array<{ id: CampaignTemplateId; label: string }>
+                ).map((tpl) => (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => handleSelectTemplate(tpl.id)}
+                    className={`py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${
+                      draft.templateId === tpl.id
+                        ? 'bg-slate-900 text-amber-300 border-slate-900'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
+                    }`}
+                  >
+                    {tpl.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Subject & Headline */}
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Email Subject Line *</label>
+                <input
+                  type="text"
+                  value={draft.subject}
+                  onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Main Banner Headline</label>
+                <input
+                  type="text"
+                  value={draft.headline}
+                  onChange={(e) => setDraft({ ...draft, headline: e.target.value })}
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Subheadline / Dates</label>
+                <input
+                  type="text"
+                  value={draft.subheadline}
+                  onChange={(e) => setDraft({ ...draft, subheadline: e.target.value })}
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+              </div>
+            </div>
+
+            {/* Hero Image Presets */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1.5">Hero Image</label>
+              <div className="flex flex-wrap gap-1.5 mb-2">
+                {HERO_PRESETS.map((preset) => (
+                  <button
+                    key={preset.url}
+                    type="button"
+                    onClick={() => setDraft({ ...draft, heroImageUrl: preset.url })}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                      draft.heroImageUrl === preset.url
+                        ? 'bg-amber-100 border-amber-500 text-amber-950'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              <input
+                type="url"
+                value={draft.heroImageUrl}
+                onChange={(e) => setDraft({ ...draft, heroImageUrl: e.target.value })}
+                placeholder="https://..."
+                className="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 focus:outline-none focus:bg-white focus:border-blue-600"
+              />
+            </div>
+
+            {/* Body Copy */}
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">
+                Email Message <span className="text-slate-400 font-normal">(blank line = new paragraph)</span>
+              </label>
+              <textarea
+                rows={5}
+                value={draft.bodyParagraphs}
+                onChange={(e) => setDraft({ ...draft, bodyParagraphs: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600 leading-relaxed"
+              />
+            </div>
+
+            {/* CTA Buttons */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Main Button Text</label>
+                <input
+                  type="text"
+                  value={draft.primaryCtaText}
+                  onChange={(e) => setDraft({ ...draft, primaryCtaText: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Main Button Link</label>
+                <input
+                  type="url"
+                  value={draft.primaryCtaUrl}
+                  onChange={(e) => setDraft({ ...draft, primaryCtaUrl: e.target.value })}
+                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
+                />
+              </div>
+            </div>
+
+            {/* Send Test Email Box */}
+            <form
+              onSubmit={handleSendTest}
+              className="pt-4 border-t border-slate-200 space-y-3"
+            >
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-blue-900">
+                2. Send Instant Test Email
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="email"
+                  required
+                  value={testEmail}
+                  onChange={(e) => setTestEmail(e.target.value)}
+                  placeholder="your@email.com"
+                  className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingTest || !status?.configured}
+                  className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs sm:text-sm transition cursor-pointer disabled:opacity-50 shrink-0 shadow-xs"
+                >
+                  {sendingTest ? 'Sending...' : 'Send Test'}
+                </button>
+              </div>
+              {status && !status.domainVerified && (
+                <p className="text-[11px] text-slate-500 leading-relaxed">
+                  Note: Until <strong>theshipinnporlockweir.co.uk</strong> is verified under Resend → Domains, Resend allows test emails to your own Resend account email address.
+                </p>
+              )}
+            </form>
+
+            {/* Broadcast to Audience (Protected) */}
+            <div className="pt-4 border-t border-slate-200">
+              <button
+                type="button"
+                disabled={sendingBroadcast || !status?.domainVerified || !status?.hasAudience}
+                onClick={handleSendBroadcast}
+                className="w-full py-3 px-4 bg-slate-900 hover:bg-blue-900 text-white font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                {sendingBroadcast
+                  ? 'Queueing Broadcast...'
+                  : status?.domainVerified
+                    ? `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`
+                    : '🔒 Verify Domain in Resend to Unlock Full Broadcasts'}
+              </button>
+            </div>
+          </div>
+
+          {/* RIGHT: Live Email Preview */}
+          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+            <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200">
+              <div>
+                <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 block">
+                  Live Inbox Preview
+                </span>
+                <span className="text-xs text-slate-700 font-semibold truncate block max-w-md">
+                  Subject: {draft.subject}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode('desktop')}
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition ${
+                    previewMode === 'desktop' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                  }`}
+                >
+                  💻 Desktop
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode('mobile')}
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition ${
+                    previewMode === 'mobile' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                  }`}
+                >
+                  📱 Mobile
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-slate-200/70 rounded-2xl p-3 flex justify-center overflow-hidden">
+              <iframe
+                title="Live Email Preview"
+                srcDoc={previewHtml}
+                className="bg-white rounded-xl shadow-md border border-slate-300 transition-all duration-300"
+                style={{
+                  width: previewMode === 'mobile' ? '375px' : '100%',
+                  height: '780px'
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

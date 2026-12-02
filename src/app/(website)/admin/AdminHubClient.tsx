@@ -208,6 +208,15 @@ export default function AdminHubClient() {
       badge: 'DEMO ONLY',
       badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
       accent: 'hover:border-amber-400'
+    },
+    {
+      title: 'Email Campaigns (DEMO ONLY)',
+      subtitle: 'DEMO ONLY — 60-second branded email generator powered by Resend. Send instant test emails to your inbox!',
+      href: '/admin/campaigns',
+      icon: '📧',
+      badge: 'DEMO ONLY',
+      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
+      accent: 'hover:border-amber-400'
     }
   ]
 
