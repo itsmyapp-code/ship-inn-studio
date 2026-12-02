@@ -104,10 +104,26 @@ function oneYearAheadIso(): string {
   return d.toISOString().slice(0, 10)
 }
 
-function formatDateGb(iso: string): string {
+function formatDateUk(iso: string): string {
+  const parts = iso.split('-')
+  if (parts.length === 3) {
+    return `${parts[2]}/${parts[1]}/${parts[0]}`
+  }
   const d = new Date(`${iso}T12:00:00`)
   if (isNaN(d.getTime())) return iso
-  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+  return d.toLocaleDateString('en-GB')
+}
+
+function formatNowUk(): string {
+  const d = new Date()
+  const datePart = d.toLocaleDateString('en-GB') // DD/MM/YYYY
+  const timePart = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  return `${datePart} ${timePart}`
+}
+
+function extractVoucherCode(raw: string): string {
+  const match = raw.match(/(SHIP|COMP)-[A-Z0-9]{4}-[A-Z0-9]{4}/i)
+  return match ? match[0].toUpperCase() : raw.trim().toUpperCase()
 }
 
 function isVoucherExpired(v: DemoVoucher): boolean {
@@ -133,9 +149,9 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     source: 'stripe',
     message: 'Happy Anniversary! Enjoy a lovely seafood supper by the harbour.',
     theme: 'banknote',
-    issuedAt: '01 Dec 2026, 11:24 AM',
+    issuedAt: '01/12/2026 11:24',
     issuedDateIso: '2026-12-01',
-    expiresAt: '01 Dec 2027',
+    expiresAt: '01/12/2027',
     expiresDateIso: '2027-12-01',
     deliveryMode: 'buyer',
     history: []
@@ -151,14 +167,14 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     source: 'stripe',
     message: 'Merry Christmas! Treat yourself to Sunday roasts & Exmoor Gold.',
     theme: 'christmas',
-    issuedAt: '28 Nov 2026, 4:10 PM',
+    issuedAt: '28/11/2026 16:10',
     issuedDateIso: '2026-11-28',
-    expiresAt: '28 Nov 2027',
+    expiresAt: '28/11/2027',
     expiresDateIso: '2027-11-28',
     deliveryMode: 'recipient',
     history: [
-      { date: '01 Dec 2026, 7:45 PM', dateIso: '2026-12-01', amount: 42, department: 'Food & Drink', ref: 'Table 4' },
-      { date: '02 Dec 2026, 1:15 PM', dateIso: '2026-12-02', amount: 16, department: 'Drink Only', ref: 'Saloon Bar' }
+      { date: '01/12/2026 19:45', dateIso: '2026-12-01', amount: 42, department: 'Food & Drink', ref: 'Table 4' },
+      { date: '02/12/2026 13:15', dateIso: '2026-12-02', amount: 16, department: 'Drink Only', ref: 'Saloon Bar' }
     ]
   },
   {
@@ -173,9 +189,9 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     compReason: 'Charity Raffle Prize',
     message: 'Congratulations on winning our Porlock Village Charity Raffle prize — enjoy lunch on us!',
     theme: 'banknote',
-    issuedAt: '25 Nov 2026, 2:00 PM',
+    issuedAt: '25/11/2026 14:00',
     issuedDateIso: '2026-11-25',
-    expiresAt: '25 Nov 2027',
+    expiresAt: '25/11/2027',
     expiresDateIso: '2027-11-25',
     deliveryMode: 'buyer',
     history: []
@@ -191,13 +207,13 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     source: 'stripe',
     message: 'Congratulations on the new home — enjoy a relaxing weekend break!',
     theme: 'birthday',
-    issuedAt: '15 Nov 2026, 9:32 AM',
+    issuedAt: '15/11/2026 09:32',
     issuedDateIso: '2026-11-15',
-    expiresAt: '15 Nov 2027',
+    expiresAt: '15/11/2027',
     expiresDateIso: '2027-11-15',
     deliveryMode: 'buyer',
     history: [
-      { date: '22 Nov 2026, 10:15 AM', dateIso: '2026-11-22', amount: 150, department: 'Accommodation', ref: 'Room 2 Stay' }
+      { date: '22/11/2026 10:15', dateIso: '2026-11-22', amount: 150, department: 'Accommodation', ref: 'Room 2 Stay' }
     ]
   },
   {
@@ -211,13 +227,13 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     source: 'stripe',
     message: 'Enjoy a cosy afternoon pint & lunch at Porlock Weir!',
     theme: 'banknote',
-    issuedAt: '10 Nov 2025, 3:05 PM',
+    issuedAt: '10/11/2025 15:05',
     issuedDateIso: '2025-11-10',
-    expiresAt: '10 Nov 2026',
+    expiresAt: '10/11/2026',
     expiresDateIso: '2026-11-10',
     deliveryMode: 'buyer',
     history: [
-      { date: '14 Mar 2026, 2:20 PM', dateIso: '2026-03-14', amount: 18, department: 'Drink Only', ref: 'Harbour Lawn' }
+      { date: '14/03/2026 14:20', dateIso: '2026-03-14', amount: 18, department: 'Drink Only', ref: 'Harbour Lawn' }
     ]
   }
 ]
@@ -251,11 +267,15 @@ export default function VoucherDemoClient() {
   const [deductRef, setDeductRef] = useState<string>('')
   const [adminToast, setAdminToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
-  // Live Bar Camera QR Scanner state
+  // Live Bar Camera & Handheld 2D USB/Bluetooth Scanner state
   const [scannerOpen, setScannerOpen] = useState(false)
   const [scannerMsg, setScannerMsg] = useState<string>('')
+  const [handheldInput, setHandheldInput] = useState<string>('')
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const handheldInputRef = useRef<HTMLInputElement | null>(null)
+  const wedgeBufferRef = useRef<string>('')
+  const wedgeTimerRef = useRef<number | null>(null)
 
   // Complimentary / Free Voucher creator state
   const [showCompForm, setShowCompForm] = useState(false)
@@ -280,8 +300,58 @@ export default function VoucherDemoClient() {
   const effectiveAmount = customAmount ? Math.max(15, Math.min(500, Number(customAmount) || 50)) : amount
   const activeTheme = THEMES[theme]
   const expiryIso = useMemo(() => oneYearAheadIso(), [])
-  const expiryPreview = useMemo(() => formatDateGb(expiryIso), [expiryIso])
+  const expiryPreview = useMemo(() => formatDateUk(expiryIso), [expiryIso])
   const previewCode = justIssued?.code || 'SHIP-DEMO-7924'
+
+  const handleScannedCode = (rawInput: string, viaLabel = '2D Handheld Scanner') => {
+    const code = extractVoucherCode(rawInput)
+    if (!code) return
+    setSearchCode('')
+    setSelectedCode(code)
+    const found = vouchers.find((v) => v.code.toUpperCase() === code)
+    if (!found) {
+      setAdminToast({ type: 'error', text: `⚠️ ${viaLabel}: No voucher found matching "${code}".` })
+    } else if (isVoucherExpired(found)) {
+      setAdminToast({
+        type: 'error',
+        text: `⛔ ${viaLabel}: ${code} EXPIRED on ${found.expiresAt} — Redemption blocked!`
+      })
+    } else {
+      setAdminToast({
+        type: 'success',
+        text: `✅ ${viaLabel}: Loaded ${code} (£${found.remaining.toFixed(2)} remaining — ${found.recipient}).`
+      })
+    }
+  }
+
+  // Global USB / Bluetooth 2D Handheld Scanner (HID keyboard wedge) listener when on Bar Admin tab
+  useEffect(() => {
+    if (activeTab !== 'admin') return
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null
+      const tag = target?.tagName?.toLowerCase()
+      // If user is typing in a normal input/textarea/select (other than handheld box), ignore
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return
+
+      if (e.key === 'Enter' && wedgeBufferRef.current.length >= 6) {
+        e.preventDefault()
+        const scanned = wedgeBufferRef.current
+        wedgeBufferRef.current = ''
+        handleScannedCode(scanned, '2D Handheld Scanner')
+        return
+      }
+
+      if (e.key.length === 1) {
+        wedgeBufferRef.current += e.key
+        if (wedgeTimerRef.current) window.clearTimeout(wedgeTimerRef.current)
+        wedgeTimerRef.current = window.setTimeout(() => {
+          wedgeBufferRef.current = ''
+        }, 300)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [activeTab, vouchers])
 
   // Stop camera cleanly on unmount or close
   const stopCamera = () => {
@@ -404,13 +474,7 @@ export default function VoucherDemoClient() {
     setSimulatingPay(true)
     setTimeout(() => {
       const nowIso = todayIso()
-      const nowLabel = new Date().toLocaleString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      })
+      const nowLabel = formatNowUk()
       const newVoucher: DemoVoucher = {
         code: generateDemoCode('SHIP'),
         amount: effectiveAmount,
@@ -530,13 +594,7 @@ export default function VoucherDemoClient() {
     const newRemaining = Math.max(0, Math.round((activeVoucher.remaining - actualDeduct) * 100) / 100)
 
     const entry: RedemptionEntry = {
-      date: new Date().toLocaleString('en-GB', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit'
-      }),
+      date: formatNowUk(),
       dateIso: todayIso(),
       amount: actualDeduct,
       department: deductDept,
@@ -653,8 +711,8 @@ export default function VoucherDemoClient() {
         v.compReason || '',
         v.purchaserName,
         v.recipient,
-        v.issuedDateIso,
-        v.expiresDateIso,
+        formatDateUk(v.issuedDateIso),
+        formatDateUk(v.expiresDateIso),
         st,
         v.amount.toFixed(2),
         foodSpend.toFixed(2),
@@ -1173,30 +1231,66 @@ export default function VoucherDemoClient() {
               </div>
             </div>
 
-            {/* Action Bar: Scan QR at Bar + Issue Free Comp Voucher */}
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
-              <div>
-                <h2 className="text-sm font-extrabold text-slate-900">Bar Staff QR Scanner &amp; Voucher Redemption</h2>
-                <p className="text-xs text-slate-500">
-                  Scan a guest’s QR code with the bar phone, select the Department (Food &amp; Drink, Drink Only, or Accommodation), and redeem.
-                </p>
+            {/* Action Bar: 2D Handheld USB/Bluetooth Scanner + Phone Camera + Free Comp Voucher */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Bar Staff QR Scanner (2D Handheld USB/Bluetooth + Phone Camera)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Pull the trigger on any USB/Bluetooth 2D handheld scanner (same as Packit Track it) or use the bar phone camera.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={scannerOpen ? stopCamera : startBarScanner}
+                    className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition cursor-pointer"
+                  >
+                    {scannerOpen ? '✕ Close Camera' : '📷 Phone Camera Scan'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCompForm((prev) => !prev)}
+                    className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
+                  >
+                    {showCompForm ? '✕ Close Free Voucher' : '🎟️ + Issue Free / Comp Voucher'}
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+
+              {/* Dedicated 2D Handheld Scanner Input (HID Keyboard Wedge) */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  if (!handheldInput.trim()) return
+                  handleScannedCode(handheldInput, '2D Handheld Scanner')
+                  setHandheldInput('')
+                }}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-950 text-white rounded-xl p-2.5"
+              >
+                <div className="flex items-center gap-2 px-2 shrink-0">
+                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                    2D Handheld Scanner Ready
+                  </span>
+                </div>
+                <input
+                  ref={handheldInputRef}
+                  type="text"
+                  value={handheldInput}
+                  onChange={(e) => setHandheldInput(e.target.value)}
+                  placeholder="Scan QR with 2D handheld scanner (or type SHIP-XXXX-XXXX & press Enter)..."
+                  className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400"
+                />
                 <button
-                  type="button"
-                  onClick={scannerOpen ? stopCamera : startBarScanner}
-                  className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition cursor-pointer"
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer shrink-0"
                 >
-                  {scannerOpen ? '✕ Close Camera' : '📷 Scan QR at Bar'}
+                  Lookup ↵
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setShowCompForm((prev) => !prev)}
-                  className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
-                >
-                  {showCompForm ? '✕ Close Free Voucher' : '🎟️ + Issue Free / Comp Voucher'}
-                </button>
-              </div>
+              </form>
             </div>
 
             {/* Live Bar Camera Scanner Drawer */}
@@ -1373,7 +1467,7 @@ export default function VoucherDemoClient() {
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5 truncate">
-                          Purchased: {v.issuedDateIso} • Expires: {v.expiresDateIso}
+                          Purchased: {formatDateUk(v.issuedDateIso)} • Expires: {formatDateUk(v.expiresDateIso)}
                         </div>
                       </button>
                     )
@@ -1749,13 +1843,15 @@ export default function VoucherDemoClient() {
                             <div className="font-bold text-slate-900">{v.purchaserName}</div>
                             <div className="text-[10px] text-slate-500">For: {v.recipient}</div>
                           </td>
-                          <td className="px-3 py-3 whitespace-nowrap text-slate-600">{v.issuedDateIso}</td>
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-600">
+                            {formatDateUk(v.issuedDateIso)}
+                          </td>
                           <td
                             className={`px-3 py-3 whitespace-nowrap font-semibold ${
                               st === 'EXPIRED' ? 'text-red-700' : 'text-slate-600'
                             }`}
                           >
-                            {v.expiresDateIso}
+                            {formatDateUk(v.expiresDateIso)}
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap">
                             <span
