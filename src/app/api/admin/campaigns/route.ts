@@ -147,18 +147,19 @@ export async function POST(request: Request) {
       let lastError = ''
       for (const contact of contacts) {
         if (!contact?.id && !contact?.email) continue
-        // Try Resend Segments API first: POST /contacts/{id}/segments/{segment_id}
+        // Resend Segments API: POST /contacts/{id}/segments/{segment_id} (no JSON body)
         let addRes = await fetch(
           `https://api.resend.com/contacts/${encodeURIComponent(contact.id || contact.email)}/segments/${encodeURIComponent(audienceId)}`,
           {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${apiKey}`,
-              'Content-Type': 'application/json'
+              Authorization: `Bearer ${apiKey}`
             }
           }
         )
         if (!addRes.ok) {
+          const segErr = await addRes.text().catch(() => String(addRes.status))
+          if (!lastError) lastError = `POST /segments (${addRes.status}): ${segErr}`
           // Fallback to legacy audiences endpoint
           addRes = await fetch(`https://api.resend.com/audiences/${encodeURIComponent(audienceId)}/contacts`, {
             method: 'POST',
@@ -173,23 +174,33 @@ export async function POST(request: Request) {
               unsubscribed: false
             })
           })
+          if (!addRes.ok) {
+            const audErr = await addRes.text().catch(() => String(addRes.status))
+            lastError += ` | Fallback (${addRes.status}): ${audErr}`
+          }
         }
         if (addRes.ok) {
           synced++
-        } else if (!lastError) {
-          lastError = await addRes.text().catch(() => String(addRes.status))
         }
         // Stay comfortably within Resend rate limits while finishing in ~30s
         await new Promise((r) => setTimeout(r, 350))
       }
 
+      if (synced === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            synced: 0,
+            error: `Synced 0 of ${contacts.length} contacts. Resend API returned: ${lastError || 'Unknown error'}`
+          },
+          { status: 400 }
+        )
+      }
+
       return NextResponse.json({
-        success: synced > 0,
+        success: true,
         synced,
-        message:
-          synced > 0
-            ? `Synced ${synced} of ${contacts.length} contacts into The Ship Inn segment!`
-            : `Synced 0 of ${contacts.length} contacts. Resend responded: ${lastError || 'Unknown error'}`
+        message: `Synced ${synced} of ${contacts.length} contacts into The Ship Inn segment!`
       })
     }
 
