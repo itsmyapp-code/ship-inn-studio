@@ -1,9 +1,10 @@
 'use client'
 
-import React, { useState, useMemo } from 'react'
+import React, { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
+import QRCode from 'qrcode'
 
-type VoucherTheme = 'harbour' | 'christmas' | 'birthday'
+type VoucherTheme = 'banknote' | 'christmas' | 'birthday'
 
 interface RedemptionEntry {
   date: string
@@ -37,13 +38,13 @@ const THEMES: Record<
   VoucherTheme,
   { label: string; badge: string; cardBg: string; border: string; accent: string; subtitle: string }
 > = {
-  harbour: {
-    label: '⚓ Classic Harbour',
-    badge: 'OFFICIAL GIFT VOUCHER',
-    cardBg: 'from-slate-950 via-blue-950 to-slate-900',
-    border: 'border-amber-500/80',
-    accent: 'text-amber-300',
-    subtitle: 'Dining, Exmoor Ales & Coastal Stays'
+  banknote: {
+    label: '💷 Classic Banknote',
+    badge: 'MONETARY VOUCHER',
+    cardBg: 'from-[#FAF6E9] via-[#FAF6E9] to-[#F3ECD6]',
+    border: 'border-[#1b2b44]',
+    accent: 'text-[#1b2b44]',
+    subtitle: 'Traditional Ship Inn Banknote Design'
   },
   christmas: {
     label: '🎄 Christmas Gift',
@@ -84,7 +85,7 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     recipient: 'Sarah & Tom Henderson',
     sender: 'Mum & Dad',
     message: 'Happy Anniversary! Enjoy a lovely seafood supper by the harbour.',
-    theme: 'harbour',
+    theme: 'banknote',
     issuedAt: '01 Dec 2026',
     expiresAt: '01 Dec 2027',
     deliveryMode: 'buyer',
@@ -122,7 +123,7 @@ export default function VoucherDemoClient() {
   const [activeTab, setActiveTab] = useState<'storefront' | 'admin'>('storefront')
 
   // Storefront state
-  const [theme, setTheme] = useState<VoucherTheme>('christmas')
+  const [theme, setTheme] = useState<VoucherTheme>('banknote')
   const [amount, setAmount] = useState<number>(50)
   const [customAmount, setCustomAmount] = useState<string>('')
   const [recipient, setRecipient] = useState<string>('Sarah & Tom')
@@ -134,6 +135,7 @@ export default function VoucherDemoClient() {
   const [scheduledDate, setScheduledDate] = useState<string>('')
   const [simulatingPay, setSimulatingPay] = useState(false)
   const [justIssued, setJustIssued] = useState<DemoVoucher | null>(null)
+  const [qrDataUrl, setQrDataUrl] = useState<string>('')
 
   // Staff Redemption Ledger state
   const [vouchers, setVouchers] = useState<DemoVoucher[]>(INITIAL_VOUCHERS)
@@ -146,6 +148,32 @@ export default function VoucherDemoClient() {
   const effectiveAmount = customAmount ? Math.max(15, Math.min(500, Number(customAmount) || 50)) : amount
   const activeTheme = THEMES[theme]
   const expiryPreview = useMemo(() => getExpiryDateLabel(), [])
+  const previewCode = justIssued?.code || 'SHIP-DEMO-7924'
+
+  // If opened by scanning a QR code (?code=SHIP-...), jump straight to Bar Redemption tab!
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    const scannedCode = params.get('code')?.trim().toUpperCase()
+    if (scannedCode) {
+      setActiveTab('admin')
+      setSearchCode(scannedCode)
+      setSelectedCode(scannedCode)
+      setAdminToast(`QR Code scanned: ${scannedCode}`)
+    }
+  }, [])
+
+  // Generate real scannable QR code data URL whenever voucher code updates
+  useEffect(() => {
+    const redeemUrl = `https://www.theshipinnporlockweir.co.uk/demo-vouchers-7924?code=${encodeURIComponent(previewCode)}`
+    QRCode.toDataURL(redeemUrl, {
+      width: 220,
+      margin: 1,
+      color: { dark: '#0f172a', light: '#ffffff' }
+    })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => {})
+  }, [previewCode])
 
   const buildPdfUrl = (v: {
     amount: number
@@ -251,7 +279,7 @@ export default function VoucherDemoClient() {
               DEMO ONLY
             </span>
             <span className="font-bold">
-              Online Gift Vouchers Preview — Simulated Checkout (No Real Card Charged) &amp; Live Printable PDF!
+              Online Gift Vouchers Preview — Banknote Design, Real Scannable QR Code &amp; Printable PDF!
             </span>
           </div>
           <span className="bg-slate-950/90 text-white text-xs font-semibold px-3 py-1 rounded-lg">
@@ -314,7 +342,7 @@ export default function VoucherDemoClient() {
             {/* LEFT: Customer Personalisation Form */}
             <form
               onSubmit={handleSimulatePurchase}
-              className="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 min-w-0"
+              className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5 min-w-0"
             >
               <div>
                 <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700 block mb-1">
@@ -482,11 +510,11 @@ export default function VoucherDemoClient() {
             </form>
 
             {/* RIGHT: Real-Time Luxury Voucher Card Preview + Issued Success */}
-            <div className="lg:col-span-6 space-y-5 min-w-0">
-              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs">
-                <div className="flex items-center justify-between mb-3">
+            <div className="lg:col-span-7 space-y-5 min-w-0">
+              <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                   <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
-                    Live Personalised Voucher Preview
+                    Live Personalised Voucher Preview (Scannable QR)
                   </span>
                   <a
                     href={buildPdfUrl({
@@ -494,7 +522,7 @@ export default function VoucherDemoClient() {
                       recipient,
                       sender,
                       message,
-                      code: justIssued?.code || 'SHIP-DEMO-7924',
+                      code: previewCode,
                       theme,
                       expiresAt: expiryPreview
                     })}
@@ -502,62 +530,139 @@ export default function VoucherDemoClient() {
                     rel="noreferrer"
                     className="text-xs font-bold text-blue-700 hover:text-blue-900 underline"
                   >
-                    📄 Preview Printable PDF ↗
+                    📄 Open Printable PDF ↗
                   </a>
                 </div>
 
-                {/* Luxury Voucher Card */}
-                <div
-                  className={`rounded-2xl bg-gradient-to-br ${activeTheme.cardBg} border-2 ${activeTheme.border} p-5 sm:p-6 text-white shadow-lg relative overflow-hidden`}
-                >
-                  <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/15">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-full bg-white p-1.5 shrink-0 flex items-center justify-center">
-                        <img src="/images/the_ship_inn2.webp" alt="The Ship Inn" className="w-full h-full object-contain" />
+                {theme === 'banknote' ? (
+                  /* VINTAGE BANKNOTE EDITION */
+                  <div className="rounded-2xl overflow-hidden border-2 border-[#1b2b44] bg-[#FAF6E9] shadow-lg">
+                    {/* Top Banknote Artwork with £ Value stamped cleanly */}
+                    <div className="relative bg-[#FAF6E9]">
+                      <img
+                        src="/images/ship-inn-voucher.avif"
+                        alt="The Ship Inn Monetary Voucher"
+                        className="w-full h-auto block"
+                      />
+                      <div className="absolute bottom-[10%] left-1/2 -translate-x-1/2 bg-[#FAF6E9]/95 border-2 border-[#1b2b44] rounded-lg px-4 sm:px-6 py-1 sm:py-1.5 shadow-sm">
+                        <span className="font-serif font-extrabold text-xl sm:text-3xl text-[#1b2b44] tracking-tight">
+                          £{effectiveAmount.toFixed(2)}
+                        </span>
                       </div>
-                      <div>
-                        <div className={`text-[10px] font-extrabold tracking-widest uppercase ${activeTheme.accent}`}>
-                          {activeTheme.badge}
+                    </div>
+
+                    {/* Matching Parchment Personalisation & REAL QR Stub */}
+                    <div className="p-4 sm:p-5 border-t-2 border-dashed border-[#1b2b44]/30 flex flex-col sm:flex-row items-stretch justify-between gap-4">
+                      <div className="flex-1 min-w-0 space-y-2">
+                        <div>
+                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
+                            Presented To
+                          </span>
+                          <span className="font-serif font-bold text-lg sm:text-xl text-[#1b2b44] break-words">
+                            {recipient || 'A Special Guest'}
+                          </span>
                         </div>
-                        <div className="text-xl font-serif font-bold leading-tight">The Ship Inn</div>
-                        <div className="text-[11px] text-slate-300">Porlock Weir Harbour • Exmoor</div>
+
+                        <p className="text-xs sm:text-sm italic text-slate-700 leading-relaxed bg-white/75 border border-amber-900/15 rounded-xl p-3">
+                          “{message || 'Enjoy roaring log fires, Exmoor ales & harbourside dining!'}”
+                        </p>
+
+                        <div className="text-xs text-slate-600">
+                          From: <strong className="text-slate-900">{sender || 'A Friend'}</strong> &nbsp;•&nbsp; Valid
+                          until <strong>{expiryPreview}</strong>
+                        </div>
+
+                        <div className="bg-[#1b2b44] text-white rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[9px] uppercase tracking-wider text-amber-300 font-bold block">
+                              Unique Voucher Code
+                            </span>
+                            <span className="font-mono font-extrabold text-sm">{previewCode}</span>
+                          </div>
+                          <span className="text-[10px] text-slate-300">Tel: 01643 863288</span>
+                        </div>
+                      </div>
+
+                      {/* Real Scannable QR Code */}
+                      <div className="sm:w-32 shrink-0 bg-white rounded-xl border border-slate-300 p-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+                        {qrDataUrl ? (
+                          <img
+                            src={qrDataUrl}
+                            alt={`QR Code for ${previewCode}`}
+                            className="w-24 h-24 object-contain"
+                          />
+                        ) : (
+                          <div className="w-24 h-24 bg-slate-100 rounded animate-pulse" />
+                        )}
+                        <span className="text-[9px] font-extrabold text-[#1b2b44] mt-1 tracking-wide">
+                          SCAN AT BAR
+                        </span>
+                        <span className="text-[8px] text-slate-400">TO REDEEM</span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* CHRISTMAS / BIRTHDAY LUXURY CARD + REAL QR */
+                  <div
+                    className={`rounded-2xl bg-gradient-to-br ${activeTheme.cardBg} border-2 ${activeTheme.border} p-5 sm:p-6 text-white shadow-lg relative overflow-hidden`}
+                  >
+                    <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/15">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-full bg-white p-1.5 shrink-0 flex items-center justify-center">
+                          <img
+                            src="/images/the_ship_inn2.webp"
+                            alt="The Ship Inn"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <div>
+                          <div className={`text-[10px] font-extrabold tracking-widest uppercase ${activeTheme.accent}`}>
+                            {activeTheme.badge}
+                          </div>
+                          <div className="text-xl font-serif font-bold leading-tight">The Ship Inn</div>
+                          <div className="text-[11px] text-slate-300">Porlock Weir Harbour • Exmoor</div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white text-slate-950 rounded-xl px-3.5 py-2 text-center shrink-0 shadow">
+                        <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Value</div>
+                        <div className="text-2xl font-serif font-extrabold leading-none">
+                          £{effectiveAmount.toFixed(0)}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="bg-white text-slate-950 rounded-xl px-3.5 py-2 text-center shrink-0 shadow">
-                      <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Value</div>
-                      <div className="text-2xl font-serif font-extrabold leading-none">
-                        £{effectiveAmount.toFixed(0)}
+                    <div className="py-4 space-y-2.5">
+                      <div className="text-xs text-slate-300">
+                        Presented to:{' '}
+                        <span className="text-white font-bold text-base ml-1">{recipient || 'A Special Guest'}</span>
+                      </div>
+                      <div className="bg-white/10 border border-white/15 rounded-xl p-3.5 text-xs sm:text-sm italic text-slate-100 leading-relaxed">
+                        “{message || 'Enjoy roaring log fires, Exmoor ales & harbourside dining!'}”
+                      </div>
+                      <div className="text-xs text-slate-300">
+                        With love from: <span className="text-white font-bold ml-1">{sender || 'A Friend'}</span>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-3">
+                      <div className="text-[11px] text-slate-300 space-y-0.5">
+                        <span className={`font-mono font-bold text-sm block ${activeTheme.accent}`}>{previewCode}</span>
+                        <span className="block text-[10px] text-slate-300">Valid until {expiryPreview}</span>
+                        <span className="block text-[10px] text-slate-400">
+                          Tel: 01643 863288 • www.theshipinnporlockweir.co.uk
+                        </span>
+                      </div>
+
+                      <div className="bg-white rounded-xl p-1.5 shrink-0 text-center shadow">
+                        {qrDataUrl && (
+                          <img src={qrDataUrl} alt={`QR for ${previewCode}`} className="w-16 h-16 object-contain" />
+                        )}
+                        <span className="block text-[7.5px] font-extrabold text-slate-900 mt-0.5">SCAN AT BAR</span>
                       </div>
                     </div>
                   </div>
-
-                  <div className="py-4 space-y-2.5">
-                    <div className="text-xs text-slate-300">
-                      Presented to:{' '}
-                      <span className="text-white font-bold text-base ml-1">{recipient || 'A Special Guest'}</span>
-                    </div>
-                    <div className="bg-white/10 border border-white/15 rounded-xl p-3.5 text-xs sm:text-sm italic text-slate-100 leading-relaxed">
-                      “{message || 'Enjoy roaring log fires, Exmoor ales & harbourside dining!'}”
-                    </div>
-                    <div className="text-xs text-slate-300">
-                      With love from: <span className="text-white font-bold ml-1">{sender || 'A Friend'}</span>
-                    </div>
-                  </div>
-
-                  <div className="pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-                    <div>
-                      <span className={`font-mono font-bold text-xs ${activeTheme.accent}`}>
-                        {justIssued?.code || 'SHIP-DEMO-7924'}
-                      </span>
-                      <span className="block text-[10px] text-slate-400">Valid until {expiryPreview}</span>
-                    </div>
-                    <div className="text-right text-[10px] text-slate-300">
-                      <div>Tel: 01643 863288</div>
-                      <div>www.theshipinnporlockweir.co.uk</div>
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Issued Success Card */}
@@ -572,7 +677,7 @@ export default function VoucherDemoClient() {
                     </span>
                   </div>
                   <p className="text-xs text-emerald-900 leading-relaxed">
-                    In production, Stripe confirms payment, Resend emails this printable PDF to the buyer/recipient automatically, and the voucher appears immediately in your bar staff ledger.
+                    Try scanning the QR code above with your phone camera, or click below to download the printable PDF voucher or test redeeming it at the bar!
                   </p>
                   <div className="flex flex-wrap gap-2.5 pt-1">
                     <a

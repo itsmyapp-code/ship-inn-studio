@@ -151,16 +151,7 @@ export default function AdminHubClient() {
     )
   }
 
-  const tools: ToolCard[] = [
-    {
-      title: 'Create Post',
-      subtitle: 'Publish pub events, daily specials, photos, and Facebook/Instagram Reels straight from your phone.',
-      href: '/staff',
-      icon: '✍️',
-      badge: 'Staff Publisher',
-      badgeColor: 'bg-blue-50 text-blue-700 border-blue-200',
-      accent: 'hover:border-blue-400'
-    },
+  const liveTools: ToolCard[] = [
     {
       title: 'Menus Manager',
       subtitle: 'Upload and replace live Food & Drink PDF menus on the Galley & Saloon page.',
@@ -180,6 +171,27 @@ export default function AdminHubClient() {
       accent: 'hover:border-emerald-400'
     },
     {
+      title: 'Outstatic CMS',
+      subtitle: 'Edit live website pages, write News articles with Cover Images, and manage Events.',
+      href: '/outstatic',
+      icon: '📰',
+      badge: 'Live Site',
+      badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      accent: 'hover:border-emerald-400'
+    }
+  ]
+
+  const demoTools: ToolCard[] = [
+    {
+      title: 'Create Post (DEMO ONLY)',
+      subtitle: 'DEMO ONLY — Mobile Staff Publisher & Social Reels Engine. Updates only the private POSH preview feed (/demo-posh-7924).',
+      href: '/staff',
+      icon: '✍️',
+      badge: 'DEMO ONLY',
+      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
+      accent: 'hover:border-amber-400'
+    },
+    {
       title: 'Guest Testimonials (DEMO ONLY)',
       subtitle: 'DEMO ONLY — Updates only the private testimonials demo page (/demo-testimonials-7924). Does not appear on the live public website.',
       href: '/admin/testimonials',
@@ -190,15 +202,6 @@ export default function AdminHubClient() {
           : 'DEMO ONLY',
       badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
       accent: 'hover:border-amber-400'
-    },
-    {
-      title: 'Outstatic CMS',
-      subtitle: 'Edit website pages, write News articles with Cover Images, and manage Events.',
-      href: '/outstatic',
-      icon: '📰',
-      badge: 'Pages & News',
-      badgeColor: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-      accent: 'hover:border-indigo-400'
     },
     {
       title: 'ShipWreck Festival 2027 (DEMO ONLY)',
@@ -220,7 +223,7 @@ export default function AdminHubClient() {
     },
     {
       title: 'Gift Vouchers (DEMO ONLY)',
-      subtitle: 'DEMO ONLY — Interactive preview of the Online Gift Voucher storefront, live printable PDF generator & bar QR redemption ledger.',
+      subtitle: 'DEMO ONLY — Interactive preview of the Online Gift Voucher banknote storefront, real QR code PDF & bar redemption ledger.',
       href: '/demo-vouchers-7924',
       icon: '🎁',
       badge: 'DEMO ONLY',
@@ -304,42 +307,106 @@ export default function AdminHubClient() {
           </p>
         </div>
 
-        {/* Tool Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {tools.map((tool) => (
-            <Link
-              key={tool.href}
-              href={tool.href}
-              className={`bg-white rounded-3xl border-2 border-slate-200 ${tool.accent} p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group`}
-            >
-              <div>
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
-                    {tool.icon}
+        {/* Section 1: Live Website Tools */}
+        <div className="mb-10">
+          <div className="flex items-center gap-2.5 mb-4">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-extrabold uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              Live Site
+            </span>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              Live Website Management Tools
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {liveTools.map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className={`bg-white rounded-3xl border-2 border-slate-200 ${tool.accent} p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
+                      {tool.icon}
+                    </div>
+                    {tool.badge && (
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${tool.badgeColor}`}
+                      >
+                        {tool.badge}
+                      </span>
+                    )}
                   </div>
-                  {tool.badge && (
-                    <span
-                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${tool.badgeColor}`}
-                    >
-                      {tool.badge}
-                    </span>
-                  )}
+
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-blue-900 transition-colors mb-1.5">
+                    {tool.title}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {tool.subtitle}
+                  </p>
                 </div>
 
-                <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-900 transition-colors mb-1.5">
-                  {tool.title}
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  {tool.subtitle}
-                </p>
-              </div>
+                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700 group-hover:text-blue-900">
+                  <span>Open {tool.title}</span>
+                  <span className="group-hover:translate-x-1 transition-transform">➔</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
 
-              <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700 group-hover:text-blue-900">
-                <span>Open {tool.title}</span>
-                <span className="group-hover:translate-x-1 transition-transform">➔</span>
-              </div>
-            </Link>
-          ))}
+        {/* Section 2: Staged Demos & Upgrades */}
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5 mb-4">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-400 text-[11px] font-extrabold uppercase tracking-wider">
+              DEMO ONLY
+            </span>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+              Staged Previews &amp; Optional Upgrades
+            </h3>
+            <span className="text-xs text-slate-500">
+              (Safe sandboxes — does not change the live public website)
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {demoTools.map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className={`bg-white rounded-3xl border-2 border-amber-200/80 ${tool.accent} p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group`}
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
+                      {tool.icon}
+                    </div>
+                    {tool.badge && (
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${tool.badgeColor}`}
+                      >
+                        {tool.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-blue-900 transition-colors mb-1.5">
+                    {tool.title}
+                  </h4>
+                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                    {tool.subtitle}
+                  </p>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-800 group-hover:text-amber-950">
+                  <span>Preview {tool.title.replace(' (DEMO ONLY)', '')}</span>
+                  <span className="group-hover:translate-x-1 transition-transform">➔</span>
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
 
         {/* Quick Tip for Phone Home Screen */}
