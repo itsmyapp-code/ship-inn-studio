@@ -16,6 +16,7 @@ interface ResendStatus {
   domainName?: string | null
   fromAddress: string
   subscriberCount: number
+  globalContactCount?: number
 }
 
 const HERO_PRESETS = [
@@ -47,7 +48,32 @@ export default function CampaignStudioClient() {
   const [testEmail, setTestEmail] = useState('')
   const [sendingTest, setSendingTest] = useState(false)
   const [sendingBroadcast, setSendingBroadcast] = useState(false)
+  const [syncingContacts, setSyncingContacts] = useState(false)
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const handleSyncContacts = async () => {
+    setSyncingContacts(true)
+    setFeedback(null)
+    try {
+      const res = await fetch('/api/admin/campaigns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'sync_contacts' })
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setFeedback({ type: 'success', text: data.message })
+        const statusRes = await fetch('/api/admin/campaigns')
+        if (statusRes.ok) setStatus(await statusRes.json())
+      } else {
+        setFeedback({ type: 'error', text: data.error || 'Failed to sync contacts.' })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error syncing contacts.' })
+    } finally {
+      setSyncingContacts(false)
+    }
+  }
 
   useEffect(() => {
     fetch('/api/admin-auth')
@@ -410,10 +436,23 @@ export default function CampaignStudioClient() {
             </form>
 
             {/* Broadcast to Audience (Protected) */}
-            <div className="pt-4 border-t border-slate-200">
+            <div className="pt-4 border-t border-slate-200 space-y-2.5">
+              {status && status.subscriberCount === 0 && (status.globalContactCount || 0) > 0 && (
+                <button
+                  type="button"
+                  disabled={syncingContacts}
+                  onClick={handleSyncContacts}
+                  className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer disabled:opacity-50"
+                >
+                  {syncingContacts
+                    ? `Syncing ${status.globalContactCount} Contacts... (takes ~12s)`
+                    : `🔄 Link All ${status.globalContactCount} Resend Contacts to The Ship Inn`}
+                </button>
+              )}
+
               <button
                 type="button"
-                disabled={sendingBroadcast || !status?.domainVerified || !status?.hasAudience}
+                disabled={sendingBroadcast || !status?.domainVerified || !status?.hasAudience || (status?.subscriberCount || 0) === 0}
                 onClick={handleSendBroadcast}
                 className="w-full py-3 px-4 bg-slate-900 hover:bg-blue-900 text-white font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >

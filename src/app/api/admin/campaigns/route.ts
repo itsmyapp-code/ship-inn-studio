@@ -54,6 +54,7 @@ export async function GET() {
 
   const sender = await getSenderInfo(apiKey)
   let subscriberCount = 0
+  let globalContactCount = 0
 
   if (audienceId) {
     try {
@@ -71,13 +72,31 @@ export async function GET() {
     }
   }
 
+  // Also check top-level Contacts in case CSV was imported into general Contacts instead of the segment
+  if (subscriberCount === 0) {
+    try {
+      const gRes = await fetch('https://api.resend.com/contacts', {
+        headers: { Authorization: `Bearer ${apiKey}` },
+        cache: 'no-store'
+      })
+      if (gRes.ok) {
+        const gJson = await gRes.json()
+        const list = Array.isArray(gJson?.data) ? gJson.data : []
+        globalContactCount = list.filter((c: any) => !c.unsubscribed).length
+      }
+    } catch {
+      // ignore
+    }
+  }
+
   return NextResponse.json({
     configured: true,
     hasAudience: Boolean(audienceId),
     domainVerified: sender.domainVerified,
     domainName: sender.domainName || null,
     fromAddress: sender.from,
-    subscriberCount
+    subscriberCount,
+    globalContactCount
   })
 }
 
@@ -97,10 +116,53 @@ export async function POST(request: Request) {
   try {
     const body = await request.json()
     const { action, testEmail, draft, customHtml } = body as {
-      action: 'test' | 'broadcast'
+      action: 'test' | 'broadcast' | 'sync_contacts'
       testEmail?: string
-      draft: CampaignDraft
+      draft?: CampaignDraft
       customHtml?: string
+    }
+
+    // 0. Sync top-level Resend Contacts into The Ship Inn Segment
+    if (action === 'sync_contacts') {
+      if (!audienceId) {
+        return NextResponse.json({ success: false, error: 'RESEND_AUDIENCE_ID is not set in Vercel.' }, { status: 400 })
+      }
+      const gRes = await fetch('https://api.resend.com/contacts', {
+        headers: { Authorization: `Bearer ${apiKey}` },
+        cache: 'no-store'
+      })
+      if (!gRes.ok) {
+        return NextResponse.json({ success: false, error: 'Could not read Resend Contacts.' }, { status: gRes.status })
+      }
+      const gJson = await gRes.json()
+      const contacts = Array.isArray(gJson?.data) ? gJson.data.filter((c: any) => !c.unsubscribed) : []
+
+      let synced = 0
+      for (const contact of contacts) {
+        if (!contact?.email) continue
+        const addRes = await fetch(`https://api.resend.com/audiences/${audienceId}/contacts`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            email: contact.email,
+            first_name: contact.first_name || undefined,
+            last_name: contact.last_name || undefined,
+            unsubscribed: false
+          })
+        })
+        if (addRes.ok) synced++
+        // Gentle throttle to stay comfortably within Resend API rate limits
+        await new Promise((r) => setTimeout(r, 120))
+      }
+
+      return NextResponse.json({
+        success: true,
+        synced,
+        message: `Synced ${synced} of ${contacts.length} contacts into The Ship Inn segment!`
+      })
     }
 
     if (!draft?.subject?.trim()) {
