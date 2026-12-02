@@ -4,6 +4,7 @@ import StaffPwaClient from './StaffPwaClient'
 export const metadata: Metadata = {
   title: 'Staff Publisher | The Ship Inn Porlock Weir',
   description: 'Fast mobile publisher for pub events, daily specials, and news updates.',
+  manifest: '/manifest-staff.json',
   robots: {
     index: false,
     follow: false
