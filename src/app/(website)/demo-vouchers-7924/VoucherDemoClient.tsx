@@ -692,7 +692,7 @@ export default function VoucherDemoClient() {
       'Spent Drink Only (GBP)',
       'Spent Accommodation (GBP)',
       'Total Spent (GBP)',
-      'Outstanding Balance (GBP)',
+      'Active Outstanding (GBP)',
       'Expired Unused (GBP)'
     ]
 
@@ -726,7 +726,28 @@ export default function VoucherDemoClient() {
         .join(',')
     })
 
-    const csv = [headers.join(','), ...rows].join('\n')
+    const totalOriginal = reportData.matchingVouchers.reduce((s, v) => s + v.amount, 0)
+    const totalsRow = [
+      'TOTALS',
+      `Paid: GBP ${reportData.totalSoldInReport.toFixed(2)} | Free: GBP ${reportData.totalFreeInReport.toFixed(2)}`,
+      '',
+      '',
+      '',
+      formatDateUk(reportFrom),
+      formatDateUk(reportTo),
+      `${reportData.matchingVouchers.length} Vouchers`,
+      totalOriginal.toFixed(2),
+      reportData.deptTotals['Food & Drink'].toFixed(2),
+      reportData.deptTotals['Drink Only'].toFixed(2),
+      reportData.deptTotals['Accommodation'].toFixed(2),
+      reportData.totalSpentInReport.toFixed(2),
+      reportData.totalOutstandingInReport.toFixed(2),
+      reportData.totalExpiredInReport.toFixed(2)
+    ]
+      .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+      .join(',')
+
+    const csv = [headers.join(','), ...rows, '', totalsRow].join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -1752,21 +1773,21 @@ export default function VoucherDemoClient() {
               </div>
             </div>
 
-            {/* Department Spend Breakdown Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Department Spend, Active Outstanding & Expired Breakdown Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
               <div className="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">🍽️ Food &amp; Drink Spent</div>
                 <div className="text-2xl font-extrabold text-slate-900 mt-1">
                   £{reportData.deptTotals['Food & Drink'].toFixed(2)}
                 </div>
-                <div className="text-[11px] text-slate-400">Redeemed in selected period</div>
+                <div className="text-[11px] text-slate-400">Redeemed in period</div>
               </div>
               <div className="bg-white rounded-2xl border-2 border-amber-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800">🍺 Drink Only Spent</div>
                 <div className="text-2xl font-extrabold text-slate-900 mt-1">
                   £{reportData.deptTotals['Drink Only'].toFixed(2)}
                 </div>
-                <div className="text-[11px] text-slate-400">Redeemed in selected period</div>
+                <div className="text-[11px] text-slate-400">Redeemed in period</div>
               </div>
               <div className="bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
@@ -1775,16 +1796,25 @@ export default function VoucherDemoClient() {
                 <div className="text-2xl font-extrabold text-slate-900 mt-1">
                   £{reportData.deptTotals['Accommodation'].toFixed(2)}
                 </div>
-                <div className="text-[11px] text-slate-400">Redeemed in selected period</div>
+                <div className="text-[11px] text-slate-400">Redeemed in period</div>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-indigo-300 p-4 shadow-2xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
+                  ⏳ Active Outstanding
+                </div>
+                <div className="text-2xl font-extrabold text-indigo-900 mt-1">
+                  £{reportData.totalOutstandingInReport.toFixed(2)}
+                </div>
+                <div className="text-[11px] text-slate-400">Unspent valid liability</div>
               </div>
               <div className="bg-white rounded-2xl border-2 border-red-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-red-800">
-                  ⛔ Expired Unused (Breakage)
+                  ⛔ Expired Unused
                 </div>
                 <div className="text-2xl font-extrabold text-red-700 mt-1">
                   £{reportData.totalExpiredInReport.toFixed(2)}
                 </div>
-                <div className="text-[11px] text-slate-400">Auto-expired past 12 months</div>
+                <div className="text-[11px] text-slate-400">Auto-expired breakage</div>
               </div>
             </div>
 
