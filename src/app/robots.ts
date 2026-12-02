@@ -15,6 +15,8 @@ export default function robots(): MetadataRoute.Robots {
           '/demo-shipwreck-7924',
           '/demo-testimonials-7924',
           '/xmas-preview-7924',
+          '/review',
+          '/reviews',
         ],
       },
     ],

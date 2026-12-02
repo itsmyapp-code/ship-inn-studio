@@ -180,18 +180,15 @@ export default function AdminHubClient() {
       accent: 'hover:border-emerald-400'
     },
     {
-      title: 'Guest Testimonials',
-      subtitle: 'Approve incoming guest reviews, add Google/TripAdvisor quotes, and manage published feedback.',
+      title: 'Guest Testimonials (DEMO ONLY)',
+      subtitle: 'DEMO ONLY — Updates only the private testimonials demo page (/demo-testimonials-7924). Does not appear on the live public website.',
       href: '/admin/testimonials',
       icon: '⭐',
       badge:
         pendingReviews !== null && pendingReviews > 0
-          ? `${pendingReviews} Pending`
-          : 'Reviews',
-      badgeColor:
-        pendingReviews !== null && pendingReviews > 0
-          ? 'bg-amber-50 text-amber-800 border-amber-300'
-          : 'bg-slate-100 text-slate-700 border-slate-200',
+          ? `DEMO ONLY • ${pendingReviews} Pending`
+          : 'DEMO ONLY',
+      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
       accent: 'hover:border-amber-400'
     },
     {
@@ -204,12 +201,12 @@ export default function AdminHubClient() {
       accent: 'hover:border-indigo-400'
     },
     {
-      title: 'ShipWreck Festival 2027',
-      subtitle: 'Manage the 4th–6th June 2027 band lineup, sample music, and live printable A4 PDF timetable.',
+      title: 'ShipWreck Festival 2027 (DEMO ONLY)',
+      subtitle: 'DEMO ONLY — Updates only the private ShipWreck demo page (/demo-shipwreck-7924) & live PDF. Does not alter the live public website.',
       href: '/demo-shipwreck-7924',
       icon: '🎸',
-      badge: 'Staged Preview',
-      badgeColor: 'bg-amber-50 text-amber-800 border-amber-300',
+      badge: 'DEMO ONLY',
+      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
       accent: 'hover:border-amber-400'
     }
   ]

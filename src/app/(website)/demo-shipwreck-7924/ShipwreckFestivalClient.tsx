@@ -446,13 +446,13 @@ export default function ShipwreckFestivalClient() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
           <div className="flex items-center gap-2">
             <span className="bg-slate-950 text-amber-300 font-bold px-2.5 py-0.5 rounded text-[11px] uppercase tracking-wider">
-              Private Client Demo
+              DEMO ONLY
             </span>
             <span className="font-bold">
-              ShipWreck Music Festival Hub &amp; Dedicated Lineup Engine
+              ShipWreck Music Festival 2027 Preview
             </span>
-            <span className="hidden sm:inline text-amber-950 font-medium text-xs">
-              • Updates ONLY ShipWreck
+            <span className="hidden sm:inline text-amber-950 font-semibold text-xs">
+              • Updates ONLY this demo page (Not on live site)
             </span>
           </div>
 
@@ -476,6 +476,12 @@ export default function ShipwreckFestivalClient() {
               <span>Download PDF Guide</span>
             </a>
 
+            <Link
+              href="/admin"
+              className="bg-slate-950 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg transition text-xs"
+            >
+              ← Admin Home
+            </Link>
             <Link
               href="/demo-posh-7924"
               className="bg-amber-800/80 hover:bg-amber-900 text-white font-semibold px-3 py-1.5 rounded-lg transition text-xs"
