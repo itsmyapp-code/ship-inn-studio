@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import QRCode from 'qrcode'
+import jsQR from 'jsqr'
 
 type VoucherTheme = 'banknote' | 'christmas' | 'birthday'
 type VoucherSource = 'stripe' | 'complimentary' | 'promo'
@@ -336,6 +337,7 @@ export default function VoucherDemoClient() {
   const [handheldInput, setHandheldInput] = useState<string>('')
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
+  const scanIntervalRef = useRef<number | null>(null)
   const handheldInputRef = useRef<HTMLInputElement | null>(null)
   const selectedCardRef = useRef<HTMLDivElement | null>(null)
   const wedgeBufferRef = useRef<string>('')
@@ -480,6 +482,10 @@ export default function VoucherDemoClient() {
 
   // Stop camera cleanly on unmount or close
   const stopCamera = () => {
+    if (scanIntervalRef.current) {
+      window.clearInterval(scanIntervalRef.current)
+      scanIntervalRef.current = null
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((t) => t.stop())
       streamRef.current = null
@@ -490,6 +496,9 @@ export default function VoucherDemoClient() {
 
   useEffect(() => {
     return () => {
+      if (scanIntervalRef.current) {
+        window.clearInterval(scanIntervalRef.current)
+      }
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop())
       }
@@ -498,10 +507,14 @@ export default function VoucherDemoClient() {
 
   const startBarScanner = async () => {
     setScannerOpen(true)
-    setScannerMsg('Starting bar camera...')
+    setScannerMsg('Starting camera...')
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
+        }
       })
       streamRef.current = stream
       if (videoRef.current) {
@@ -509,42 +522,38 @@ export default function VoucherDemoClient() {
         await videoRef.current.play()
       }
 
-      const Detector = (window as any).BarcodeDetector
-      if (typeof Detector === 'function') {
-        setScannerMsg('Point camera at the voucher QR code...')
-        const detector = new Detector({ formats: ['qr_code'] })
-        const scanLoop = async () => {
-          if (!streamRef.current || !videoRef.current) return
-          try {
-            const codes = await detector.detect(videoRef.current)
-            if (codes && codes.length > 0) {
-              const raw = String(codes[0].rawValue || '')
-              const foundCode = extractVoucherCode(raw)
-              stopCamera()
-              if (activeTab === 'balance') {
-                setBalanceQuery(foundCode)
-                setCheckedCode(foundCode)
-              } else {
-                handleScannedCode(foundCode, 'Bar Phone Camera')
-              }
-              return
-            }
-          } catch {
-            // continue scanning
-          }
-          if (streamRef.current) {
-            requestAnimationFrame(scanLoop)
+      setScannerMsg('Point camera at the voucher QR code (hold ~30cm back on desktop webcams)...')
+
+      const canvas = document.createElement('canvas')
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+
+      scanIntervalRef.current = window.setInterval(() => {
+        const video = videoRef.current
+        if (!streamRef.current || !video || !ctx) return
+        if (video.readyState !== video.HAVE_ENOUGH_DATA || video.videoWidth === 0) return
+
+        canvas.width = video.videoWidth
+        canvas.height = video.videoHeight
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height)
+        const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: 'dontInvert'
+        })
+
+        if (decoded?.data) {
+          const foundCode = extractVoucherCode(decoded.data)
+          stopCamera()
+          if (activeTab === 'balance') {
+            setBalanceQuery(foundCode)
+            setCheckedCode(foundCode)
+          } else {
+            handleScannedCode(foundCode, 'Camera QR Scanner')
           }
         }
-        requestAnimationFrame(scanLoop)
-      } else {
-        setScannerMsg(
-          'Camera active! Tip: On iPhone/iPad Safari, you can also scan the voucher QR directly with your normal iPhone Camera app — it opens straight to this screen!'
-        )
-      }
+      }, 180)
     } catch {
       setScannerMsg(
-        'Camera permission denied or no webcam found. On a bar phone, simply point your normal Camera app at the voucher QR code (or type the code below).'
+        'Camera permission denied or no camera found. Please allow camera access in your browser bar (or use a 2D handheld scanner / type the code).'
       )
     }
   }
