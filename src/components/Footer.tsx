@@ -82,7 +82,7 @@ export default function Footer() {
         <div className="mt-6 pt-6 border-t border-gray-800">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-gray-400 text-base">
-              © 2025 The Ship Inn Porlock Weir, Website designed by{' '}
+              © {new Date().getFullYear()} The Ship Inn Porlock Weir, Website designed by{' '}
               <a href="https://itsmyapp.co.uk" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
                 itsmyapp.co.uk
               </a>

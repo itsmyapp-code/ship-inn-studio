@@ -1,24 +1,23 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
+import {
+  ADMIN_COOKIE_NAME,
+  createSignedSessionToken,
+  isAdminAuthenticated,
+  safeCompare
+} from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
 
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'theshipinnta248pb!'
 
-// GET: Check if current visitor has a valid admin session
+// GET: Check if current visitor has a valid signed admin session
 export async function GET() {
-  try {
-    const cookieStore = await cookies()
-    const sessionCookie = cookieStore.get('ship_admin_auth')?.value
-    const isAuthenticated = sessionCookie === 'authenticated'
-
-    return NextResponse.json({ authenticated: isAuthenticated })
-  } catch (err) {
-    return NextResponse.json({ authenticated: false })
-  }
+  const authenticated = await isAdminAuthenticated()
+  return NextResponse.json({ authenticated })
 }
 
-// POST: Verify passcode and establish 30-day session
+// POST: Verify passcode and establish 30-day HMAC-signed HTTP-only session
 export async function POST(request: Request) {
   try {
     const body = await request.json()
@@ -31,15 +30,16 @@ export async function POST(request: Request) {
       )
     }
 
-    if (passcode.trim() !== ADMIN_PASSCODE) {
+    if (!safeCompare(passcode.trim(), ADMIN_PASSCODE)) {
       return NextResponse.json(
         { success: false, error: 'Incorrect passcode. Please try again.' },
         { status: 401 }
       )
     }
 
+    const signedToken = createSignedSessionToken('admin')
     const cookieStore = await cookies()
-    cookieStore.set('ship_admin_auth', 'authenticated', {
+    cookieStore.set(ADMIN_COOKIE_NAME, signedToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -48,7 +48,7 @@ export async function POST(request: Request) {
     })
 
     return NextResponse.json({ success: true, message: 'Admin authenticated successfully.' })
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       { success: false, error: 'Authentication error' },
       { status: 500 }
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
 export async function DELETE() {
   try {
     const cookieStore = await cookies()
-    cookieStore.set('ship_admin_auth', '', {
+    cookieStore.set(ADMIN_COOKIE_NAME, '', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
@@ -68,8 +68,7 @@ export async function DELETE() {
       maxAge: 0
     })
     return NextResponse.json({ success: true })
-  } catch (err) {
+  } catch {
     return NextResponse.json({ success: false })
   }
 }
-

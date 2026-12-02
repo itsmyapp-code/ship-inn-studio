@@ -1,10 +1,14 @@
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client'
 import { put } from '@vercel/blob'
 import { NextResponse } from 'next/server'
+import { requireStaffOrAdmin } from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request): Promise<NextResponse> {
+  const unauthorized = await requireStaffOrAdmin()
+  if (unauthorized) return unauthorized
+
   const contentType = request.headers.get('content-type') || ''
 
   // 1. Client Direct Upload Authorization (Bypasses the 4.5MB Vercel Serverless payload limit!)

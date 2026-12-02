@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
 import { getAuthToken } from '@/lib/testimonials'
+import { requireStaffOrAdmin } from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
+  const unauthorized = await requireStaffOrAdmin()
+  if (unauthorized) return unauthorized
+
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File | null

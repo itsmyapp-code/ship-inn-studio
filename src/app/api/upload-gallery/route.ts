@@ -4,6 +4,7 @@ import path from 'path'
 import matter from 'gray-matter'
 import sharp from 'sharp'
 import { getAuthToken } from '@/lib/testimonials'
+import { requireStaffOrAdmin } from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,6 +62,9 @@ export async function GET() {
 
 // POST: Upload single gallery image and create Outstatic document
 export async function POST(request: Request) {
+  const unauthorized = await requireStaffOrAdmin()
+  if (unauthorized) return unauthorized
+
   try {
     const formData = await request.formData()
     const file = formData.get('file') as File | null
@@ -226,6 +230,9 @@ Photo added via Gallery Manager.
 
 // DELETE: Delete a gallery item from Outstatic and GitHub
 export async function DELETE(request: Request) {
+  const unauthorized = await requireStaffOrAdmin()
+  if (unauthorized) return unauthorized
+
   try {
     const { searchParams } = new URL(request.url)
     const slug = searchParams.get('slug')

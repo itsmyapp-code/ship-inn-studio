@@ -9,8 +9,6 @@ import SocialVideoEmbed from '@/components/SocialVideoEmbed'
 import PhotoGalleryGrid from '@/components/PhotoGalleryGrid'
 import { normalizeSocialUrl, NormalizedSocial } from '@/lib/socialUrlHelper'
 
-const STAFF_DEFAULT_PIN = '1572'
-
 interface MusicTrackItem {
   id: string
   title: string
@@ -170,10 +168,14 @@ export default function StaffPwaClient() {
 
   // Initialize Auth & Load Feed
   useEffect(() => {
-    const savedAuth = sessionStorage.getItem('ship_staff_auth')
-    if (savedAuth === 'true') {
-      setIsAuthenticated(true)
-    }
+    fetch('/api/staff-auth')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.authenticated) {
+          setIsAuthenticated(true)
+        }
+      })
+      .catch(() => {})
 
     const handleBeforeInstall = (e: any) => {
       e.preventDefault()
@@ -278,13 +280,23 @@ export default function StaffPwaClient() {
     }
   }
 
-  const handlePinSubmit = (e: React.FormEvent) => {
+  const handlePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (pinInput.trim() === STAFF_DEFAULT_PIN || pinInput.trim() === '7924') {
-      setIsAuthenticated(true)
-      sessionStorage.setItem('ship_staff_auth', 'true')
-      setPinError(false)
-    } else {
+    try {
+      const res = await fetch('/api/staff-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: pinInput.trim() })
+      })
+      if (res.ok) {
+        setIsAuthenticated(true)
+        setPinError(false)
+        setPinInput('')
+      } else {
+        setPinError(true)
+        setPinInput('')
+      }
+    } catch {
       setPinError(true)
       setPinInput('')
     }
@@ -817,8 +829,8 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
               type="button"
               onMouseEnter={() => setIsLockHovered(true)}
               onMouseLeave={() => setIsLockHovered(false)}
-              onClick={() => {
-                sessionStorage.removeItem('ship_staff_auth')
+              onClick={async () => {
+                await fetch('/api/staff-auth', { method: 'DELETE' }).catch(() => {})
                 setIsAuthenticated(false)
               }}
               title="Unlocked — Click to lock Staff Publisher"

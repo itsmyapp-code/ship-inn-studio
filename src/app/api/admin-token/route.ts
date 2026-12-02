@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getAuthToken } from '@/lib/testimonials'
+import { requireAdmin } from '@/lib/adminAuth'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +16,9 @@ export async function GET() {
 
 // POST: Save GitHub Personal Access Token
 export async function POST(request: Request) {
+  const unauthorized = await requireAdmin()
+  if (unauthorized) return unauthorized
+
   try {
     const body = await request.json()
     const { token } = body
@@ -71,6 +75,9 @@ export async function POST(request: Request) {
 
 // DELETE: Remove stored token cookie
 export async function DELETE() {
+  const unauthorized = await requireAdmin()
+  if (unauthorized) return unauthorized
+
   try {
     const cookieStore = await cookies()
     cookieStore.set('ship_github_token', '', {
