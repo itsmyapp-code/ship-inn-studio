@@ -16,6 +16,14 @@ interface RedemptionEntry {
   ref?: string
 }
 
+interface ExtensionEntry {
+  date: string
+  authorizedBy: string
+  reason: string
+  previousExpiry: string
+  newExpiry: string
+}
+
 interface DemoVoucher {
   code: string
   amount: number
@@ -35,6 +43,7 @@ interface DemoVoucher {
   deliveryMode: 'buyer' | 'recipient'
   scheduledDate?: string
   history: RedemptionEntry[]
+  extensions?: ExtensionEntry[]
 }
 
 const DEPARTMENTS: { value: VoucherDepartment; icon: string; badgeCls: string }[] = [
@@ -138,6 +147,24 @@ function getVoucherStatus(v: DemoVoucher): 'EXPIRED' | 'REDEEMED' | 'PARTIAL' | 
 }
 
 const INITIAL_VOUCHERS: DemoVoucher[] = [
+  {
+    code: 'SHIP-DEMO-7924',
+    amount: 50,
+    remaining: 50,
+    recipient: 'Sarah & Tom (Live QR Sample)',
+    sender: 'Martin',
+    purchaserName: 'Martin Cozens',
+    purchaserEmail: 'martin@example.co.uk',
+    source: 'stripe',
+    message: 'Wishing you a cosy evening of roaring log fires, Exmoor ales & harbourside dining at The Ship Inn!',
+    theme: 'banknote',
+    issuedAt: '02/12/2026 15:00',
+    issuedDateIso: '2026-12-02',
+    expiresAt: '02/12/2027',
+    expiresDateIso: '2027-12-02',
+    deliveryMode: 'buyer',
+    history: []
+  },
   {
     code: 'SHIP-7X4K-9M2P',
     amount: 50,
@@ -274,8 +301,19 @@ export default function VoucherDemoClient() {
   const videoRef = useRef<HTMLVideoElement | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const handheldInputRef = useRef<HTMLInputElement | null>(null)
+  const selectedCardRef = useRef<HTMLDivElement | null>(null)
   const wedgeBufferRef = useRef<string>('')
   const wedgeTimerRef = useRef<number | null>(null)
+
+  // Manager Override: Reactivate / Extend Expired Voucher state
+  const [showExtendForm, setShowExtendForm] = useState(false)
+  const [extendNewDate, setExtendNewDate] = useState<string>(() => {
+    const d = new Date()
+    d.setMonth(d.getMonth() + 3)
+    return d.toISOString().slice(0, 10)
+  })
+  const [extendBy, setExtendBy] = useState<string>('')
+  const [extendReason, setExtendReason] = useState<string>('')
 
   // Complimentary / Free Voucher creator state
   const [showCompForm, setShowCompForm] = useState(false)
@@ -308,13 +346,21 @@ export default function VoucherDemoClient() {
     if (!code) return
     setSearchCode('')
     setSelectedCode(code)
+    setShowExtendForm(false)
+    // Keep the clean extracted code visible & highlighted so staff see what scanned (and the next scan overwrites it)
+    setHandheldInput(code)
+    setTimeout(() => {
+      handheldInputRef.current?.select()
+      selectedCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }, 60)
+
     const found = vouchers.find((v) => v.code.toUpperCase() === code)
     if (!found) {
       setAdminToast({ type: 'error', text: `⚠️ ${viaLabel}: No voucher found matching "${code}".` })
     } else if (isVoucherExpired(found)) {
       setAdminToast({
         type: 'error',
-        text: `⛔ ${viaLabel}: ${code} EXPIRED on ${found.expiresAt} — Redemption blocked!`
+        text: `⛔ ${viaLabel}: ${code} EXPIRED on ${found.expiresAt} — Redemption blocked (Manager Override available below).`
       })
     } else {
       setAdminToast({
@@ -322,6 +368,49 @@ export default function VoucherDemoClient() {
         text: `✅ ${viaLabel}: Loaded ${code} (£${found.remaining.toFixed(2)} remaining — ${found.recipient}).`
       })
     }
+  }
+
+  const handleReactivateVoucher = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!activeVoucher) return
+    const mgr = extendBy.trim()
+    const reason = extendReason.trim()
+    if (!mgr || !reason || !extendNewDate || extendNewDate <= todayIso()) {
+      setAdminToast({
+        type: 'error',
+        text: 'Please enter a future expiry date, the name of the person authorising it, and a genuine reason.'
+      })
+      return
+    }
+
+    const newExpiryUk = formatDateUk(extendNewDate)
+    const entry: ExtensionEntry = {
+      date: formatNowUk(),
+      authorizedBy: mgr,
+      reason,
+      previousExpiry: activeVoucher.expiresAt,
+      newExpiry: newExpiryUk
+    }
+
+    setVouchers((prev) =>
+      prev.map((v) =>
+        v.code === activeVoucher.code
+          ? {
+              ...v,
+              expiresDateIso: extendNewDate,
+              expiresAt: newExpiryUk,
+              extensions: [entry, ...(v.extensions || [])]
+            }
+          : v
+      )
+    )
+    setShowExtendForm(false)
+    setExtendBy('')
+    setExtendReason('')
+    setAdminToast({
+      type: 'success',
+      text: `🔓 Voucher ${activeVoucher.code} reactivated until ${newExpiryUk} by ${mgr} (logged in audit trail).`
+    })
   }
 
   // Global USB / Bluetooth 2D Handheld Scanner (HID keyboard wedge) listener when on Bar Admin tab
@@ -1287,7 +1376,6 @@ export default function VoucherDemoClient() {
                   e.preventDefault()
                   if (!handheldInput.trim()) return
                   handleScannedCode(handheldInput, '2D Handheld Scanner')
-                  setHandheldInput('')
                 }}
                 className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-950 text-white rounded-xl p-2.5"
               >
@@ -1302,6 +1390,7 @@ export default function VoucherDemoClient() {
                   type="text"
                   value={handheldInput}
                   onChange={(e) => setHandheldInput(e.target.value)}
+                  onFocus={(e) => e.currentTarget.select()}
                   placeholder="Scan QR with 2D handheld scanner (or type SHIP-XXXX-XXXX & press Enter)..."
                   className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-xs font-mono text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-400"
                 />
@@ -1497,7 +1586,10 @@ export default function VoucherDemoClient() {
               </div>
 
               {/* Right: Selected Voucher Redemption Panel */}
-              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs min-w-0">
+              <div
+                ref={selectedCardRef}
+                className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs min-w-0"
+              >
                 {activeVoucher ? (
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
@@ -1564,16 +1656,84 @@ export default function VoucherDemoClient() {
                       </div>
                     </div>
 
-                    {/* Automatic Expiry Block OR Department Redemption Controls */}
+                    {/* Automatic Expiry Block + Audited Manager Override to Reactivate */}
                     {activeStatus === 'EXPIRED' ? (
-                      <div className="bg-red-50 border-2 border-red-400 rounded-2xl p-4 space-y-2">
-                        <div className="text-sm font-extrabold text-red-900 flex items-center gap-2">
-                          <span>⛔</span>
-                          <span>AUTOMATICALLY LOCKED — VOUCHER EXPIRED ON {activeVoucher.expiresAt}</span>
+                      <div className="bg-red-50 border-2 border-red-400 rounded-2xl p-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-sm font-extrabold text-red-900 flex items-center gap-2">
+                            <span>⛔</span>
+                            <span>AUTOMATICALLY LOCKED — EXPIRED ON {activeVoucher.expiresAt}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setShowExtendForm((prev) => !prev)}
+                            className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-amber-300 text-xs font-extrabold transition cursor-pointer"
+                          >
+                            {showExtendForm ? '✕ Cancel Override' : '🔓 Manager Override: Reactivate'}
+                          </button>
                         </div>
                         <p className="text-xs text-red-800 leading-relaxed">
-                          This voucher has passed its 12-month expiry date. Redemption at the bar is automatically blocked, and the remaining <strong>£{activeVoucher.remaining.toFixed(2)}</strong> is logged under <strong>Expired Unused (Breakage)</strong> in your Financial Reports.
+                          This voucher has passed its 12-month expiry date. Normal bar redemption is blocked, and the remaining <strong>£{activeVoucher.remaining.toFixed(2)}</strong> is logged under <strong>Expired Unused (Breakage)</strong>. If there is a genuine reason, management can reactivate it below with a mandatory audit log.
                         </p>
+
+                        {showExtendForm && (
+                          <form
+                            onSubmit={handleReactivateVoucher}
+                            className="bg-white border border-red-300 rounded-xl p-4 space-y-3"
+                          >
+                            <div className="text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                              🔓 Reactivate Expired Voucher (Audit Logged)
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  New Expiry Date *
+                                </label>
+                                <input
+                                  type="date"
+                                  required
+                                  min={todayIso()}
+                                  value={extendNewDate}
+                                  onChange={(e) => setExtendNewDate(e.target.value)}
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  Authorised By (Your Name) *
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={extendBy}
+                                  onChange={(e) => setExtendBy(e.target.value)}
+                                  placeholder="e.g. Martin (Manager)"
+                                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-900"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                Genuine Reason for Reactivation / Extension *
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={extendReason}
+                                onChange={(e) => setExtendReason(e.target.value)}
+                                placeholder="e.g. Guest was in hospital / illness — agreed 3-month extension"
+                                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
+                              />
+                            </div>
+                            <button
+                              type="submit"
+                              disabled={!extendBy.trim() || !extendReason.trim() || !extendNewDate}
+                              className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+                            >
+                              ✅ Confirm Reactivation &amp; Log Audit Entry
+                            </button>
+                          </form>
+                        )}
                       </div>
                     ) : activeVoucher.remaining > 0 ? (
                       <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3.5">
@@ -1693,6 +1853,35 @@ export default function VoucherDemoClient() {
                         </ul>
                       )}
                     </div>
+                    {/* Manager Reactivation / Extension Audit Log */}
+                    {activeVoucher.extensions && activeVoucher.extensions.length > 0 && (
+                      <div>
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-amber-800 mb-2">
+                          🔓 Manager Reactivation &amp; Expiry Override Log
+                        </h4>
+                        <ul className="space-y-2">
+                          {activeVoucher.extensions.map((ext, i) => (
+                            <li
+                              key={i}
+                              className="text-xs bg-amber-50 border border-amber-300 rounded-xl px-3.5 py-2.5 space-y-0.5"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-extrabold text-amber-950">
+                                  Reactivated by {ext.authorizedBy}
+                                </span>
+                                <span className="text-[10px] font-bold text-amber-800">{ext.date}</span>
+                              </div>
+                              <div className="text-slate-700">
+                                Reason: <strong>{ext.reason}</strong>
+                              </div>
+                              <div className="text-[10px] text-slate-500">
+                                Expiry changed: {ext.previousExpiry} → <strong>{ext.newExpiry}</strong>
+                              </div>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <p className="text-sm text-slate-500">Select a voucher on the left to inspect or redeem.</p>
