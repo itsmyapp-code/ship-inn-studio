@@ -826,10 +826,10 @@ export default function VoucherDemoClient() {
     const totalSpentInReport =
       deptTotals['Food & Drink'] + deptTotals['Drink Only'] + deptTotals['Accommodation']
     const totalOutstandingInReport = matchingVouchers
-      .filter((v) => !isVoucherExpired(v))
+      .filter((v) => v.source !== 'promo' && !isVoucherExpired(v))
       .reduce((s, v) => s + v.remaining, 0)
     const totalExpiredInReport = matchingVouchers
-      .filter((v) => isVoucherExpired(v) && v.remaining > 0)
+      .filter((v) => v.source !== 'promo' && isVoucherExpired(v) && v.remaining > 0)
       .reduce((s, v) => s + v.remaining, 0)
 
     return {
@@ -867,19 +867,24 @@ export default function VoucherDemoClient() {
       const foodSpend = v.history.filter((h) => h.department === 'Food & Drink').reduce((s, h) => s + h.amount, 0)
       const drinkSpend = v.history.filter((h) => h.department === 'Drink Only').reduce((s, h) => s + h.amount, 0)
       const accSpend = v.history.filter((h) => h.department === 'Accommodation').reduce((s, h) => s + h.amount, 0)
-      const totalSpent = v.amount - v.remaining
-      const expiredUnused = st === 'EXPIRED' ? v.remaining : 0
-      const activeRem = st === 'EXPIRED' ? 0 : v.remaining
+      const totalSpent =
+        v.source === 'promo' ? (v.redemptionsCount || 0) * v.amount : v.amount - v.remaining
+      const expiredUnused = v.source !== 'promo' && st === 'EXPIRED' ? v.remaining : 0
+      const activeRem = v.source === 'promo' || st === 'EXPIRED' ? 0 : v.remaining
 
       return [
         v.code,
-        v.source === 'stripe' ? 'Paid (Stripe)' : 'Free / Comp',
-        v.compReason || '',
+        v.source === 'stripe'
+          ? 'Paid (Stripe)'
+          : v.source === 'promo'
+            ? 'Email Campaign Promo'
+            : 'Free / Comp',
+        v.source === 'promo' ? v.campaignName || '' : v.compReason || '',
         v.purchaserName,
         v.recipient,
         formatDateUk(v.issuedDateIso),
         formatDateUk(v.expiresDateIso),
-        st,
+        v.source === 'promo' ? `${st} (${v.redemptionsCount || 0}/${v.maxRedemptions || 50} scans)` : st,
         v.amount.toFixed(2),
         foodSpend.toFixed(2),
         drinkSpend.toFixed(2),
@@ -2168,7 +2173,9 @@ export default function VoucherDemoClient() {
                   <tbody className="divide-y divide-slate-100">
                     {reportData.matchingVouchers.map((v) => {
                       const st = getVoucherStatus(v)
-                      const spent = v.amount - v.remaining
+                      const isPromo = v.source === 'promo'
+                      const spent = isPromo ? (v.redemptionsCount || 0) * v.amount : v.amount - v.remaining
+                      const scansLeft = isPromo ? Math.max(0, (v.maxRedemptions || 50) - (v.redemptionsCount || 0)) : 0
                       const usedDepts = Array.from(new Set(v.history.map((h) => h.department)))
                       return (
                         <tr key={v.code} className="hover:bg-slate-50">
@@ -2179,6 +2186,10 @@ export default function VoucherDemoClient() {
                             {v.source === 'stripe' ? (
                               <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">
                                 Paid
+                              </span>
+                            ) : isPromo ? (
+                              <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-300 font-bold text-[10px]">
+                                📣 Promo ({v.campaignName})
                               </span>
                             ) : (
                               <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-bold text-[10px]">
@@ -2215,14 +2226,36 @@ export default function VoucherDemoClient() {
                               {st}
                             </span>
                           </td>
-                          <td className="px-3 py-3 text-right font-bold text-slate-900">£{v.amount.toFixed(2)}</td>
-                          <td className="px-3 py-3 text-right font-bold text-emerald-700">£{spent.toFixed(2)}</td>
+                          <td className="px-3 py-3 text-right font-bold text-slate-900 whitespace-nowrap">
+                            {isPromo ? (
+                              <div>
+                                £{v.amount.toFixed(2)}
+                                <span className="block text-[9px] text-slate-400 font-normal">
+                                  per scan (cap {v.maxRedemptions || 50})
+                                </span>
+                              </div>
+                            ) : (
+                              `£${v.amount.toFixed(2)}`
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-right font-bold text-emerald-700 whitespace-nowrap">
+                            <div>£{spent.toFixed(2)}</div>
+                            {isPromo && (
+                              <span className="block text-[9px] text-slate-500 font-normal">
+                                {v.redemptionsCount || 0}/{v.maxRedemptions || 50} scans
+                              </span>
+                            )}
+                          </td>
                           <td
-                            className={`px-3 py-3 text-right font-extrabold ${
+                            className={`px-3 py-3 text-right font-extrabold whitespace-nowrap ${
                               st === 'EXPIRED' ? 'text-red-700 line-through' : 'text-amber-700'
                             }`}
                           >
-                            £{v.remaining.toFixed(2)}
+                            {isPromo ? (
+                              <span className="text-xs font-bold text-amber-800">{scansLeft} scans left</span>
+                            ) : (
+                              `£${v.remaining.toFixed(2)}`
+                            )}
                           </td>
                           <td className="px-4 py-3">
                             {usedDepts.length === 0 ? (
