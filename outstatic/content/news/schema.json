@@ -1,0 +1,20 @@
+{
+  "title": "news",
+  "type": "object",
+  "properties": {
+    "coverImage": {
+      "required": false,
+      "description": "Cover image for the news article",
+      "fieldType": "Image",
+      "dataType": "image",
+      "title": "Cover Image"
+    },
+    "description": {
+      "required": false,
+      "description": "Short summary shown on the News and Events page",
+      "fieldType": "String",
+      "dataType": "string",
+      "title": "Description"
+    }
+  }
+}
