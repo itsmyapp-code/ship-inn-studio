@@ -49,6 +49,8 @@ export default function CampaignStudioClient() {
   const [sendingTest, setSendingTest] = useState(false)
   const [sendingBroadcast, setSendingBroadcast] = useState(false)
   const [syncingContacts, setSyncingContacts] = useState(false)
+  const [useSchedule, setUseSchedule] = useState(false)
+  const [scheduledAt, setScheduledAt] = useState('')
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const handleSyncContacts = async () => {
@@ -133,9 +135,16 @@ export default function CampaignStudioClient() {
 
   const handleSendBroadcast = async () => {
     const countLabel = status?.subscriberCount ? `${status.subscriberCount} subscribers` : 'all subscribers'
+    if (useSchedule && !scheduledAt) {
+      setFeedback({ type: 'error', text: 'Please pick a future date & time for the scheduled send.' })
+      return
+    }
+    const whenText = useSchedule
+      ? `scheduled for ${new Date(scheduledAt).toLocaleString('en-GB')}`
+      : 'right now'
     if (
       !window.confirm(
-        `Send "${draft.subject}" to ${countLabel} right now? This will deliver a real email to everyone in your Resend Audience.`
+        `Queue "${draft.subject}" to ${countLabel} (${whenText})? This will deliver a real email to everyone in your Resend Audience.`
       )
     ) {
       return
@@ -150,7 +159,8 @@ export default function CampaignStudioClient() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'broadcast',
-          draft
+          draft,
+          scheduledAt: useSchedule ? new Date(scheduledAt).toISOString() : undefined
         })
       })
       const data = await res.json()
@@ -435,8 +445,8 @@ export default function CampaignStudioClient() {
               )}
             </form>
 
-            {/* Broadcast to Audience (Protected) */}
-            <div className="pt-4 border-t border-slate-200 space-y-2.5">
+            {/* Broadcast to Audience (Protected + Optional Delayed Schedule) */}
+            <div className="pt-4 border-t border-slate-200 space-y-3">
               {status && status.subscriberCount === 0 && (status.globalContactCount || 0) > 0 && (
                 <button
                   type="button"
@@ -450,6 +460,27 @@ export default function CampaignStudioClient() {
                 </button>
               )}
 
+              {/* Optional Delayed / Scheduled Send */}
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
+                  <input
+                    type="checkbox"
+                    checked={useSchedule}
+                    onChange={(e) => setUseSchedule(e.target.checked)}
+                    className="accent-blue-700 w-4 h-4"
+                  />
+                  <span>⏰ Schedule for a specific date &amp; time</span>
+                </label>
+                {useSchedule && (
+                  <input
+                    type="datetime-local"
+                    value={scheduledAt}
+                    onChange={(e) => setScheduledAt(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-blue-600"
+                  />
+                )}
+              </div>
+
               <button
                 type="button"
                 disabled={sendingBroadcast || !status?.domainVerified || !status?.hasAudience || (status?.subscriberCount || 0) === 0}
@@ -459,7 +490,9 @@ export default function CampaignStudioClient() {
                 {sendingBroadcast
                   ? 'Queueing Broadcast...'
                   : status?.domainVerified
-                    ? `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`
+                    ? useSchedule
+                      ? `⏰ Schedule Broadcast to ${status.subscriberCount} Subscribers`
+                      : `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`
                     : '🔒 Verify Domain in Resend to Unlock Full Broadcasts'}
               </button>
             </div>

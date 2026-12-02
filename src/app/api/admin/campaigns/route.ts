@@ -10,6 +10,28 @@ function getResendConfig() {
   return { apiKey, audienceId }
 }
 
+async function fetchAllResendContacts(baseUrl: string, apiKey: string): Promise<any[]> {
+  const all: any[] = []
+  let after: string | undefined = undefined
+  for (let page = 0; page < 15; page++) {
+    const url = new URL(baseUrl)
+    url.searchParams.set('limit', '100')
+    if (after) url.searchParams.set('after', after)
+    const res = await fetch(url.toString(), {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      cache: 'no-store'
+    })
+    if (!res.ok) break
+    const json = await res.json()
+    const batch = Array.isArray(json?.data) ? json.data : []
+    all.push(...batch)
+    if (!json?.has_more || batch.length === 0) break
+    after = batch[batch.length - 1]?.id
+    if (!after) break
+  }
+  return all
+}
+
 async function getSenderInfo(apiKey: string): Promise<{ from: string; domainVerified: boolean; domainName?: string }> {
   try {
     const res = await fetch('https://api.resend.com/domains', {
@@ -58,15 +80,8 @@ export async function GET() {
 
   if (audienceId) {
     try {
-      const cRes = await fetch(`https://api.resend.com/audiences/${audienceId}/contacts`, {
-        headers: { Authorization: `Bearer ${apiKey}` },
-        cache: 'no-store'
-      })
-      if (cRes.ok) {
-        const cJson = await cRes.json()
-        const list = Array.isArray(cJson?.data) ? cJson.data : []
-        subscriberCount = list.filter((c: any) => !c.unsubscribed).length
-      }
+      const list = await fetchAllResendContacts(`https://api.resend.com/audiences/${audienceId}/contacts`, apiKey)
+      subscriberCount = list.filter((c: any) => !c.unsubscribed).length
     } catch {
       // ignore
     }
@@ -75,15 +90,8 @@ export async function GET() {
   // Also check top-level Contacts in case CSV was imported into general Contacts instead of the segment
   if (subscriberCount === 0) {
     try {
-      const gRes = await fetch('https://api.resend.com/contacts', {
-        headers: { Authorization: `Bearer ${apiKey}` },
-        cache: 'no-store'
-      })
-      if (gRes.ok) {
-        const gJson = await gRes.json()
-        const list = Array.isArray(gJson?.data) ? gJson.data : []
-        globalContactCount = list.filter((c: any) => !c.unsubscribed).length
-      }
+      const list = await fetchAllResendContacts('https://api.resend.com/contacts', apiKey)
+      globalContactCount = list.filter((c: any) => !c.unsubscribed).length
     } catch {
       // ignore
     }
@@ -115,11 +123,12 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json()
-    const { action, testEmail, draft, customHtml } = body as {
+    const { action, testEmail, draft, customHtml, scheduledAt } = body as {
       action: 'test' | 'broadcast' | 'sync_contacts'
       testEmail?: string
       draft?: CampaignDraft
       customHtml?: string
+      scheduledAt?: string
     }
 
     // 0. Sync top-level Resend Contacts into The Ship Inn Segment
@@ -127,15 +136,8 @@ export async function POST(request: Request) {
       if (!audienceId) {
         return NextResponse.json({ success: false, error: 'RESEND_AUDIENCE_ID is not set in Vercel.' }, { status: 400 })
       }
-      const gRes = await fetch('https://api.resend.com/contacts', {
-        headers: { Authorization: `Bearer ${apiKey}` },
-        cache: 'no-store'
-      })
-      if (!gRes.ok) {
-        return NextResponse.json({ success: false, error: 'Could not read Resend Contacts.' }, { status: gRes.status })
-      }
-      const gJson = await gRes.json()
-      const contacts = Array.isArray(gJson?.data) ? gJson.data.filter((c: any) => !c.unsubscribed) : []
+      const allContacts = await fetchAllResendContacts('https://api.resend.com/contacts', apiKey)
+      const contacts = allContacts.filter((c: any) => !c.unsubscribed)
 
       let synced = 0
       for (const contact of contacts) {
@@ -258,13 +260,25 @@ export async function POST(request: Request) {
         )
       }
 
+      const sendPayload: Record<string, string> = {}
+      if (scheduledAt && scheduledAt.trim()) {
+        const parsed = new Date(scheduledAt)
+        if (isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+          return NextResponse.json(
+            { success: false, error: 'Scheduled date & time must be in the future.' },
+            { status: 400 }
+          )
+        }
+        sendPayload.scheduled_at = parsed.toISOString()
+      }
+
       const triggerRes = await fetch(`https://api.resend.com/broadcasts/${created.id}/send`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${apiKey}`,
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({})
+        body: JSON.stringify(sendPayload)
       })
 
       const triggered = await triggerRes.json()
@@ -278,7 +292,9 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         id: created.id,
-        message: 'Live campaign broadcast queued in Resend!'
+        message: sendPayload.scheduled_at
+          ? `Broadcast scheduled in Resend for ${new Date(sendPayload.scheduled_at).toLocaleString('en-GB')}!`
+          : 'Live campaign broadcast queued in Resend!'
       })
     }
 
