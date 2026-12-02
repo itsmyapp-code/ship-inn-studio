@@ -89,7 +89,7 @@ export async function GET(request: Request) {
 
       if (isBanknote && banknoteBuf) {
         // =====================================================================
-        // BANKNOTE EDITION (Uses ship-inn-voucher-bg.jpg + Parchment QR Stub)
+        // BANKNOTE EDITION (Uses Ship Voucher.jpg 1600x893 + Built-in Box + QR & T&Cs)
         // =====================================================================
         const parchment = '#FAF6E9'
         const inkNavy = '#1b2b44'
@@ -98,84 +98,82 @@ export async function GET(request: Request) {
         doc.rect(0, 0, 595, 420).fill('#ffffff')
         doc.rect(10, 10, 575, 400).fill(parchment)
 
-        // Top Banknote Artwork (exact 1600x679 ratio => 575 x 244 pt)
-        doc.image(banknoteBuf, 10, 10, { width: 575, height: 244 })
+        // Top Banknote Artwork (exact 1600x893 ratio => 575 x 321 pt)
+        doc.image(banknoteBuf, 10, 10, { width: 575, height: 321 })
 
-        // Stamp £ Value cleanly in the open parchment space at the bottom-center of the banknote
-        doc.roundedRect(222, 186, 150, 44, 6).fill('#FAF6E9').lineWidth(1.5).strokeColor(inkNavy).stroke()
+        // Stamp £ Value, Recipient & Code cleanly INSIDE the banknote's built-in ornate dotted box
+        // Dotted box sits at x: 162..432 (w=270), y: 204..264 (h=60)
         doc
           .font('Times-Bold')
-          .fontSize(26)
+          .fontSize(28)
           .fillColor(inkNavy)
-          .text(`\u00A3${amount.toFixed(2)}`, 222, 195, { width: 150, align: 'center' })
+          .text(`\u00A3${amount.toFixed(2)}`, 168, 217, { width: 106, align: 'center' })
 
-        // Subtle DEMO stamp at top-right inside frame
-        doc.roundedRect(468, 22, 98, 18, 4).fill('#fef3c7')
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(7.5)
-          .fillColor('#92400e')
-          .text('DEMO PREVIEW', 468, 27.5, { width: 98, align: 'center' })
+        // Vertical divider inside the dotted box
+        doc.moveTo(278, 210).lineTo(278, 258).lineWidth(0.9).strokeColor('#94a3b8').stroke()
 
-        // Matching Navy & Gold Double Border around bottom parchment voucher stub
-        doc.rect(10, 254, 575, 156).lineWidth(2).strokeColor(inkNavy).stroke()
-        doc.rect(14, 258, 567, 148).lineWidth(0.8).strokeColor(gold).stroke()
-
-        // Left & Center Personalisation Details
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(8)
-          .fillColor('#64748b')
-          .text('PRESENTED TO:', 26, 268)
-        doc
-          .font('Times-Bold')
-          .fontSize(17)
-          .fillColor(inkNavy)
-          .text(recipient, 26, 279, { width: 410 })
-
-        doc
-          .font('Times-Roman')
-          .fontSize(10.5)
-          .fillColor('#334155')
-          .text(`"${message}"`, 26, 302, { width: 410, height: 38, lineGap: 2 })
-
-        doc
-          .font('Helvetica-Bold')
-          .fontSize(8.5)
-          .fillColor('#475569')
-          .text(`From: ${sender}   |   ${expires}`, 26, 344, { width: 410 })
-
-        // Unique Banknote Serial / Redemption Code bar
-        doc.roundedRect(26, 360, 404, 34, 6).fill(inkNavy)
         doc
           .font('Helvetica-Bold')
           .fontSize(7)
-          .fillColor('#fcd34d')
-          .text('UNIQUE VOUCHER CODE (PRESENT OR SCAN QR AT THE BAR)', 36, 366)
+          .fillColor('#64748b')
+          .text('PRESENTED TO:', 286, 211, { width: 140 })
+        doc
+          .font('Times-Bold')
+          .fontSize(13)
+          .fillColor(inkNavy)
+          .text(recipient, 286, 221, { width: 140, ellipsis: true })
         doc
           .font('Helvetica-Bold')
-          .fontSize(13.5)
-          .fillColor('#ffffff')
-          .text(code, 36, 376)
+          .fontSize(9.5)
+          .fillColor(gold)
+          .text(code, 286, 240, { width: 140 })
         doc
           .font('Helvetica')
-          .fontSize(7.5)
-          .fillColor('#cbd5e1')
-          .text('Tel: 01643 863288  |  Partial balances honoured', 210, 379, { width: 210, align: 'right' })
+          .fontSize(7)
+          .fillColor('#475569')
+          .text(expires, 286, 252, { width: 140 })
+
+        // Subtle DEMO stamp at top-right inside frame
+        doc.roundedRect(472, 20, 96, 17, 4).fill('#fef3c7')
+        doc
+          .font('Helvetica-Bold')
+          .fontSize(7)
+          .fillColor('#92400e')
+          .text('DEMO PREVIEW', 472, 25, { width: 96, align: 'center' })
+
+        // Bottom Parchment Strip: Personal Message + T&Cs (Left) & Real QR Code (Right)
+        doc.rect(10, 331, 575, 79).fill(parchment).lineWidth(1.5).strokeColor(inkNavy).stroke()
+
+        doc
+          .font('Times-Roman')
+          .fontSize(9.5)
+          .fillColor('#1e293b')
+          .text(`"${message}"  — From ${sender}`, 20, 338, { width: 465, height: 28, lineGap: 1.5 })
+
+        doc
+          .font('Helvetica-Bold')
+          .fontSize(6.5)
+          .fillColor(inkNavy)
+          .text('TERMS & CONDITIONS:', 20, 369)
+        doc
+          .font('Helvetica')
+          .fontSize(6.2)
+          .fillColor('#475569')
+          .text(
+            'Valid for 12 months from issue on food, drink & stays at The Ship Inn, Porlock Weir (TA24 8PB). Partial balances honoured; no cash change given. Non-refundable & non-exchangeable for cash. Advance booking advised (01643 863288); quote code when booking & present QR on arrival. DEMO SAMPLE ONLY.',
+            20,
+            378,
+            { width: 465, lineGap: 1.5 }
+          )
 
         // Right: REAL SCANNABLE QR CODE BOX
-        doc.roundedRect(450, 266, 118, 128, 8).fill('#ffffff').lineWidth(1).strokeColor('#cbd5e1').stroke()
-        doc.image(qrBuf, 461, 273, { width: 96, height: 96 })
+        doc.roundedRect(496, 335, 82, 71, 5).fill('#ffffff').lineWidth(0.8).strokeColor('#cbd5e1').stroke()
+        doc.image(qrBuf, 509, 338, { width: 56, height: 56 })
         doc
           .font('Helvetica-Bold')
-          .fontSize(7.5)
+          .fontSize(6.2)
           .fillColor(inkNavy)
-          .text('SCAN AT BAR', 450, 373, { width: 118, align: 'center' })
-        doc
-          .font('Helvetica')
-          .fontSize(6.5)
-          .fillColor('#64748b')
-          .text('TO VERIFY & REDEEM', 450, 383, { width: 118, align: 'center' })
+          .text('SCAN AT BAR', 496, 396, { width: 82, align: 'center' })
       } else {
         // =====================================================================
         // CHRISTMAS / BIRTHDAY EDITION (Luxury Split Card + Real QR Code)
@@ -319,12 +317,14 @@ export async function GET(request: Request) {
 
         doc
           .font('Helvetica')
-          .fontSize(7.5)
+          .fontSize(6.5)
           .fillColor('#64748b')
-          .text('DEMO SAMPLE ONLY — NOT VALID FOR REAL PAYMENT. The Ship Inn, Porlock Weir, TA24 8PB', 234, 372, {
-            width: 322,
-            align: 'center'
-          })
+          .text(
+            'T&Cs: Valid 12 months on dining, drinks & stays at The Ship Inn, Porlock Weir (TA24 8PB). Partial balances honoured; non-refundable & no cash alternative. Advance booking advised (01643 863288). DEMO SAMPLE ONLY.',
+            234,
+            366,
+            { width: 322, align: 'center', lineGap: 1.5 }
+          )
       }
 
       doc.end()

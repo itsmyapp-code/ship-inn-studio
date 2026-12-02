@@ -133,6 +133,7 @@ export default function VoucherDemoClient() {
   )
   const [deliveryMode, setDeliveryMode] = useState<'buyer' | 'recipient'>('buyer')
   const [scheduledDate, setScheduledDate] = useState<string>('')
+  const [acceptedTerms, setAcceptedTerms] = useState<boolean>(true)
   const [simulatingPay, setSimulatingPay] = useState(false)
   const [justIssued, setJustIssued] = useState<DemoVoucher | null>(null)
   const [qrDataUrl, setQrDataUrl] = useState<string>('')
@@ -495,10 +496,25 @@ export default function VoucherDemoClient() {
                 )}
               </div>
 
+              {/* Terms & Conditions Acceptance */}
+              <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={acceptedTerms}
+                    onChange={(e) => setAcceptedTerms(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-amber-600 shrink-0"
+                  />
+                  <span>
+                    I agree to <strong>The Ship Inn Gift Voucher Terms &amp; Conditions</strong> (valid 12 months, partial balances honoured, non-refundable / no cash alternative — full terms below).
+                  </span>
+                </label>
+              </div>
+
               <button
                 type="submit"
-                disabled={simulatingPay}
-                className="w-full py-3.5 px-5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold rounded-2xl text-sm sm:text-base shadow-sm transition cursor-pointer disabled:opacity-60"
+                disabled={simulatingPay || !acceptedTerms}
+                className="w-full py-3.5 px-5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold rounded-2xl text-sm sm:text-base shadow-sm transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {simulatingPay
                   ? 'Simulating Stripe Payment...'
@@ -535,35 +551,39 @@ export default function VoucherDemoClient() {
                 </div>
 
                 {theme === 'banknote' ? (
-                  /* VINTAGE BANKNOTE EDITION */
+                  /* VINTAGE BANKNOTE EDITION (Ship Voucher.jpg with Built-in Ornate Box) */
                   <div className="rounded-2xl overflow-hidden border-2 border-[#1b2b44] bg-[#FAF6E9] shadow-lg">
-                    {/* Top Banknote Artwork with £ Value stamped cleanly */}
+                    {/* Top Banknote Artwork with £ Value, Recipient & Code stamped INSIDE the built-in dotted box */}
                     <div className="relative bg-[#FAF6E9]">
                       <img
-                        src="/images/ship-inn-voucher.avif"
+                        src="/icons/ship-inn-voucher-bg.jpg"
                         alt="The Ship Inn Monetary Voucher"
                         className="w-full h-auto block"
                       />
-                      <div className="absolute bottom-[10%] left-1/2 -translate-x-1/2 bg-[#FAF6E9]/95 border-2 border-[#1b2b44] rounded-lg px-4 sm:px-6 py-1 sm:py-1.5 shadow-sm">
-                        <span className="font-serif font-extrabold text-xl sm:text-3xl text-[#1b2b44] tracking-tight">
+                      {/* Perfectly aligned over the built-in ornate dotted rectangle (left:26.5%..73.5%, top:60%..79.5%) */}
+                      <div className="absolute left-[26.5%] right-[26.5%] top-[60%] bottom-[20.5%] flex items-center justify-between px-2 sm:px-3 gap-2 overflow-hidden">
+                        <div className="font-serif font-extrabold text-base sm:text-2xl md:text-3xl text-[#1b2b44] tracking-tight shrink-0">
                           £{effectiveAmount.toFixed(2)}
-                        </span>
+                        </div>
+                        <div className="h-3/4 w-px bg-slate-400/70 shrink-0 hidden sm:block" />
+                        <div className="min-w-0 flex-1 text-left leading-tight">
+                          <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-slate-500 block">
+                            Presented To
+                          </span>
+                          <span className="font-serif font-bold text-[11px] sm:text-sm text-[#1b2b44] block truncate">
+                            {recipient || 'A Special Guest'}
+                          </span>
+                          <span className="font-mono font-bold text-[8px] sm:text-[10px] text-amber-800 block truncate">
+                            {previewCode}
+                          </span>
+                        </div>
                       </div>
                     </div>
 
                     {/* Matching Parchment Personalisation & REAL QR Stub */}
                     <div className="p-4 sm:p-5 border-t-2 border-dashed border-[#1b2b44]/30 flex flex-col sm:flex-row items-stretch justify-between gap-4">
                       <div className="flex-1 min-w-0 space-y-2">
-                        <div>
-                          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500 block">
-                            Presented To
-                          </span>
-                          <span className="font-serif font-bold text-lg sm:text-xl text-[#1b2b44] break-words">
-                            {recipient || 'A Special Guest'}
-                          </span>
-                        </div>
-
-                        <p className="text-xs sm:text-sm italic text-slate-700 leading-relaxed bg-white/75 border border-amber-900/15 rounded-xl p-3">
+                        <p className="text-xs sm:text-sm italic text-slate-700 leading-relaxed bg-white/80 border border-amber-900/15 rounded-xl p-3">
                           “{message || 'Enjoy roaring log fires, Exmoor ales & harbourside dining!'}”
                         </p>
 
@@ -572,32 +592,25 @@ export default function VoucherDemoClient() {
                           until <strong>{expiryPreview}</strong>
                         </div>
 
-                        <div className="bg-[#1b2b44] text-white rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <span className="text-[9px] uppercase tracking-wider text-amber-300 font-bold block">
-                              Unique Voucher Code
-                            </span>
-                            <span className="font-mono font-extrabold text-sm">{previewCode}</span>
-                          </div>
-                          <span className="text-[10px] text-slate-300">Tel: 01643 863288</span>
-                        </div>
+                        <p className="text-[10px] text-slate-500 leading-snug">
+                          Redeemable on food, drinks &amp; stays at The Ship Inn, Porlock Weir. Partial balances honoured; non-refundable &amp; no cash alternative.
+                        </p>
                       </div>
 
                       {/* Real Scannable QR Code */}
-                      <div className="sm:w-32 shrink-0 bg-white rounded-xl border border-slate-300 p-2.5 flex flex-col items-center justify-center text-center shadow-2xs">
+                      <div className="sm:w-28 shrink-0 bg-white rounded-xl border border-slate-300 p-2 flex flex-col items-center justify-center text-center shadow-2xs">
                         {qrDataUrl ? (
                           <img
                             src={qrDataUrl}
                             alt={`QR Code for ${previewCode}`}
-                            className="w-24 h-24 object-contain"
+                            className="w-20 h-20 object-contain"
                           />
                         ) : (
-                          <div className="w-24 h-24 bg-slate-100 rounded animate-pulse" />
+                          <div className="w-20 h-20 bg-slate-100 rounded animate-pulse" />
                         )}
-                        <span className="text-[9px] font-extrabold text-[#1b2b44] mt-1 tracking-wide">
+                        <span className="text-[8.5px] font-extrabold text-[#1b2b44] mt-1 tracking-wide">
                           SCAN AT BAR
                         </span>
-                        <span className="text-[8px] text-slate-400">TO REDEEM</span>
                       </div>
                     </div>
                   </div>
@@ -701,6 +714,30 @@ export default function VoucherDemoClient() {
                   </div>
                 </div>
               )}
+              {/* Full Gift Voucher Terms & Conditions Box */}
+              <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-2.5">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                  <span>📜</span>
+                  <span>Gift Voucher Terms &amp; Conditions</span>
+                </h3>
+                <ul className="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
+                  <li>
+                    <strong>Validity:</strong> Valid for <strong>12 months</strong> from date of issue (or scheduled delivery date). Expired vouchers cannot be extended or refunded.
+                  </li>
+                  <li>
+                    <strong>Where to Spend:</strong> Redeemable towards food, drinks, and overnight accommodation directly at The Ship Inn, Porlock Weir, TA24 8PB.
+                  </li>
+                  <li>
+                    <strong>Partial Balances:</strong> If your visit costs less than the voucher value, any remaining credit stays active on your unique code until the expiry date. No cash change is given.
+                  </li>
+                  <li>
+                    <strong>Booking &amp; Presentation:</strong> Advance booking is strongly advised for dining and overnight stays (<strong>01643 863288</strong>). Please quote your voucher code when booking and present the printed PDF or digital QR code on arrival.
+                  </li>
+                  <li>
+                    <strong>Refunds &amp; Lost Vouchers:</strong> Vouchers are non-refundable and cannot be exchanged for cash (statutory 14-day online cancellation rights apply to unused vouchers only). Please treat your voucher code like cash; lost or stolen codes cannot be replaced without proof of purchase.
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         ) : (
