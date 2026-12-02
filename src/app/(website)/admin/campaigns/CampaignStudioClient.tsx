@@ -40,7 +40,7 @@ export default function CampaignStudioClient() {
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [status, setStatus] = useState<ResendStatus | null>(null)
 
-  const [draft, setDraft] = useState<CampaignDraft>(CAMPAIGN_PRESETS.shipwreck)
+  const [draft, setDraft] = useState<CampaignDraft>(CAMPAIGN_PRESETS.events)
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [testEmail, setTestEmail] = useState('')
   const [sendingTest, setSendingTest] = useState(false)
@@ -157,7 +157,7 @@ export default function CampaignStudioClient() {
           setIsAuthenticated(true)
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setCheckingAuth(false))
   }, [])
 
@@ -166,7 +166,7 @@ export default function CampaignStudioClient() {
     fetch('/api/admin/campaigns')
       .then((res) => res.json())
       .then((data) => setStatus(data))
-      .catch(() => {})
+      .catch(() => { })
   }, [isAuthenticated])
 
   const previewHtml = useMemo(() => renderBrandedEmailHtml(draft, false), [draft])
@@ -337,11 +337,10 @@ export default function CampaignStudioClient() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
         {feedback && (
           <div
-            className={`mb-5 p-4 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${
-              feedback.type === 'success'
+            className={`mb-5 p-4 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${feedback.type === 'success'
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                 : 'bg-red-50 border-red-300 text-red-900'
-            }`}
+              }`}
           >
             <span>
               {feedback.type === 'success' ? '✅ ' : '⚠️ '}
@@ -376,11 +375,10 @@ export default function CampaignStudioClient() {
                     key={tpl.id}
                     type="button"
                     onClick={() => handleSelectTemplate(tpl.id)}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${
-                      draft.templateId === tpl.id
+                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${draft.templateId === tpl.id
                         ? 'bg-slate-900 text-amber-300 border-slate-900'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
-                    }`}
+                      }`}
                   >
                     {tpl.label}
                   </button>
@@ -400,11 +398,10 @@ export default function CampaignStudioClient() {
                       handleSelectTemplate(e.target.value as CampaignTemplateId)
                     }
                   }}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${
-                    draft.templateId !== 'events' && draft.templateId !== 'general'
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'events' && draft.templateId !== 'general'
                       ? 'bg-slate-900 text-amber-300 border-slate-900'
                       : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400'
-                  }`}
+                    }`}
                 >
                   <option value="" className="bg-white text-slate-600">
                     — Select Seasonal / Special Event Template —
@@ -519,11 +516,10 @@ export default function CampaignStudioClient() {
                     key={preset.url}
                     type="button"
                     onClick={() => setDraft({ ...draft, heroImageUrl: preset.url })}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
-                      draft.heroImageUrl === preset.url
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${draft.heroImageUrl === preset.url
                         ? 'bg-amber-100 border-amber-500 text-amber-950'
                         : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
-                    }`}
+                      }`}
                   >
                     {preset.label}
                   </button>
@@ -618,16 +614,16 @@ export default function CampaignStudioClient() {
                           ? draft.promoVoucher
                             ? { ...draft.promoVoucher, enabled: true }
                             : {
-                                enabled: true,
-                                mode: 'single_use',
-                                code: 'PROMO-XMAS-5GBP',
-                                campaignName: 'Christmas Warm-Up 2026',
-                                amount: 5,
-                                maxRedemptions: 50,
-                                expiresDateIso: '2027-02-28',
-                                conditionText:
-                                  'Tap below to claim your personal £5.00 QR voucher to scan at the bar on Food, Drink or Accommodation.'
-                              }
+                              enabled: true,
+                              mode: 'single_use',
+                              code: 'PROMO-XMAS-5GBP',
+                              campaignName: 'Christmas Warm-Up 2026',
+                              amount: 5,
+                              maxRedemptions: 50,
+                              expiresDateIso: '2027-02-28',
+                              conditionText:
+                                'Tap below to claim your personal £5.00 QR voucher to scan at the bar on Food, Drink or Accommodation.'
+                            }
                           : draft.promoVoucher
                             ? { ...draft.promoVoucher, enabled: false }
                             : undefined
@@ -656,11 +652,10 @@ export default function CampaignStudioClient() {
                           promoVoucher: { ...draft.promoVoucher!, mode: 'single_use' }
                         })
                       }
-                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${
-                        draft.promoVoucher.mode === 'single_use'
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${draft.promoVoucher.mode === 'single_use'
                           ? 'bg-slate-900 text-amber-300 border-slate-900'
                           : 'bg-white text-slate-700 border-amber-300'
-                      }`}
+                        }`}
                     >
                       🔒 1-Use Per Subscriber (Claim Link)
                     </button>
@@ -672,11 +667,10 @@ export default function CampaignStudioClient() {
                           promoVoucher: { ...draft.promoVoucher!, mode: 'shared' }
                         })
                       }
-                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${
-                        draft.promoVoucher.mode !== 'single_use'
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${draft.promoVoucher.mode !== 'single_use'
                           ? 'bg-slate-900 text-amber-300 border-slate-900'
                           : 'bg-white text-slate-700 border-amber-300'
-                      }`}
+                        }`}
                     >
                       🔁 Shared Capped QR (Option A)
                     </button>
@@ -901,18 +895,16 @@ export default function CampaignStudioClient() {
                 <button
                   type="button"
                   onClick={() => setPreviewMode('desktop')}
-                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition whitespace-nowrap ${
-                    previewMode === 'desktop' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
-                  }`}
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition whitespace-nowrap ${previewMode === 'desktop' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                    }`}
                 >
                   💻 Desktop
                 </button>
                 <button
                   type="button"
                   onClick={() => setPreviewMode('mobile')}
-                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition whitespace-nowrap ${
-                    previewMode === 'mobile' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
-                  }`}
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition whitespace-nowrap ${previewMode === 'mobile' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                    }`}
                 >
                   📱 Mobile
                 </button>
