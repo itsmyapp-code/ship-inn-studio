@@ -17,9 +17,14 @@ interface ResendStatus {
   fromAddress: string
   subscriberCount: number
   globalContactCount?: number
+  broadcastsEnabled?: boolean
 }
 
 const HERO_PRESETS = [
+  {
+    label: '🎄 Santa / Christmas',
+    url: 'https://www.theshipinnporlockweir.co.uk/videos/santa-poster.jpg'
+  },
   {
     label: '🎸 ShipWreck Play Video',
     url: 'https://www.theshipinnporlockweir.co.uk/videos/shipwreck-email-hero.jpg'
@@ -27,14 +32,6 @@ const HERO_PRESETS = [
   {
     label: '🔥 Cosy Fireplace',
     url: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg'
-  },
-  {
-    label: '⚓ Ship Inn Exterior',
-    url: 'https://www.theshipinnporlockweir.co.uk/images/Ship%20-new-thatch.webp'
-  },
-  {
-    label: '🍺 Saloon Bar',
-    url: 'https://www.theshipinnporlockweir.co.uk/images/bar-area.webp'
   }
 ]
 
@@ -293,9 +290,10 @@ export default function CampaignStudioClient() {
               <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
                 1. Choose Branded Template
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 {(
                   [
+                    { id: 'christmas', label: '🎄 Christmas' },
                     { id: 'shipwreck', label: '🎸 ShipWreck' },
                     { id: 'events', label: "📅 What's On" },
                     { id: 'general', label: '⚓ Pub News' }
@@ -483,17 +481,25 @@ export default function CampaignStudioClient() {
 
               <button
                 type="button"
-                disabled={sendingBroadcast || !status?.domainVerified || !status?.hasAudience || (status?.subscriberCount || 0) === 0}
+                disabled={
+                  sendingBroadcast ||
+                  !status?.broadcastsEnabled ||
+                  !status?.domainVerified ||
+                  !status?.hasAudience ||
+                  (status?.subscriberCount || 0) === 0
+                }
                 onClick={handleSendBroadcast}
-                className="w-full py-3 px-4 bg-slate-900 hover:bg-blue-900 text-white font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full py-3 px-4 bg-slate-900 hover:bg-blue-900 text-white font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
-                {sendingBroadcast
-                  ? 'Queueing Broadcast...'
-                  : status?.domainVerified
-                    ? useSchedule
-                      ? `⏰ Schedule Broadcast to ${status.subscriberCount} Subscribers`
-                      : `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`
-                    : '🔒 Verify Domain in Resend to Unlock Full Broadcasts'}
+                {!status?.broadcastsEnabled
+                  ? `🔒 Live Broadcasts Locked (DEMO ONLY — ${status?.subscriberCount || 0} Subscribers Ready)`
+                  : sendingBroadcast
+                    ? 'Queueing Broadcast...'
+                    : status?.domainVerified
+                      ? useSchedule
+                        ? `⏰ Schedule Broadcast to ${status.subscriberCount} Subscribers`
+                        : `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`
+                      : '🔒 Verify Domain in Resend to Unlock Full Broadcasts'}
               </button>
             </div>
           </div>

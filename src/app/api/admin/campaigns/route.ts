@@ -7,7 +7,10 @@ export const maxDuration = 60
 
 function getResendConfig() {
   const apiKey = (process.env.RESEND_API_KEY || '').trim()
-  const audienceId = (process.env.RESEND_AUDIENCE_ID || '').trim()
+  const rawAudience = (process.env.RESEND_AUDIENCE_ID || '').trim()
+  // Automatically extract UUID even if a full Resend URL was pasted into Vercel
+  const uuidMatch = rawAudience.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
+  const audienceId = uuidMatch ? uuidMatch[0] : rawAudience
   return { apiKey, audienceId }
 }
 
@@ -101,6 +104,8 @@ export async function GET() {
     }
   }
 
+  const broadcastsEnabled = process.env.ENABLE_LIVE_BROADCASTS === 'true'
+
   return NextResponse.json({
     configured: true,
     hasAudience: Boolean(audienceId),
@@ -108,7 +113,8 @@ export async function GET() {
     domainName: sender.domainName || null,
     fromAddress: sender.from,
     subscriberCount,
-    globalContactCount
+    globalContactCount,
+    broadcastsEnabled
   })
 }
 
@@ -253,8 +259,18 @@ export async function POST(request: Request) {
       })
     }
 
-    // 2. Send Live Broadcast to Audience (requires verified domain + audienceId)
+    // 2. Send Live Broadcast to Audience (STRICTLY locked until ENABLE_LIVE_BROADCASTS=true in Vercel)
     if (action === 'broadcast') {
+      if (process.env.ENABLE_LIVE_BROADCASTS !== 'true') {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Live audience broadcasts are locked in DEMO ONLY mode until commissioned. You can still send test emails freely!'
+          },
+          { status: 403 }
+        )
+      }
       if (!sender.domainVerified) {
         return NextResponse.json(
           {

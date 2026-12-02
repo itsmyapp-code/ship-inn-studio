@@ -1,4 +1,4 @@
-export type CampaignTemplateId = 'shipwreck' | 'events' | 'general'
+export type CampaignTemplateId = 'christmas' | 'shipwreck' | 'events' | 'general'
 
 export interface CampaignDraft {
   templateId: CampaignTemplateId
@@ -18,6 +18,24 @@ export interface CampaignDraft {
 }
 
 export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
+  christmas: {
+    templateId: 'christmas',
+    subject: 'Christmas & Festive Dining at The Ship Inn, Porlock Weir',
+    preheader:
+      'Roaring log fires, West Country turkey roast, Porlock Bay oysters & festive cheer by the harbour. Book your Christmas table now!',
+    eyebrow: 'FESTIVE SEASON  •  THE SHIP INN, PORLOCK WEIR',
+    headline: 'Christmas by the Sea',
+    subheadline: 'Roaring Log Fires, Festive Feasts & Cosy Harbour Nights',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/santa-poster.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/christmas',
+    heroCaption: 'Tap above to watch our festive video & explore our Christmas menus',
+    bodyParagraphs:
+      'Celebrate the most wonderful time of the year in our historic 15th-century inn beside Porlock Weir Harbour.\n\nJoin us by the roaring open hearth for our traditional West Country Christmas menu — featuring locally sourced Exmoor turkey, fresh Porlock Bay oysters, rich Christmas pudding, and warm mulled cider.\n\nFestive party tables and cosy overnight cabins are filling up fast — reserve early to guarantee your preferred date!',
+    primaryCtaText: 'Explore Christmas Menus & Book Now →',
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/christmas',
+    secondaryCtaText: 'Call 01643 863288 or Enquire Online',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact'
+  },
   shipwreck: {
     templateId: 'shipwreck',
     subject: 'Save the Date! ShipWreck Music Festival 2027 at The Ship Inn (4th–6th June)',
@@ -92,8 +110,11 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
     .join('\n')
 
   const isShipwreck = draft.templateId === 'shipwreck'
-  const outerBg = isShipwreck ? '#0b1220' : '#f1f5f9'
-  const borderCol = isShipwreck ? '#d97706' : '#cbd5e1'
+  const isChristmas = draft.templateId === 'christmas'
+  const outerBg = isChristmas ? '#2a0a10' : isShipwreck ? '#0b1220' : '#f1f5f9'
+  const headerBg = isChristmas ? '#5b0f1b' : '#0a192f'
+  const borderCol = isChristmas || isShipwreck ? '#d97706' : '#cbd5e1'
+  const subCol = isChristmas ? '#fde68a' : '#38bdf8'
   const unsubHref = isBroadcast ? '{{{RESEND_UNSUBSCRIBE_URL}}}' : 'https://www.theshipinnporlockweir.co.uk/contact'
 
   return `<!DOCTYPE html>
@@ -113,7 +134,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:16px; overflow:hidden; border:2px solid ${borderCol};">
           <!-- Header -->
           <tr>
-            <td align="center" style="background-color:#0a192f; padding:30px 26px 24px 26px; border-bottom:4px solid #d97706;">
+            <td align="center" style="background-color:${headerBg}; padding:30px 26px 24px 26px; border-bottom:4px solid #d97706;">
               <img src="https://www.theshipinnporlockweir.co.uk/icons/ship-inn-email-logo.png" alt="The Ship Inn" width="70" height="70" style="display:block; margin:0 auto 12px auto; background:#ffffff; border-radius:50%; padding:5px;" />
               <p style="margin:0 0 8px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:#fcd34d;">
                 ${escapeHtml(draft.eyebrow)}
@@ -121,29 +142,27 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
               <h1 style="margin:0 0 8px 0; font-family:Georgia, serif; font-size:30px; line-height:1.15; color:#ffffff; font-weight:bold;">
                 ${escapeHtml(draft.headline)}
               </h1>
-              <p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:14px; font-weight:bold; color:#38bdf8;">
+              <p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:14px; font-weight:bold; color:${subCol};">
                 ${escapeHtml(draft.subheadline)}
               </p>
             </td>
           </tr>
 
-          ${
-            draft.heroImageUrl
-              ? `<!-- Hero Image -->
+          ${draft.heroImageUrl
+      ? `<!-- Hero Image -->
           <tr>
             <td align="center" style="background-color:#0f172a; padding:20px 22px;">
               <a href="${escapeHtml(draft.heroLinkUrl || draft.primaryCtaUrl)}" target="_blank" style="text-decoration:none; display:block;">
                 <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="552" style="display:block; width:100%; max-width:552px; height:auto; border-radius:10px; border:2px solid #f59e0b;" />
               </a>
-              ${
-                draft.heroCaption
-                  ? `<p style="margin:10px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#fcd34d; font-weight:bold;">${escapeHtml(draft.heroCaption)}</p>`
-                  : ''
-              }
+              ${draft.heroCaption
+        ? `<p style="margin:10px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#fcd34d; font-weight:bold;">${escapeHtml(draft.heroCaption)}</p>`
+        : ''
+      }
             </td>
           </tr>`
-              : ''
-          }
+      : ''
+    }
 
           <!-- Body Copy & CTAs -->
           <tr>
@@ -160,9 +179,8 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
                 </tr>
               </table>
 
-              ${
-                draft.secondaryCtaText && draft.secondaryCtaUrl
-                  ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0 0;">
+              ${draft.secondaryCtaText && draft.secondaryCtaUrl
+      ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0 0;">
                 <tr>
                   <td align="center">
                     <a href="${escapeHtml(draft.secondaryCtaUrl)}" target="_blank" style="display:inline-block; background-color:#0a192f; color:#fcd34d; font-family:Arial, Helvetica, sans-serif; font-size:13px; font-weight:bold; text-decoration:none; padding:11px 22px; border-radius:8px;">
@@ -171,8 +189,8 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
                   </td>
                 </tr>
               </table>`
-                  : ''
-              }
+      : ''
+    }
             </td>
           </tr>
 
