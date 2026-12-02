@@ -681,128 +681,97 @@ export default function VoucherDemoClient() {
                   </a>
                 </div>
 
-                {theme === 'banknote' ? (
-                  /* VINTAGE BANKNOTE EDITION (Ship Voucher.jpg with Built-in Ornate Box) */
-                  <div className="rounded-2xl overflow-hidden border-2 border-[#1b2b44] bg-[#FAF6E9] shadow-lg">
-                    <div className="relative bg-[#FAF6E9]">
-                      <img
-                        src="/icons/ship-inn-voucher-bg.jpg"
-                        alt="The Ship Inn Monetary Voucher"
-                        className="w-full h-auto block"
-                      />
-                      <div className="absolute left-[26.5%] right-[26.5%] top-[60%] bottom-[20.5%] flex items-center justify-between px-2 sm:px-3 gap-2 overflow-hidden">
-                        <div className="font-serif font-extrabold text-base sm:text-2xl md:text-3xl text-[#1b2b44] tracking-tight shrink-0">
-                          £{effectiveAmount.toFixed(2)}
-                        </div>
-                        <div className="h-3/4 w-px bg-slate-400/70 shrink-0 hidden sm:block" />
-                        <div className="min-w-0 flex-1 text-left leading-tight">
-                          <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-slate-500 block">
-                            Presented To
-                          </span>
-                          <span className="font-serif font-bold text-[11px] sm:text-sm text-[#1b2b44] block truncate">
-                            {recipient || 'A Special Guest'}
-                          </span>
-                          <span className="font-mono font-bold text-[8px] sm:text-[10px] text-amber-800 block truncate">
-                            {previewCode}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
+                {/* VINTAGE BANKNOTE EDITION FOR ALL 3 THEMES (Classic, Christmas & Birthday) */}
+                {(() => {
+                  const themeArt =
+                    theme === 'christmas'
+                      ? {
+                          img: '/icons/ship-inn-voucher-christmas.jpg',
+                          borderCls: 'border-[#5b0f1b]',
+                          inkCls: 'text-[#5b0f1b]',
+                          boxPosCls: 'left-[26.5%] right-[26.5%] top-[60%] bottom-[20.5%]'
+                        }
+                      : theme === 'birthday'
+                        ? {
+                            img: '/icons/ship-inn-voucher-birthday.jpg',
+                            borderCls: 'border-[#0f3d4c]',
+                            inkCls: 'text-[#0f3d4c]',
+                            boxPosCls: 'left-[27.5%] right-[27.5%] top-[50%] bottom-[20%]'
+                          }
+                        : {
+                            img: '/icons/ship-inn-voucher-bg.jpg',
+                            borderCls: 'border-[#1b2b44]',
+                            inkCls: 'text-[#1b2b44]',
+                            boxPosCls: 'left-[26.5%] right-[26.5%] top-[60%] bottom-[20.5%]'
+                          }
 
-                    <div className="p-4 sm:p-5 border-t-2 border-dashed border-[#1b2b44]/30 flex flex-col sm:flex-row items-stretch justify-between gap-4">
-                      <div className="flex-1 min-w-0 space-y-2">
-                        <p className="text-xs sm:text-sm italic text-slate-700 leading-relaxed bg-white/80 border border-amber-900/15 rounded-xl p-3">
-                          “{message || 'Enjoy roaring log fires, Exmoor ales & harbourside dining!'}”
-                        </p>
-
-                        <div className="text-xs text-slate-600">
-                          From: <strong className="text-slate-900">{sender || 'A Friend'}</strong> &nbsp;•&nbsp; Valid
-                          until <strong>{expiryPreview}</strong>
-                        </div>
-
-                        <p className="text-[10px] text-slate-500 leading-snug">
-                          Redeemable on food, drinks &amp; stays at The Ship Inn, Porlock Weir. Partial balances honoured; non-refundable &amp; no cash alternative.
-                        </p>
-                      </div>
-
-                      <div className="sm:w-28 shrink-0 bg-white rounded-xl border border-slate-300 p-2 flex flex-col items-center justify-center text-center shadow-2xs">
-                        {qrDataUrl ? (
-                          <img
-                            src={qrDataUrl}
-                            alt={`QR Code for ${previewCode}`}
-                            className="w-20 h-20 object-contain"
-                          />
-                        ) : (
-                          <div className="w-20 h-20 bg-slate-100 rounded animate-pulse" />
-                        )}
-                        <span className="text-[8.5px] font-extrabold text-[#1b2b44] mt-1 tracking-wide">
-                          SCAN AT BAR
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  /* CHRISTMAS / BIRTHDAY LUXURY CARD + REAL QR */
-                  <div
-                    className={`rounded-2xl bg-gradient-to-br ${activeTheme.cardBg} border-2 ${activeTheme.border} p-5 sm:p-6 text-white shadow-lg relative overflow-hidden`}
-                  >
-                    <div className="flex items-start justify-between gap-4 pb-4 border-b border-white/15">
-                      <div className="flex items-center gap-3">
-                        <div className="w-12 h-12 rounded-full bg-white p-1.5 shrink-0 flex items-center justify-center">
-                          <img
-                            src="/images/the_ship_inn2.webp"
-                            alt="The Ship Inn"
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                        <div>
-                          <div className={`text-[10px] font-extrabold tracking-widest uppercase ${activeTheme.accent}`}>
-                            {activeTheme.badge}
+                  return (
+                    <div className={`rounded-2xl overflow-hidden border-2 ${themeArt.borderCls} bg-[#FAF6E9] shadow-lg`}>
+                      <div className="relative bg-[#FAF6E9]">
+                        <img
+                          src={themeArt.img}
+                          alt={`The Ship Inn ${activeTheme.label}`}
+                          className="w-full h-auto block"
+                        />
+                        <div
+                          className={`absolute ${themeArt.boxPosCls} flex items-center justify-between px-2 sm:px-3 gap-2 overflow-hidden`}
+                        >
+                          <div
+                            className={`font-serif font-extrabold text-base sm:text-2xl md:text-3xl ${themeArt.inkCls} tracking-tight shrink-0`}
+                          >
+                            £{effectiveAmount.toFixed(2)}
                           </div>
-                          <div className="text-xl font-serif font-bold leading-tight">The Ship Inn</div>
-                          <div className="text-[11px] text-slate-300">Porlock Weir Harbour • Exmoor</div>
+                          <div className="h-3/4 w-px bg-slate-400/70 shrink-0 hidden sm:block" />
+                          <div className="min-w-0 flex-1 text-left leading-tight">
+                            <span className="text-[7px] sm:text-[8px] font-bold uppercase tracking-wider text-slate-500 block">
+                              Presented To
+                            </span>
+                            <span
+                              className={`font-serif font-bold text-[11px] sm:text-sm ${themeArt.inkCls} block truncate`}
+                            >
+                              {recipient || 'A Special Guest'}
+                            </span>
+                            <span className="font-mono font-bold text-[8px] sm:text-[10px] text-amber-800 block truncate">
+                              {previewCode}
+                            </span>
+                          </div>
                         </div>
                       </div>
 
-                      <div className="bg-white text-slate-950 rounded-xl px-3.5 py-2 text-center shrink-0 shadow">
-                        <div className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Value</div>
-                        <div className="text-2xl font-serif font-extrabold leading-none">
-                          £{effectiveAmount.toFixed(0)}
+                      <div className="p-4 sm:p-5 border-t-2 border-dashed border-slate-900/20 flex flex-col sm:flex-row items-stretch justify-between gap-4">
+                        <div className="flex-1 min-w-0 space-y-2">
+                          <p className="text-xs sm:text-sm italic text-slate-700 leading-relaxed bg-white/85 border border-amber-900/15 rounded-xl p-3">
+                            “{message || 'Enjoy roaring log fires, Exmoor ales & harbourside dining!'}”
+                          </p>
+
+                          <div className="text-xs text-slate-600">
+                            From: <strong className="text-slate-900">{sender || 'A Friend'}</strong> &nbsp;•&nbsp; Valid
+                            until <strong>{expiryPreview}</strong>
+                          </div>
+
+                          <p className="text-[10px] text-slate-500 leading-snug">
+                            Redeemable on food, drinks &amp; stays at The Ship Inn, Porlock Weir. Partial balances honoured; non-refundable &amp; no cash alternative.
+                          </p>
+                        </div>
+
+                        <div className="sm:w-28 shrink-0 bg-white rounded-xl border border-slate-300 p-2 flex flex-col items-center justify-center text-center shadow-2xs">
+                          {qrDataUrl ? (
+                            <img
+                              src={qrDataUrl}
+                              alt={`QR Code for ${previewCode}`}
+                              className="w-20 h-20 object-contain"
+                            />
+                          ) : (
+                            <div className="w-20 h-20 bg-slate-100 rounded animate-pulse" />
+                          )}
+                          <span className={`text-[8.5px] font-extrabold ${themeArt.inkCls} mt-1 tracking-wide`}>
+                            SCAN AT BAR
+                          </span>
                         </div>
                       </div>
                     </div>
-
-                    <div className="py-4 space-y-2.5">
-                      <div className="text-xs text-slate-300">
-                        Presented to:{' '}
-                        <span className="text-white font-bold text-base ml-1">{recipient || 'A Special Guest'}</span>
-                      </div>
-                      <div className="bg-white/10 border border-white/15 rounded-xl p-3.5 text-xs sm:text-sm italic text-slate-100 leading-relaxed">
-                        “{message || 'Enjoy roaring log fires, Exmoor ales & harbourside dining!'}”
-                      </div>
-                      <div className="text-xs text-slate-300">
-                        With love from: <span className="text-white font-bold ml-1">{sender || 'A Friend'}</span>
-                      </div>
-                    </div>
-
-                    <div className="pt-3 border-t border-white/15 flex items-center justify-between gap-3">
-                      <div className="text-[11px] text-slate-300 space-y-0.5">
-                        <span className={`font-mono font-bold text-sm block ${activeTheme.accent}`}>{previewCode}</span>
-                        <span className="block text-[10px] text-slate-300">Valid until {expiryPreview}</span>
-                        <span className="block text-[10px] text-slate-400">
-                          Tel: 01643 863288 • www.theshipinnporlockweir.co.uk
-                        </span>
-                      </div>
-
-                      <div className="bg-white rounded-xl p-1.5 shrink-0 text-center shadow">
-                        {qrDataUrl && (
-                          <img src={qrDataUrl} alt={`QR for ${previewCode}`} className="w-16 h-16 object-contain" />
-                        )}
-                        <span className="block text-[7.5px] font-extrabold text-slate-900 mt-0.5">SCAN AT BAR</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                  )
+                })()}
               </div>
 
               {/* Issued Success Card */}
