@@ -114,7 +114,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
           <!-- Header -->
           <tr>
             <td align="center" style="background-color:#0a192f; padding:30px 26px 24px 26px; border-bottom:4px solid #d97706;">
-              <img src="https://www.theshipinnporlockweir.co.uk/images/the_ship_inn2.webp" alt="The Ship Inn" width="70" height="70" style="display:block; margin:0 auto 12px auto; background:#ffffff; border-radius:50%; padding:5px;" />
+              <img src="https://www.theshipinnporlockweir.co.uk/icons/ship-inn-email-logo.png" alt="The Ship Inn" width="70" height="70" style="display:block; margin:0 auto 12px auto; background:#ffffff; border-radius:50%; padding:5px;" />
               <p style="margin:0 0 8px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:#fcd34d;">
                 ${escapeHtml(draft.eyebrow)}
               </p>
