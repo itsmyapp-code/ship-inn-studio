@@ -572,13 +572,14 @@ export default function CampaignStudioClient() {
                             ? { ...draft.promoVoucher, enabled: true }
                             : {
                                 enabled: true,
+                                mode: 'single_use',
                                 code: 'PROMO-XMAS-5GBP',
                                 campaignName: 'Christmas Warm-Up 2026',
                                 amount: 5,
                                 maxRedemptions: 50,
                                 expiresDateIso: '2027-02-28',
                                 conditionText:
-                                  'Show this QR code at the bar for £5.00 off your next Food, Drink or Accommodation spend.'
+                                  'Tap below to claim your personal £5.00 QR voucher to scan at the bar on Food, Drink or Accommodation.'
                               }
                           : draft.promoVoucher
                             ? { ...draft.promoVoucher, enabled: false }
@@ -592,12 +593,48 @@ export default function CampaignStudioClient() {
                   </span>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-950">
-                  Option A
+                  {draft.promoVoucher?.mode === 'single_use' ? '1-Use Per Person' : 'Shared QR'}
                 </span>
               </label>
 
               {draft.promoVoucher?.enabled && (
                 <div className="space-y-2.5 pt-2 border-t border-amber-200">
+                  {/* Mode Switcher: Strictly 1-Use Per Subscriber vs Shared Capped QR */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          promoVoucher: { ...draft.promoVoucher!, mode: 'single_use' }
+                        })
+                      }
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${
+                        draft.promoVoucher.mode === 'single_use'
+                          ? 'bg-slate-900 text-amber-300 border-slate-900'
+                          : 'bg-white text-slate-700 border-amber-300'
+                      }`}
+                    >
+                      🔒 1-Use Per Subscriber (Claim Link)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraft({
+                          ...draft,
+                          promoVoucher: { ...draft.promoVoucher!, mode: 'shared' }
+                        })
+                      }
+                      className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${
+                        draft.promoVoucher.mode !== 'single_use'
+                          ? 'bg-slate-900 text-amber-300 border-slate-900'
+                          : 'bg-white text-slate-700 border-amber-300'
+                      }`}
+                    >
+                      🔁 Shared Capped QR (Option A)
+                    </button>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div>
                       <label className="block text-[11px] font-bold text-slate-700 mb-1">Campaign Name</label>
@@ -613,20 +650,28 @@ export default function CampaignStudioClient() {
                         className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-semibold text-slate-900"
                       />
                     </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Shared Promo Code</label>
-                      <input
-                        type="text"
-                        value={draft.promoVoucher.code}
-                        onChange={(e) =>
-                          setDraft({
-                            ...draft,
-                            promoVoucher: { ...draft.promoVoucher!, code: e.target.value.toUpperCase() }
-                          })
-                        }
-                        className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-mono font-bold text-slate-900 uppercase"
-                      />
-                    </div>
+                    {draft.promoVoucher.mode !== 'single_use' ? (
+                      <div>
+                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Shared Promo Code</label>
+                        <input
+                          type="text"
+                          value={draft.promoVoucher.code}
+                          onChange={(e) =>
+                            setDraft({
+                              ...draft,
+                              promoVoucher: { ...draft.promoVoucher!, code: e.target.value.toUpperCase() }
+                            })
+                          }
+                          className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-mono font-bold text-slate-900 uppercase"
+                        />
+                      </div>
+                    ) : (
+                      <div className="flex items-end">
+                        <div className="w-full px-3 py-1.5 bg-emerald-50 border border-emerald-300 rounded-xl text-[11px] font-bold text-emerald-900">
+                          ✅ Auto-generates 1 unique QR per subscriber email
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-3 gap-2">

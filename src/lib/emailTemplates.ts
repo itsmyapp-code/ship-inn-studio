@@ -2,6 +2,7 @@ export type CampaignTemplateId = 'christmas' | 'shipwreck' | 'events' | 'general
 
 export interface PromoVoucherAttachment {
   enabled: boolean
+  mode?: 'shared' | 'single_use'
   code: string
   campaignName: string
   amount: number
@@ -159,9 +160,41 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
   }
 
   const pv = draft.promoVoucher
+  const isSingleUsePromo = pv?.mode === 'single_use'
+  const claimSlug = (pv?.campaignName || 'christmas-2026')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '')
+  const claimUrl = pv
+    ? `https://www.theshipinnporlockweir.co.uk/demo-claim-promo?campaign=${encodeURIComponent(claimSlug)}&name=${encodeURIComponent(pv.campaignName || 'The Ship Inn Promo')}&amount=${encodeURIComponent(String(pv.amount || 5))}&cap=${encodeURIComponent(String(pv.maxRedemptions || 50))}&expires=${encodeURIComponent(pv.expiresDateIso || '2027-02-28')}`
+    : ''
+
   const promoBlockHtml =
-    pv && pv.enabled && pv.code.trim()
-      ? `<!-- Attached Capped Campaign Promo Voucher -->
+    pv && pv.enabled && (isSingleUsePromo || pv.code.trim())
+      ? isSingleUsePromo
+        ? `<!-- Attached Strictly 1-Use Per Subscriber Promo Claim Box -->
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 18px 0; background-color:#FAF6E9; border:2px dashed #b45309; border-radius:12px;">
+                <tr>
+                  <td align="center" style="padding:20px 18px;">
+                    <p style="margin:0 0 4px 0; font-family:Arial, Helvetica, sans-serif; font-size:10px; font-weight:bold; letter-spacing:1.5px; text-transform:uppercase; color:#b45309;">
+                      PERSONAL 1-USE SUBSCRIBER VOUCHER &bull; ${escapeHtml(pv.campaignName || 'THE SHIP INN')}
+                    </p>
+                    <p style="margin:0 0 6px 0; font-family:Georgia, serif; font-size:28px; font-weight:bold; color:#0a192f; line-height:1.1;">
+                      &pound;${Number(pv.amount || 5).toFixed(2)} OFF
+                    </p>
+                    <p style="margin:0 0 14px 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#334155; line-height:1.45;">
+                      ${escapeHtml(pv.conditionText || 'Tap below to claim your unique personal QR code to scan at the bar.')}
+                    </p>
+                    <a href="${escapeHtml(claimUrl)}" target="_blank" style="display:inline-block; background-color:#0a192f; color:#fcd34d; font-family:Arial, Helvetica, sans-serif; font-size:14px; font-weight:bold; text-decoration:none; padding:12px 24px; border-radius:10px; border:2px solid #d97706;">
+                      Claim Your Personal QR Voucher &rarr;
+                    </a>
+                    <p style="margin:10px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:10px; color:#64748b;">
+                      Strictly 1 personal voucher per subscribed email &bull; First ${Number(pv.maxRedemptions || 50)} guests &bull; Valid until ${escapeHtml(formatUkDate(pv.expiresDateIso))}
+                    </p>
+                  </td>
+                </tr>
+              </table>`
+        : `<!-- Attached Capped Campaign Promo Voucher (Shared QR) -->
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 18px 0; background-color:#FAF6E9; border:2px dashed #b45309; border-radius:12px;">
                 <tr>
                   <td style="padding:18px 18px;">

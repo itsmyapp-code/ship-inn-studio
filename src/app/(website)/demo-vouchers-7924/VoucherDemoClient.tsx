@@ -558,6 +558,52 @@ export default function VoucherDemoClient() {
     }
   }
 
+  // Fetch live claimed 1-use promo vouchers from /api/demo-vouchers/claim & sync into Bar Admin
+  useEffect(() => {
+    fetch('/api/demo-vouchers/claim', { cache: 'no-store' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data?.success || !Array.isArray(data.claims) || data.claims.length === 0) return
+        const mapped: DemoVoucher[] = data.claims.map((c: any) => ({
+          code: c.code,
+          amount: Number(c.amount) || 5,
+          remaining: c.redeemed ? 0 : Number(c.amount) || 5,
+          recipient: c.email,
+          sender: 'The Ship Inn Email Campaigns',
+          purchaserName: `1-Use Claim (${c.email})`,
+          purchaserEmail: c.email,
+          source: 'promo',
+          campaignName: `${c.campaignName} (1-Use)`,
+          maxRedemptions: 1,
+          redemptionsCount: c.redeemed ? 1 : 0,
+          message: `Personal 1-use £${Number(c.amount || 5).toFixed(2)} voucher claimed by ${c.email}.`,
+          theme: 'christmas',
+          issuedAt: c.claimedAt,
+          issuedDateIso: c.claimedDateIso,
+          expiresAt: c.expiresAt,
+          expiresDateIso: c.expiresDateIso,
+          deliveryMode: 'recipient',
+          history: c.redeemed
+            ? [
+                {
+                  date: c.redeemedAt || c.claimedAt,
+                  dateIso: c.redeemedDateIso || c.claimedDateIso,
+                  amount: Number(c.amount) || 5,
+                  department: c.redeemedDepartment || 'Food & Drink',
+                  ref: c.redeemedRef || '1-Use Redeemed'
+                }
+              ]
+            : []
+        }))
+
+        setVouchers((prev) => {
+          const existingCodes = new Set(mapped.map((m) => m.code))
+          return [...mapped, ...prev.filter((p) => !existingCodes.has(p.code))]
+        })
+      })
+      .catch(() => {})
+  }, [])
+
   // If opened by scanning a QR code (?code=SHIP-...), jump straight to Bar Redemption tab!
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -745,10 +791,27 @@ export default function VoucherDemoClient() {
         department: deductDept,
         ref: deductRef.trim() ? `Scan #${nextCount} (${deductRef.trim()})` : `Scan #${nextCount}`
       }
+      // Persist 1-use personal promo redemptions to Vercel Blob so a 2nd scan is permanently blocked across reloads!
+      if (cap === 1) {
+        fetch('/api/demo-vouchers/claim', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: activeVoucher.code,
+            department: deductDept,
+            ref: deductRef.trim() || undefined
+          })
+        }).catch(() => {})
+      }
       setVouchers((prev) =>
         prev.map((v) =>
           v.code === activeVoucher.code
-            ? { ...v, redemptionsCount: nextCount, history: [entry, ...v.history] }
+            ? {
+                ...v,
+                redemptionsCount: nextCount,
+                remaining: cap === 1 ? 0 : v.remaining,
+                history: [entry, ...v.history]
+              }
             : v
         )
       )
