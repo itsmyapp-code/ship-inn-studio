@@ -5,6 +5,7 @@ import Link from 'next/link'
 import QRCode from 'qrcode'
 
 type VoucherTheme = 'banknote' | 'christmas' | 'birthday'
+type VoucherSource = 'stripe' | 'complimentary'
 
 interface RedemptionEntry {
   date: string
@@ -18,6 +19,10 @@ interface DemoVoucher {
   remaining: number
   recipient: string
   sender: string
+  purchaserName: string
+  purchaserEmail: string
+  source: VoucherSource
+  compReason?: string
   message: string
   theme: VoucherTheme
   issuedAt: string
@@ -32,6 +37,13 @@ const PRESET_AMOUNTS = [
   { value: 50, label: '£50', desc: 'Dinner for Two by the Sea' },
   { value: 100, label: '£100', desc: 'Luxury Dining & Fine Wine' },
   { value: 150, label: '£150', desc: 'Overnight Coastal Break' }
+]
+
+const COMP_REASONS = [
+  'Charity Raffle Prize',
+  'Guest Goodwill / Service Apology',
+  'Local Community / VIP Gift',
+  'Staff Recognition'
 ]
 
 const THEMES: Record<
@@ -64,11 +76,11 @@ const THEMES: Record<
   }
 }
 
-function generateDemoCode(): string {
+function generateDemoCode(prefix = 'SHIP'): string {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   const pick = (n: number) =>
     Array.from({ length: n }, () => chars[Math.floor(Math.random() * chars.length)]).join('')
-  return `SHIP-${pick(4)}-${pick(4)}`
+  return `${prefix}-${pick(4)}-${pick(4)}`
 }
 
 function getExpiryDateLabel(): string {
@@ -84,9 +96,12 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     remaining: 50,
     recipient: 'Sarah & Tom Henderson',
     sender: 'Mum & Dad',
+    purchaserName: 'Margaret Henderson',
+    purchaserEmail: 'margaret.henderson@example.co.uk',
+    source: 'stripe',
     message: 'Happy Anniversary! Enjoy a lovely seafood supper by the harbour.',
     theme: 'banknote',
-    issuedAt: '01 Dec 2026',
+    issuedAt: '01 Dec 2026, 11:24 AM',
     expiresAt: '01 Dec 2027',
     deliveryMode: 'buyer',
     history: []
@@ -97,12 +112,32 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     remaining: 64,
     recipient: 'David Collins',
     sender: 'Claire',
+    purchaserName: 'Claire Collins',
+    purchaserEmail: 'claire.c@example.co.uk',
+    source: 'stripe',
     message: 'Merry Christmas! Treat yourself to Sunday roasts & Exmoor Gold.',
     theme: 'christmas',
-    issuedAt: '28 Nov 2026',
+    issuedAt: '28 Nov 2026, 4:10 PM',
     expiresAt: '28 Nov 2027',
     deliveryMode: 'recipient',
     history: [{ date: '01 Dec 2026, 7:45 PM', amount: 36, note: 'Bar & Dinner (Table 4)' }]
+  },
+  {
+    code: 'COMP-RAFF-2026',
+    amount: 40,
+    remaining: 40,
+    recipient: 'Porlock Village Hall Raffle Winner',
+    sender: 'The Ship Inn Team',
+    purchaserName: 'Issued by Management (Free)',
+    purchaserEmail: 'hello@theshipinnporlockweir.co.uk',
+    source: 'complimentary',
+    compReason: 'Charity Raffle Prize',
+    message: 'Congratulations on winning our Porlock Village Charity Raffle prize — enjoy lunch on us!',
+    theme: 'banknote',
+    issuedAt: '25 Nov 2026, 2:00 PM',
+    expiresAt: '25 Nov 2027',
+    deliveryMode: 'buyer',
+    history: []
   },
   {
     code: 'SHIP-WEIR-150B',
@@ -110,9 +145,12 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     remaining: 0,
     recipient: 'Emma & Jack',
     sender: 'The Office Team',
+    purchaserName: 'James Patel',
+    purchaserEmail: 'j.patel@example.co.uk',
+    source: 'stripe',
     message: 'Congratulations on the new home — enjoy a relaxing weekend break!',
     theme: 'birthday',
-    issuedAt: '15 Nov 2026',
+    issuedAt: '15 Nov 2026, 9:32 AM',
     expiresAt: '15 Nov 2027',
     deliveryMode: 'buyer',
     history: [{ date: '22 Nov 2026, 10:15 AM', amount: 150, note: 'Overnight Stay & Breakfast' }]
@@ -120,7 +158,7 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
 ]
 
 export default function VoucherDemoClient() {
-  const [activeTab, setActiveTab] = useState<'storefront' | 'admin'>('storefront')
+  const [activeTab, setActiveTab] = useState<'storefront' | 'admin' | 'balance'>('storefront')
 
   // Storefront state
   const [theme, setTheme] = useState<VoucherTheme>('banknote')
@@ -128,6 +166,7 @@ export default function VoucherDemoClient() {
   const [customAmount, setCustomAmount] = useState<string>('')
   const [recipient, setRecipient] = useState<string>('Sarah & Tom')
   const [sender, setSender] = useState<string>('Martin')
+  const [buyerEmail, setBuyerEmail] = useState<string>('martin@example.co.uk')
   const [message, setMessage] = useState<string>(
     'Wishing you a cosy evening of roaring log fires, Exmoor ales & harbourside dining at The Ship Inn!'
   )
@@ -145,6 +184,20 @@ export default function VoucherDemoClient() {
   const [deductInput, setDeductInput] = useState<string>('36.00')
   const [deductNote, setDeductNote] = useState<string>('Dinner / Bar Tab')
   const [adminToast, setAdminToast] = useState<string | null>(null)
+
+  // Complimentary / Free Voucher creator state
+  const [showCompForm, setShowCompForm] = useState(false)
+  const [compAmount, setCompAmount] = useState<string>('30')
+  const [compRecipient, setCompRecipient] = useState<string>('')
+  const [compReason, setCompReason] = useState<string>(COMP_REASONS[0])
+  const [compTheme, setCompTheme] = useState<VoucherTheme>('banknote')
+  const [compMessage, setCompMessage] = useState<string>(
+    'With our compliments — we look forward to welcoming you back to The Ship Inn, Porlock Weir!'
+  )
+
+  // Customer Balance Checker state
+  const [balanceQuery, setBalanceQuery] = useState<string>('SHIP-XMAS-2026')
+  const [checkedCode, setCheckedCode] = useState<string>('SHIP-XMAS-2026')
 
   const effectiveAmount = customAmount ? Math.max(15, Math.min(500, Number(customAmount) || 50)) : amount
   const activeTheme = THEMES[theme]
@@ -199,17 +252,28 @@ export default function VoucherDemoClient() {
 
   const handleSimulatePurchase = (e: React.FormEvent) => {
     e.preventDefault()
+    if (!acceptedTerms) return
     setSimulatingPay(true)
     setTimeout(() => {
+      const nowLabel = new Date().toLocaleString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      })
       const newVoucher: DemoVoucher = {
-        code: generateDemoCode(),
+        code: generateDemoCode('SHIP'),
         amount: effectiveAmount,
         remaining: effectiveAmount,
         recipient: recipient.trim() || 'A Special Guest',
         sender: sender.trim() || 'A Friend',
+        purchaserName: sender.trim() || 'Online Guest',
+        purchaserEmail: buyerEmail.trim() || 'guest@example.co.uk',
+        source: 'stripe',
         message: message.trim() || 'Enjoy a wonderful visit to The Ship Inn, Porlock Weir!',
         theme,
-        issuedAt: new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        issuedAt: nowLabel,
         expiresAt: expiryPreview,
         deliveryMode,
         scheduledDate: deliveryMode === 'recipient' && scheduledDate ? scheduledDate : undefined,
@@ -218,14 +282,54 @@ export default function VoucherDemoClient() {
       setVouchers((prev) => [newVoucher, ...prev])
       setJustIssued(newVoucher)
       setSelectedCode(newVoucher.code)
+      setBalanceQuery(newVoucher.code)
+      setCheckedCode(newVoucher.code)
       setSimulatingPay(false)
     }, 650)
   }
 
+  const handleCreateCompVoucher = (e: React.FormEvent) => {
+    e.preventDefault()
+    const val = Math.max(5, Math.min(500, Number(compAmount) || 25))
+    const nowLabel = new Date().toLocaleString('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+    const newComp: DemoVoucher = {
+      code: generateDemoCode('COMP'),
+      amount: val,
+      remaining: val,
+      recipient: compRecipient.trim() || `${compReason} Recipient`,
+      sender: 'The Ship Inn Management',
+      purchaserName: 'Issued by Management (Free)',
+      purchaserEmail: 'hello@theshipinnporlockweir.co.uk',
+      source: 'complimentary',
+      compReason,
+      message: compMessage.trim() || 'With our compliments from The Ship Inn, Porlock Weir!',
+      theme: compTheme,
+      issuedAt: nowLabel,
+      expiresAt: expiryPreview,
+      deliveryMode: 'buyer',
+      history: []
+    }
+    setVouchers((prev) => [newComp, ...prev])
+    setSelectedCode(newComp.code)
+    setShowCompForm(false)
+    setCompRecipient('')
+    setAdminToast(
+      `Free complimentary voucher ${newComp.code} (£${val.toFixed(2)} — ${compReason}) created! Ready to print or email.`
+    )
+  }
+
   const totals = useMemo(() => {
-    const sold = vouchers.reduce((s, v) => s + v.amount, 0)
+    const paidSold = vouchers.filter((v) => v.source === 'stripe').reduce((s, v) => s + v.amount, 0)
+    const compIssued = vouchers.filter((v) => v.source === 'complimentary').reduce((s, v) => s + v.amount, 0)
+    const totalIssued = paidSold + compIssued
     const remaining = vouchers.reduce((s, v) => s + v.remaining, 0)
-    return { sold, remaining, redeemed: sold - remaining }
+    return { paidSold, compIssued, remaining, redeemed: totalIssued - remaining }
   }, [vouchers])
 
   const filteredVouchers = useMemo(() => {
@@ -235,11 +339,18 @@ export default function VoucherDemoClient() {
       (v) =>
         v.code.toLowerCase().includes(q) ||
         v.recipient.toLowerCase().includes(q) ||
-        v.sender.toLowerCase().includes(q)
+        v.purchaserName.toLowerCase().includes(q) ||
+        v.purchaserEmail.toLowerCase().includes(q)
     )
   }, [vouchers, searchCode])
 
   const activeVoucher = vouchers.find((v) => v.code === selectedCode) || filteredVouchers[0] || null
+
+  const checkedVoucher = useMemo(() => {
+    const q = checkedCode.trim().toUpperCase()
+    if (!q) return null
+    return vouchers.find((v) => v.code.toUpperCase() === q) || null
+  }, [vouchers, checkedCode])
 
   const handleRedeem = (full: boolean) => {
     if (!activeVoucher || activeVoucher.remaining <= 0) return
@@ -280,7 +391,7 @@ export default function VoucherDemoClient() {
               DEMO ONLY
             </span>
             <span className="font-bold">
-              Online Gift Vouchers Preview — Banknote Design, Real Scannable QR Code &amp; Printable PDF!
+              Online Gift Vouchers Preview — Banknote Design, Real Scannable QR Code, Balance Checker &amp; Free Comp Vouchers!
             </span>
           </div>
           <span className="bg-slate-950/90 text-white text-xs font-semibold px-3 py-1 rounded-lg">
@@ -299,13 +410,13 @@ export default function VoucherDemoClient() {
                 Gift Vouchers &amp; QR Redemption Studio
               </h1>
               <p className="text-[11px] text-slate-500">
-                Test both the Guest Checkout experience &amp; the Bar Staff Redemption Ledger
+                Test Guest Checkout, Bar Staff Redemption (with Free Comp Vouchers) &amp; Customer Balance Check
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+            <div className="flex flex-wrap bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs gap-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('storefront')}
@@ -322,7 +433,16 @@ export default function VoucherDemoClient() {
                   activeTab === 'admin' ? 'bg-slate-900 text-amber-300 shadow-xs' : 'text-slate-600'
                 }`}
               >
-                🍺 2. Bar Redemption ({vouchers.length})
+                🍺 2. Bar Admin ({vouchers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('balance')}
+                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${
+                  activeTab === 'balance' ? 'bg-slate-900 text-amber-300 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                🔍 3. Check Balance
               </button>
             </div>
 
@@ -338,7 +458,7 @@ export default function VoucherDemoClient() {
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-        {activeTab === 'storefront' ? (
+        {activeTab === 'storefront' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
             {/* LEFT: Customer Personalisation Form */}
             <form
@@ -432,7 +552,7 @@ export default function VoucherDemoClient() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">From</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Your Name (Purchaser)</label>
                   <input
                     type="text"
                     value={sender}
@@ -441,6 +561,17 @@ export default function VoucherDemoClient() {
                     className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Your Email (for Receipt &amp; PDF)</label>
+                <input
+                  type="email"
+                  value={buyerEmail}
+                  onChange={(e) => setBuyerEmail(e.target.value)}
+                  placeholder="you@example.co.uk"
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+                />
               </div>
 
               <div>
@@ -525,7 +656,7 @@ export default function VoucherDemoClient() {
               </p>
             </form>
 
-            {/* RIGHT: Real-Time Luxury Voucher Card Preview + Issued Success */}
+            {/* RIGHT: Real-Time Luxury Voucher Card Preview + Issued Success + T&Cs */}
             <div className="lg:col-span-7 space-y-5 min-w-0">
               <div className="bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -553,14 +684,12 @@ export default function VoucherDemoClient() {
                 {theme === 'banknote' ? (
                   /* VINTAGE BANKNOTE EDITION (Ship Voucher.jpg with Built-in Ornate Box) */
                   <div className="rounded-2xl overflow-hidden border-2 border-[#1b2b44] bg-[#FAF6E9] shadow-lg">
-                    {/* Top Banknote Artwork with £ Value, Recipient & Code stamped INSIDE the built-in dotted box */}
                     <div className="relative bg-[#FAF6E9]">
                       <img
                         src="/icons/ship-inn-voucher-bg.jpg"
                         alt="The Ship Inn Monetary Voucher"
                         className="w-full h-auto block"
                       />
-                      {/* Perfectly aligned over the built-in ornate dotted rectangle (left:26.5%..73.5%, top:60%..79.5%) */}
                       <div className="absolute left-[26.5%] right-[26.5%] top-[60%] bottom-[20.5%] flex items-center justify-between px-2 sm:px-3 gap-2 overflow-hidden">
                         <div className="font-serif font-extrabold text-base sm:text-2xl md:text-3xl text-[#1b2b44] tracking-tight shrink-0">
                           £{effectiveAmount.toFixed(2)}
@@ -580,7 +709,6 @@ export default function VoucherDemoClient() {
                       </div>
                     </div>
 
-                    {/* Matching Parchment Personalisation & REAL QR Stub */}
                     <div className="p-4 sm:p-5 border-t-2 border-dashed border-[#1b2b44]/30 flex flex-col sm:flex-row items-stretch justify-between gap-4">
                       <div className="flex-1 min-w-0 space-y-2">
                         <p className="text-xs sm:text-sm italic text-slate-700 leading-relaxed bg-white/80 border border-amber-900/15 rounded-xl p-3">
@@ -597,7 +725,6 @@ export default function VoucherDemoClient() {
                         </p>
                       </div>
 
-                      {/* Real Scannable QR Code */}
                       <div className="sm:w-28 shrink-0 bg-white rounded-xl border border-slate-300 p-2 flex flex-col items-center justify-center text-center shadow-2xs">
                         {qrDataUrl ? (
                           <img
@@ -690,7 +817,8 @@ export default function VoucherDemoClient() {
                     </span>
                   </div>
                   <p className="text-xs text-emerald-900 leading-relaxed">
-                    Try scanning the QR code above with your phone camera, or click below to download the printable PDF voucher or test redeeming it at the bar!
+                    Purchased by <strong>{justIssued.purchaserName}</strong> ({justIssued.purchaserEmail}) on{' '}
+                    <strong>{justIssued.issuedAt}</strong>. Try downloading the printable PDF or checking/redeeming it below!
                   </p>
                   <div className="flex flex-wrap gap-2.5 pt-1">
                     <a
@@ -714,6 +842,7 @@ export default function VoucherDemoClient() {
                   </div>
                 </div>
               )}
+
               {/* Full Gift Voucher Terms & Conditions Box */}
               <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-2.5">
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
@@ -740,29 +869,145 @@ export default function VoucherDemoClient() {
               </div>
             </div>
           </div>
-        ) : (
-          /* TAB 2: BAR STAFF REDEMPTION & ACCOUNTING LEDGER */
+        )}
+
+        {activeTab === 'admin' && (
+          /* TAB 2: BAR STAFF REDEMPTION, PURCHASER DETAILS & FREE COMP VOUCHERS */
           <div className="space-y-5">
-            {/* Accounting Summary Strip */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* Accounting Summary Strip (Separates Paid Stripe Sales vs Free Comp Vouchers!) */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
               <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Vouchers Sold</div>
-                <div className="text-2xl font-extrabold text-slate-900 mt-1">£{totals.sold.toFixed(2)}</div>
-                <div className="text-[11px] text-slate-400">{vouchers.length} vouchers issued</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Paid Stripe Sales</div>
+                <div className="text-2xl font-extrabold text-slate-900 mt-1">£{totals.paidSold.toFixed(2)}</div>
+                <div className="text-[11px] text-slate-400">Cash received into bank</div>
+              </div>
+              <div className="bg-white rounded-2xl border border-purple-200 p-4 shadow-2xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-purple-700">Free / Comp Issued</div>
+                <div className="text-2xl font-extrabold text-purple-800 mt-1">£{totals.compIssued.toFixed(2)}</div>
+                <div className="text-[11px] text-slate-400">Raffles, goodwill &amp; VIP</div>
               </div>
               <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Redeemed at Bar</div>
                 <div className="text-2xl font-extrabold text-emerald-700 mt-1">£{totals.redeemed.toFixed(2)}</div>
-                <div className="text-[11px] text-slate-400">Logged with date &amp; table notes</div>
+                <div className="text-[11px] text-slate-400">Logged with date &amp; notes</div>
               </div>
               <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                  Outstanding Liability
+                  Outstanding Balance
                 </div>
                 <div className="text-2xl font-extrabold text-amber-700 mt-1">£{totals.remaining.toFixed(2)}</div>
-                <div className="text-[11px] text-slate-400">Unspent balance for bookkeeping</div>
+                <div className="text-[11px] text-slate-400">Unspent liability total</div>
               </div>
             </div>
+
+            {/* Action Bar: Create Free / Complimentary Voucher */}
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">Bar Staff Voucher Ledger &amp; Complimentary Issuance</h2>
+                <p className="text-xs text-slate-500">
+                  View who purchased each voucher &amp; when, redeem partial/full balances, or issue free raffle/goodwill vouchers.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowCompForm((prev) => !prev)}
+                className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
+              >
+                {showCompForm ? '✕ Close Free Voucher Form' : '🎟️ + Issue Free / Comp Voucher'}
+              </button>
+            </div>
+
+            {/* Collapsible Free / Complimentary Voucher Creator */}
+            {showCompForm && (
+              <form
+                onSubmit={handleCreateCompVoucher}
+                className="bg-purple-50/70 border-2 border-purple-300 rounded-3xl p-5 shadow-xs space-y-4"
+              >
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 block">
+                      Management Only • £0 Payment Required
+                    </span>
+                    <h3 className="text-base font-extrabold text-purple-950">
+                      Create Free / Complimentary Voucher (Raffle Prize, Goodwill or VIP)
+                    </h3>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Reason / Category</label>
+                    <select
+                      value={compReason}
+                      onChange={(e) => setCompReason(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs font-bold text-slate-900"
+                    >
+                      {COMP_REASONS.map((r) => (
+                        <option key={r} value={r}>
+                          {r}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Voucher Value (£)</label>
+                    <input
+                      type="number"
+                      min={5}
+                      max={500}
+                      step={5}
+                      value={compAmount}
+                      onChange={(e) => setCompAmount(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs font-bold text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Recipient / Event Name</label>
+                    <input
+                      type="text"
+                      value={compRecipient}
+                      onChange={(e) => setCompRecipient(e.target.value)}
+                      placeholder="e.g. Porlock School Raffle"
+                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Design Style</label>
+                    <select
+                      value={compTheme}
+                      onChange={(e) => setCompTheme(e.target.value as VoucherTheme)}
+                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs font-bold text-slate-900"
+                    >
+                      <option value="banknote">💷 Classic Banknote</option>
+                      <option value="christmas">🎄 Christmas Gift</option>
+                      <option value="birthday">🎂 Celebration</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Message Printed on Voucher</label>
+                  <input
+                    type="text"
+                    value={compMessage}
+                    onChange={(e) => setCompMessage(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs text-slate-900"
+                  />
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
+                  >
+                    ✨ Generate Free Voucher &amp; Printable PDF
+                  </button>
+                  <span className="text-[11px] text-purple-900">
+                    Tracked separately as <strong>FREE / COMP</strong> so it never distorts your Stripe revenue figures.
+                  </span>
+                </div>
+              </form>
+            )}
 
             {adminToast && (
               <div className="bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
@@ -777,18 +1022,18 @@ export default function VoucherDemoClient() {
               {/* Left: Voucher Lookup List */}
               <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-3 min-w-0">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">Scan QR or Search Voucher Code</h2>
+                  <h2 className="text-sm font-extrabold text-slate-900">Scan QR or Search Voucher</h2>
                   <span className="text-[11px] text-slate-400">Tap any row</span>
                 </div>
                 <input
                   type="text"
                   value={searchCode}
                   onChange={(e) => setSearchCode(e.target.value)}
-                  placeholder="Search SHIP-XXXX or guest name..."
+                  placeholder="Search code, recipient, or purchaser..."
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
                 />
 
-                <div className="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
                   {filteredVouchers.map((v) => {
                     const statusBadge =
                       v.remaining === 0
@@ -808,17 +1053,27 @@ export default function VoucherDemoClient() {
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono font-extrabold text-xs text-slate-900">{v.code}</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-extrabold text-xs text-slate-900">{v.code}</span>
+                            {v.source === 'complimentary' && (
+                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">
+                                FREE
+                              </span>
+                            )}
+                          </div>
                           <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${statusBadge.cls}`}>
                             {statusBadge.text}
                           </span>
                         </div>
                         <div className="flex items-center justify-between mt-1 text-xs">
-                          <span className="text-slate-600 truncate">{v.recipient}</span>
-                          <span className="font-bold text-slate-900">
+                          <span className="text-slate-700 font-semibold truncate">{v.recipient}</span>
+                          <span className="font-bold text-slate-900 shrink-0 ml-2">
                             £{v.remaining.toFixed(2)}{' '}
                             <span className="text-[10px] text-slate-400 font-normal">/ £{v.amount.toFixed(0)}</span>
                           </span>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5 truncate">
+                          Buyer: {v.purchaserName} • {v.issuedAt}
                         </div>
                       </button>
                     )
@@ -832,13 +1087,23 @@ export default function VoucherDemoClient() {
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
                       <div>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          Selected Voucher
-                        </span>
-                        <h3 className="font-mono text-2xl font-extrabold text-slate-900">{activeVoucher.code}</h3>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            Selected Voucher
+                          </span>
+                          {activeVoucher.source === 'complimentary' ? (
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
+                              🎟️ FREE / COMP — {activeVoucher.compReason}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
+                              💳 PAID VIA STRIPE
+                            </span>
+                          )}
+                        </div>
+                        <h3 className="font-mono text-2xl font-extrabold text-slate-900 mt-0.5">{activeVoucher.code}</h3>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          For <strong>{activeVoucher.recipient}</strong> (from {activeVoucher.sender}) • Expires{' '}
-                          {activeVoucher.expiresAt}
+                          For <strong>{activeVoucher.recipient}</strong> • Expires <strong>{activeVoucher.expiresAt}</strong>
                         </p>
                       </div>
                       <div className="text-right bg-slate-900 text-white rounded-2xl px-4 py-2.5">
@@ -847,6 +1112,28 @@ export default function VoucherDemoClient() {
                         </div>
                         <div className="text-2xl font-extrabold">£{activeVoucher.remaining.toFixed(2)}</div>
                         <div className="text-[10px] text-slate-400">Original value £{activeVoucher.amount.toFixed(2)}</div>
+                      </div>
+                    </div>
+
+                    {/* Purchaser & Purchase Date Metadata Strip */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Purchased / Issued By
+                        </span>
+                        <span className="font-bold text-slate-900 block">{activeVoucher.purchaserName}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Purchaser Email
+                        </span>
+                        <span className="font-semibold text-slate-700 block truncate">{activeVoucher.purchaserEmail}</span>
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Date Purchased / Issued
+                        </span>
+                        <span className="font-bold text-slate-900 block">{activeVoucher.issuedAt}</span>
                       </div>
                     </div>
 
@@ -904,7 +1191,7 @@ export default function VoucherDemoClient() {
                             rel="noreferrer"
                             className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition"
                           >
-                            📄 View PDF ↗
+                            📄 Print / View PDF ↗
                           </a>
                         </div>
                       </div>
@@ -944,6 +1231,130 @@ export default function VoucherDemoClient() {
                 )}
               </div>
             </div>
+          </div>
+        )}
+
+        {activeTab === 'balance' && (
+          /* TAB 3: PUBLIC CUSTOMER BALANCE CHECKER (READ-ONLY & GDPR SAFE) */
+          <div className="max-w-xl mx-auto space-y-5">
+            <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
+              <div className="text-center">
+                <span className="inline-block px-3 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+                  Guest Self-Service
+                </span>
+                <h2 className="text-2xl font-serif font-bold text-slate-900">Check Your Gift Voucher Balance</h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Enter the unique code printed on your Ship Inn voucher to check your remaining credit &amp; expiry date.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  setCheckedCode(balanceQuery)
+                }}
+                className="flex flex-col sm:flex-row gap-2"
+              >
+                <input
+                  type="text"
+                  value={balanceQuery}
+                  onChange={(e) => setBalanceQuery(e.target.value.toUpperCase())}
+                  placeholder="e.g. SHIP-XMAS-2026"
+                  className="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-sm text-slate-900 uppercase focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+                <button
+                  type="submit"
+                  className="px-5 py-3 rounded-xl bg-slate-900 hover:bg-blue-900 text-white text-xs sm:text-sm font-extrabold transition cursor-pointer"
+                >
+                  🔍 Check Balance
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                <span>Try a sample code:</span>
+                {vouchers.slice(0, 4).map((v) => (
+                  <button
+                    key={v.code}
+                    type="button"
+                    onClick={() => {
+                      setBalanceQuery(v.code)
+                      setCheckedCode(v.code)
+                    }}
+                    className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-amber-100 font-mono font-bold text-slate-700 transition cursor-pointer"
+                  >
+                    {v.code}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {checkedVoucher ? (
+              <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      Voucher Code
+                    </span>
+                    <span className="font-mono text-xl font-extrabold text-slate-900">{checkedVoucher.code}</span>
+                    <span className="block text-xs text-slate-500 mt-0.5">
+                      Valid until <strong>{checkedVoucher.expiresAt}</strong>
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span
+                      className={`inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full mb-1 ${
+                        checkedVoucher.remaining === 0
+                          ? 'bg-slate-200 text-slate-700'
+                          : checkedVoucher.remaining < checkedVoucher.amount
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-emerald-100 text-emerald-900'
+                      }`}
+                    >
+                      {checkedVoucher.remaining === 0
+                        ? 'FULLY REDEEMED'
+                        : checkedVoucher.remaining < checkedVoucher.amount
+                          ? 'PARTIALLY USED'
+                          : 'ACTIVE & READY TO SPEND'}
+                    </span>
+                    <div className="text-3xl font-extrabold text-slate-900">£{checkedVoucher.remaining.toFixed(2)}</div>
+                    <div className="text-[11px] text-slate-400">
+                      remaining of £{checkedVoucher.amount.toFixed(2)} original value
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                    Usage History
+                  </h4>
+                  {checkedVoucher.history.length === 0 ? (
+                    <p className="text-xs text-slate-500 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                      Your full <strong>£{checkedVoucher.remaining.toFixed(2)}</strong> balance is ready to enjoy at The Ship Inn! Call <strong>01643 863288</strong> to reserve a table or room.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {checkedVoucher.history.map((h, i) => (
+                        <li
+                          key={i}
+                          className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"
+                        >
+                          <span className="text-slate-600">{h.date}</span>
+                          <span className="font-bold text-slate-900">-£{h.amount.toFixed(2)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <p className="text-[10px] text-slate-400 text-center">
+                  For privacy, purchaser email and contact details are hidden on the public balance checker.
+                </p>
+              </div>
+            ) : (
+              <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center text-xs font-semibold text-red-800">
+                No voucher found matching “{checkedCode}”. Please double-check the code printed on your voucher.
+              </div>
+            )}
           </div>
         )}
       </div>
