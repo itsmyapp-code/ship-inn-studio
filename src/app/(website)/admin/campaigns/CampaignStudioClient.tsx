@@ -9,6 +9,13 @@ import {
   type CampaignTemplateId
 } from '@/lib/emailTemplates'
 
+interface SavedDraftItem {
+  id: string
+  name: string
+  updatedAt: string
+  draft: CampaignDraft
+}
+
 interface ResendStatus {
   configured: boolean
   hasAudience?: boolean
@@ -40,7 +47,11 @@ export default function CampaignStudioClient() {
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [status, setStatus] = useState<ResendStatus | null>(null)
 
-  const [draft, setDraft] = useState<CampaignDraft>(CAMPAIGN_PRESETS.events)
+  const [draft, setDraft] = useState<CampaignDraft>(CAMPAIGN_PRESETS.blank)
+  const [savedDrafts, setSavedDrafts] = useState<SavedDraftItem[]>([])
+  const [activeDraftId, setActiveDraftId] = useState<string | null>(null)
+  const [showDraftsPanel, setShowDraftsPanel] = useState(false)
+  const [savingDraft, setSavingDraft] = useState(false)
   const [previewMode, setPreviewMode] = useState<'desktop' | 'mobile'>('desktop')
   const [testEmail, setTestEmail] = useState('')
   const [sendingTest, setSendingTest] = useState(false)
@@ -167,12 +178,95 @@ export default function CampaignStudioClient() {
       .then((res) => res.json())
       .then((data) => setStatus(data))
       .catch(() => { })
+    fetch('/api/admin/campaigns/drafts')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && Array.isArray(data.drafts)) {
+          setSavedDrafts(data.drafts)
+        }
+      })
+      .catch(() => { })
   }, [isAuthenticated])
+
+  const handleSaveDraft = async (asNew = false) => {
+    setSavingDraft(true)
+    setFeedback(null)
+    try {
+      const res = await fetch('/api/admin/campaigns/drafts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'save',
+          id: asNew ? undefined : activeDraftId || undefined,
+          name: draft.subject.trim() || 'Untitled Campaign',
+          draft
+        })
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setSavedDrafts(data.drafts || [])
+        setActiveDraftId(data.draft?.id || null)
+        setFeedback({
+          type: 'success',
+          text: asNew
+            ? `Saved as new draft "${data.draft?.name}"!`
+            : `Draft "${data.draft?.name}" saved (${data.draft?.updatedAt})!`
+        })
+      } else {
+        setFeedback({ type: 'error', text: data.error || 'Could not save draft.' })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error saving draft.' })
+    } finally {
+      setSavingDraft(false)
+    }
+  }
+
+  const handleCopyDraft = async (id: string) => {
+    setFeedback(null)
+    try {
+      const res = await fetch('/api/admin/campaigns/drafts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'copy', id })
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setSavedDrafts(data.drafts || [])
+        if (data.draft) {
+          setDraft(data.draft.draft)
+          setActiveDraftId(data.draft.id)
+        }
+        setFeedback({ type: 'success', text: `Duplicated draft as "${data.draft?.name}"!` })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error copying draft.' })
+    }
+  }
+
+  const handleDeleteDraft = async (id: string, name: string) => {
+    if (!window.confirm(`Delete saved draft "${name}"?`)) return
+    setFeedback(null)
+    try {
+      const res = await fetch(`/api/admin/campaigns/drafts?id=${encodeURIComponent(id)}`, {
+        method: 'DELETE'
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setSavedDrafts(data.drafts || [])
+        if (activeDraftId === id) setActiveDraftId(null)
+        setFeedback({ type: 'success', text: `Deleted draft "${name}".` })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error deleting draft.' })
+    }
+  }
 
   const previewHtml = useMemo(() => renderBrandedEmailHtml(draft, false), [draft])
 
   const handleSelectTemplate = (id: CampaignTemplateId) => {
     setDraft(CAMPAIGN_PRESETS[id])
+    setActiveDraftId(null)
     setFeedback(null)
   }
 
@@ -315,19 +409,31 @@ export default function CampaignStudioClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSaveDraft(false)}
+              disabled={savingDraft}
+              className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+            >
+              {savingDraft ? 'Saving...' : activeDraftId ? '💾 Update Draft' : '💾 Save Draft'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowDraftsPanel((prev) => !prev)}
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                showDraftsPanel
+                  ? 'bg-blue-900 text-white border-blue-900'
+                  : 'bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300'
+              }`}
+            >
+              📁 Saved Drafts ({savedDrafts.length})
+            </button>
             <Link
               href="/admin"
               className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-white text-xs font-bold transition flex items-center gap-1"
             >
               <span>←</span>
               <span>Admin Home</span>
-            </Link>
-            <Link
-              href="/demo-shipwreck-7924"
-              target="_blank"
-              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition flex items-center"
-            >
-              🎸 ShipWreck Demo ↗
             </Link>
           </div>
         </div>
@@ -356,6 +462,92 @@ export default function CampaignStudioClient() {
           </div>
         )}
 
+        {/* Collapsible Saved Campaign Drafts Manager */}
+        {showDraftsPanel && (
+          <div className="mb-6 bg-white rounded-3xl border-2 border-blue-200 p-5 shadow-xs space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900">📁 Saved Campaign Drafts ({savedDrafts.length})</h2>
+                <p className="text-xs text-slate-500">
+                  Open any draft to continue editing, Copy a past email as a starting point, or Delete old drafts.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {activeDraftId && (
+                  <button
+                    type="button"
+                    onClick={() => handleSaveDraft(true)}
+                    className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-900 border border-blue-300 text-xs font-bold cursor-pointer"
+                  >
+                    + Save Current as New Copy
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowDraftsPanel(false)}
+                  className="text-xs font-bold text-slate-500 hover:text-slate-900 cursor-pointer"
+                >
+                  ✕ Close
+                </button>
+              </div>
+            </div>
+
+            {savedDrafts.length === 0 ? (
+              <p className="text-xs text-slate-400 italic bg-slate-50 rounded-2xl p-4 border border-slate-200">
+                No saved drafts yet — design an email below and click <strong>💾 Save Draft</strong> in the top bar!
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {savedDrafts.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`p-3.5 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${
+                      activeDraftId === item.id
+                        ? 'bg-blue-50/70 border-blue-500'
+                        : 'bg-slate-50 border-slate-200'
+                    }`}
+                  >
+                    <div>
+                      <div className="font-bold text-xs text-slate-900 line-clamp-1">{item.name}</div>
+                      <div className="text-[10px] text-slate-500 mt-0.5">
+                        Saved: {item.updatedAt} • Template: {item.draft.templateId}
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDraft(item.draft)
+                          setActiveDraftId(item.id)
+                          setShowDraftsPanel(false)
+                          setFeedback({ type: 'success', text: `Loaded draft "${item.name}".` })
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-blue-900 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        ✏️ Open
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyDraft(item.id)}
+                        className="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold cursor-pointer"
+                      >
+                        📋 Copy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDraft(item.id, item.name)}
+                        className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold cursor-pointer"
+                      >
+                        🗑️ Delete
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT: 60-Second Generator Form */}
           <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-5 min-w-0">
@@ -364,9 +556,10 @@ export default function CampaignStudioClient() {
               <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
                 1. Choose Branded Template
               </label>
-              <div className="grid grid-cols-2 gap-2 mb-2.5">
+              <div className="grid grid-cols-3 gap-2 mb-2.5">
                 {(
                   [
+                    { id: 'blank', label: '📄 Blank Clean' },
                     { id: 'events', label: "📅 What's On" },
                     { id: 'general', label: '⚓ Pub News' }
                   ] as Array<{ id: CampaignTemplateId; label: string }>
@@ -375,7 +568,7 @@ export default function CampaignStudioClient() {
                     key={tpl.id}
                     type="button"
                     onClick={() => handleSelectTemplate(tpl.id)}
-                    className={`py-2.5 px-3 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${draft.templateId === tpl.id
+                    className={`py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${draft.templateId === tpl.id
                         ? 'bg-slate-900 text-amber-300 border-slate-900'
                         : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
                       }`}
@@ -391,14 +584,16 @@ export default function CampaignStudioClient() {
                 </label>
                 <select
                   value={
-                    draft.templateId === 'events' || draft.templateId === 'general' ? '' : draft.templateId
+                    draft.templateId === 'blank' || draft.templateId === 'events' || draft.templateId === 'general'
+                      ? ''
+                      : draft.templateId
                   }
                   onChange={(e) => {
                     if (e.target.value) {
                       handleSelectTemplate(e.target.value as CampaignTemplateId)
                     }
                   }}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'events' && draft.templateId !== 'general'
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'blank' && draft.templateId !== 'events' && draft.templateId !== 'general'
                       ? 'bg-slate-900 text-amber-300 border-slate-900'
                       : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400'
                     }`}

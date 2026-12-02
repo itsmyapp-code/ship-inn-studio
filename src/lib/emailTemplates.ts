@@ -1,4 +1,5 @@
 export type CampaignTemplateId =
+  | 'blank'
   | 'events'
   | 'general'
   | 'christmas'
@@ -40,6 +41,23 @@ export interface CampaignDraft {
 }
 
 export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
+  blank: {
+    templateId: 'blank',
+    subject: 'Update from The Ship Inn, Porlock Weir',
+    preheader: 'News and updates from The Ship Inn at Porlock Weir Harbour.',
+    eyebrow: 'THE SHIP INN  •  PORLOCK WEIR',
+    headline: 'A Note from The Ship Inn',
+    subheadline: 'Porlock Weir Harbour, Exmoor',
+    heroImageUrl: '',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk',
+    heroCaption: '',
+    bodyParagraphs:
+      'Write your message here...\n\nYou can leave this clean text-only or tap "Choose Photo from Phone or PC" above to add an image.',
+    primaryCtaText: 'Visit Our Website →',
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk',
+    secondaryCtaText: '',
+    secondaryCtaUrl: ''
+  },
   christmas: {
     templateId: 'christmas',
     subject: 'Christmas & Festive Dining at The Ship Inn, Porlock Weir',
@@ -235,20 +253,107 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
 
   const themeStyles: Record<
     CampaignTemplateId,
-    { outerBg: string; headerBg: string; borderCol: string; subCol: string }
+    {
+      outerBg: string
+      headerBg: string
+      headerText: string
+      eyebrowCol: string
+      borderCol: string
+      subCol: string
+    }
   > = {
-    christmas: { outerBg: '#2a0a10', headerBg: '#5b0f1b', borderCol: '#d97706', subCol: '#fde68a' },
-    newyear: { outerBg: '#090d1a', headerBg: '#0f172a', borderCol: '#eab308', subCol: '#fef08a' },
-    valentines: { outerBg: '#2d0a1a', headerBg: '#6b1235', borderCol: '#f472b6', subCol: '#fbcfe8' },
-    mothersday: { outerBg: '#27122c', headerBg: '#4c1d57', borderCol: '#d97706', subCol: '#f5d0fe' },
-    easter: { outerBg: '#0f2419', headerBg: '#164e33', borderCol: '#d97706', subCol: '#bbf7d0' },
-    fathersday: { outerBg: '#1a1410', headerBg: '#2c1e16', borderCol: '#d97706', subCol: '#fde68a' },
-    shipwreck: { outerBg: '#0b1220', headerBg: '#0a192f', borderCol: '#d97706', subCol: '#38bdf8' },
-    sundayroast: { outerBg: '#1f120d', headerBg: '#451a03', borderCol: '#d97706', subCol: '#fed7aa' },
-    events: { outerBg: '#f1f5f9', headerBg: '#0a192f', borderCol: '#cbd5e1', subCol: '#38bdf8' },
-    general: { outerBg: '#f1f5f9', headerBg: '#0a192f', borderCol: '#cbd5e1', subCol: '#38bdf8' }
+    blank: {
+      outerBg: '#ffffff',
+      headerBg: '#ffffff',
+      headerText: '#0a192f',
+      eyebrowCol: '#1e3a8a',
+      borderCol: '#e2e8f0',
+      subCol: '#64748b'
+    },
+    christmas: {
+      outerBg: '#2a0a10',
+      headerBg: '#5b0f1b',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#d97706',
+      subCol: '#fde68a'
+    },
+    newyear: {
+      outerBg: '#090d1a',
+      headerBg: '#0f172a',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#eab308',
+      subCol: '#fef08a'
+    },
+    valentines: {
+      outerBg: '#2d0a1a',
+      headerBg: '#6b1235',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#f472b6',
+      subCol: '#fbcfe8'
+    },
+    mothersday: {
+      outerBg: '#27122c',
+      headerBg: '#4c1d57',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#d97706',
+      subCol: '#f5d0fe'
+    },
+    easter: {
+      outerBg: '#0f2419',
+      headerBg: '#164e33',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#d97706',
+      subCol: '#bbf7d0'
+    },
+    fathersday: {
+      outerBg: '#1a1410',
+      headerBg: '#2c1e16',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#d97706',
+      subCol: '#fde68a'
+    },
+    shipwreck: {
+      outerBg: '#0b1220',
+      headerBg: '#0a192f',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#d97706',
+      subCol: '#38bdf8'
+    },
+    sundayroast: {
+      outerBg: '#1f120d',
+      headerBg: '#451a03',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#d97706',
+      subCol: '#fed7aa'
+    },
+    events: {
+      outerBg: '#f1f5f9',
+      headerBg: '#0a192f',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#cbd5e1',
+      subCol: '#38bdf8'
+    },
+    general: {
+      outerBg: '#f1f5f9',
+      headerBg: '#0a192f',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#cbd5e1',
+      subCol: '#38bdf8'
+    }
   }
-  const { outerBg, headerBg, borderCol, subCol } = themeStyles[draft.templateId] || themeStyles.general
+  const { outerBg, headerBg, headerText, eyebrowCol, borderCol, subCol } =
+    themeStyles[draft.templateId] || themeStyles.general
+  const isBlank = draft.templateId === 'blank'
   const unsubHref = isBroadcast ? '{{{RESEND_UNSUBSCRIBE_URL}}}' : 'https://www.theshipinnporlockweir.co.uk/contact'
 
   // Automatically tag Ship Inn links with UTM parameters for Vercel Analytics & GA4
@@ -369,12 +474,12 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
         <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:16px; overflow:hidden; border:2px solid ${borderCol};">
           <!-- Header -->
           <tr>
-            <td align="center" style="background-color:${headerBg}; padding:30px 26px 24px 26px; border-bottom:4px solid #d97706;">
+            <td align="center" style="background-color:${headerBg}; padding:30px 26px 24px 26px; border-bottom:${isBlank ? '2px solid #e2e8f0' : '4px solid #d97706'};">
               <img src="https://www.theshipinnporlockweir.co.uk/icons/ship-inn-email-logo.png" alt="The Ship Inn" width="70" height="70" style="display:block; margin:0 auto 12px auto; background:#ffffff; border-radius:50%; padding:5px;" />
-              <p style="margin:0 0 8px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:#fcd34d;">
+              <p style="margin:0 0 8px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:${eyebrowCol};">
                 ${escapeHtml(draft.eyebrow)}
               </p>
-              <h1 style="margin:0 0 8px 0; font-family:Georgia, serif; font-size:30px; line-height:1.15; color:#ffffff; font-weight:bold;">
+              <h1 style="margin:0 0 8px 0; font-family:Georgia, serif; font-size:30px; line-height:1.15; color:${headerText}; font-weight:bold;">
                 ${escapeHtml(draft.headline)}
               </h1>
               <p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:14px; font-weight:bold; color:${subCol};">
@@ -386,12 +491,12 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
           ${draft.heroImageUrl
       ? `<!-- Hero Image -->
           <tr>
-            <td align="center" style="background-color:#0f172a; padding:20px 22px;">
+            <td align="center" style="background-color:${isBlank ? '#ffffff' : '#0f172a'}; padding:20px 22px;">
               <a href="${escapeHtml(trackedHeroUrl)}" target="_blank" style="text-decoration:none; display:block;">
-                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="552" style="display:block; width:100%; max-width:552px; height:auto; border-radius:10px; border:2px solid #f59e0b;" />
+                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="552" style="display:block; width:100%; max-width:552px; height:auto; border-radius:10px; border:${isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
               </a>
               ${draft.heroCaption
-        ? `<p style="margin:10px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:#fcd34d; font-weight:bold;">${escapeHtml(draft.heroCaption)}</p>`
+        ? `<p style="margin:10px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:${isBlank ? '#475569' : '#fcd34d'}; font-weight:bold;">${escapeHtml(draft.heroCaption)}</p>`
         : ''
       }
             </td>
@@ -432,17 +537,17 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
 
           <!-- Footer -->
           <tr>
-            <td align="center" style="background-color:#0a192f; padding:20px 24px; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.6; color:#94a3b8;">
-              <p style="margin:0 0 6px 0; color:#e2e8f0; font-weight:bold;">
+            <td align="center" style="background-color:${isBlank ? '#f8fafc' : '#0a192f'}; padding:20px 24px; border-top:${isBlank ? '1px solid #e2e8f0' : 'none'}; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.6; color:${isBlank ? '#475569' : '#94a3b8'};">
+              <p style="margin:0 0 6px 0; color:${isBlank ? '#0a192f' : '#e2e8f0'}; font-weight:bold;">
                 The Ship Inn, Porlock Weir, Minehead, Somerset, TA24 8PB
               </p>
               <p style="margin:0 0 10px 0;">
                 Tel: 01643 863288 &nbsp;|&nbsp;
-                <a href="${escapeHtml(trackedFooterUrl)}" style="color:#fcd34d; text-decoration:none;">www.theshipinnporlockweir.co.uk</a>
+                <a href="${escapeHtml(trackedFooterUrl)}" style="color:${isBlank ? '#1e3a8a' : '#fcd34d'}; text-decoration:none; font-weight:bold;">www.theshipinnporlockweir.co.uk</a>
               </p>
               <p style="margin:0; font-size:10px; color:#64748b;">
                 You received this email because you subscribed to updates from The Ship Inn, Porlock Weir.<br/>
-                <a href="${unsubHref}" style="color:#94a3b8; text-decoration:underline;">Unsubscribe from future emails</a>
+                <a href="${unsubHref}" style="color:${isBlank ? '#475569' : '#94a3b8'}; text-decoration:underline;">Unsubscribe from future emails</a>
               </p>
             </td>
           </tr>
