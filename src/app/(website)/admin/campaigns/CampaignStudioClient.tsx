@@ -277,7 +277,7 @@ export default function CampaignStudioClient() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-16">
+    <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-16 overflow-x-hidden">
       {/* DEMO ONLY Banner */}
       <div className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 text-slate-950 px-4 py-2.5 border-b border-amber-600">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
@@ -359,7 +359,7 @@ export default function CampaignStudioClient() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT: 60-Second Generator Form */}
-          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+          <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-5 min-w-0">
             {/* Template Picker */}
             <div>
               <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
@@ -650,22 +650,22 @@ export default function CampaignStudioClient() {
           </div>
 
           {/* RIGHT: Live Email Preview */}
-          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs">
-            <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200">
-              <div>
+          <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 shadow-xs min-w-0 overflow-hidden">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200">
+              <div className="min-w-0 flex-1">
                 <span className="text-xs font-extrabold uppercase tracking-wider text-slate-500 block">
                   Live Inbox Preview
                 </span>
-                <span className="text-xs text-slate-700 font-semibold truncate block max-w-md">
+                <span className="text-xs text-slate-700 font-semibold block break-words sm:truncate">
                   Subject: {draft.subject}
                 </span>
               </div>
 
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs shrink-0 self-start sm:self-auto">
                 <button
                   type="button"
                   onClick={() => setPreviewMode('desktop')}
-                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition ${
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition whitespace-nowrap ${
                     previewMode === 'desktop' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
                   }`}
                 >
@@ -674,7 +674,7 @@ export default function CampaignStudioClient() {
                 <button
                   type="button"
                   onClick={() => setPreviewMode('mobile')}
-                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition ${
+                  className={`px-3 py-1 rounded-lg font-bold cursor-pointer transition whitespace-nowrap ${
                     previewMode === 'mobile' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
                   }`}
                 >
@@ -683,13 +683,14 @@ export default function CampaignStudioClient() {
               </div>
             </div>
 
-            <div className="bg-slate-200/70 rounded-2xl p-3 flex justify-center overflow-hidden">
+            <div className="bg-slate-200/70 rounded-2xl p-2 sm:p-3 flex justify-center overflow-hidden">
               <iframe
                 title="Live Email Preview"
                 srcDoc={previewHtml}
-                className="bg-white rounded-xl shadow-md border border-slate-300 transition-all duration-300"
+                className="bg-white rounded-xl shadow-md border border-slate-300 transition-all duration-300 max-w-full"
                 style={{
                   width: previewMode === 'mobile' ? '375px' : '100%',
+                  maxWidth: '100%',
                   height: '780px'
                 }}
               />
