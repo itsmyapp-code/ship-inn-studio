@@ -805,6 +805,14 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
 
           <div className="flex items-center gap-2 shrink-0">
             <Link
+              href="/admin"
+              className="min-h-[44px] px-3 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-blue-900 rounded-xl transition flex items-center gap-1"
+            >
+              <span>←</span>
+              <span className="hidden sm:inline">Admin Home</span>
+              <span className="sm:hidden">Home</span>
+            </Link>
+            <Link
               href="/demo-posh-7924"
               target="_blank"
               className="min-h-[44px] px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-xl border border-slate-200 hover:border-blue-200 transition flex items-center gap-1.5"

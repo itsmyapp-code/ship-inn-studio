@@ -385,6 +385,13 @@ export default function AdminTestimonialsPage() {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Link
+              href="/admin"
+              className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-white font-bold transition flex items-center gap-1"
+            >
+              <span>←</span>
+              <span>Admin Home</span>
+            </Link>
+            <Link
               href="/staff"
               className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 font-semibold transition flex items-center"
             >
