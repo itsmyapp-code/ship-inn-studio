@@ -117,6 +117,30 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
   const subCol = isChristmas ? '#fde68a' : '#38bdf8'
   const unsubHref = isBroadcast ? '{{{RESEND_UNSUBSCRIBE_URL}}}' : 'https://www.theshipinnporlockweir.co.uk/contact'
 
+  // Automatically tag Ship Inn links with UTM parameters for Vercel Analytics & GA4
+  const monthTag = new Date().toISOString().slice(0, 7)
+  const withUtm = (rawUrl: string, slot: string): string => {
+    if (!rawUrl || !rawUrl.trim()) return rawUrl
+    try {
+      const parsed = new URL(rawUrl.trim())
+      if (!parsed.hostname.includes('theshipinnporlockweir.co.uk')) return rawUrl
+      if (!parsed.searchParams.has('utm_source')) {
+        parsed.searchParams.set('utm_source', 'email')
+        parsed.searchParams.set('utm_medium', 'resend')
+        parsed.searchParams.set('utm_campaign', `${draft.templateId}-${monthTag}`)
+        parsed.searchParams.set('utm_content', slot)
+      }
+      return parsed.toString()
+    } catch {
+      return rawUrl
+    }
+  }
+
+  const trackedHeroUrl = withUtm(draft.heroLinkUrl || draft.primaryCtaUrl, 'hero_image')
+  const trackedPrimaryUrl = withUtm(draft.primaryCtaUrl, 'primary_button')
+  const trackedSecondaryUrl = draft.secondaryCtaUrl ? withUtm(draft.secondaryCtaUrl, 'secondary_button') : ''
+  const trackedFooterUrl = withUtm('https://www.theshipinnporlockweir.co.uk', 'footer_link')
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -152,7 +176,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
       ? `<!-- Hero Image -->
           <tr>
             <td align="center" style="background-color:#0f172a; padding:20px 22px;">
-              <a href="${escapeHtml(draft.heroLinkUrl || draft.primaryCtaUrl)}" target="_blank" style="text-decoration:none; display:block;">
+              <a href="${escapeHtml(trackedHeroUrl)}" target="_blank" style="text-decoration:none; display:block;">
                 <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="552" style="display:block; width:100%; max-width:552px; height:auto; border-radius:10px; border:2px solid #f59e0b;" />
               </a>
               ${draft.heroCaption
@@ -172,7 +196,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 10px 0;">
                 <tr>
                   <td align="center">
-                    <a href="${escapeHtml(draft.primaryCtaUrl)}" target="_blank" style="display:inline-block; background-color:#d97706; color:#0a192f; font-family:Arial, Helvetica, sans-serif; font-size:15px; font-weight:bold; text-decoration:none; padding:13px 26px; border-radius:10px;">
+                    <a href="${escapeHtml(trackedPrimaryUrl)}" target="_blank" style="display:inline-block; background-color:#d97706; color:#0a192f; font-family:Arial, Helvetica, sans-serif; font-size:15px; font-weight:bold; text-decoration:none; padding:13px 26px; border-radius:10px;">
                       ${escapeHtml(draft.primaryCtaText)}
                     </a>
                   </td>
@@ -183,7 +207,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
       ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0 0;">
                 <tr>
                   <td align="center">
-                    <a href="${escapeHtml(draft.secondaryCtaUrl)}" target="_blank" style="display:inline-block; background-color:#0a192f; color:#fcd34d; font-family:Arial, Helvetica, sans-serif; font-size:13px; font-weight:bold; text-decoration:none; padding:11px 22px; border-radius:8px;">
+                    <a href="${escapeHtml(trackedSecondaryUrl)}" target="_blank" style="display:inline-block; background-color:#0a192f; color:#fcd34d; font-family:Arial, Helvetica, sans-serif; font-size:13px; font-weight:bold; text-decoration:none; padding:11px 22px; border-radius:8px;">
                       ${escapeHtml(draft.secondaryCtaText)}
                     </a>
                   </td>
@@ -202,7 +226,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
               </p>
               <p style="margin:0 0 10px 0;">
                 Tel: 01643 863288 &nbsp;|&nbsp;
-                <a href="https://www.theshipinnporlockweir.co.uk" style="color:#fcd34d; text-decoration:none;">www.theshipinnporlockweir.co.uk</a>
+                <a href="${escapeHtml(trackedFooterUrl)}" style="color:#fcd34d; text-decoration:none;">www.theshipinnporlockweir.co.uk</a>
               </p>
               <p style="margin:0; font-size:10px; color:#64748b;">
                 You received this email because you subscribed to updates from The Ship Inn, Porlock Weir.<br/>
