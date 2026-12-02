@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/adminAuth'
 import { renderBrandedEmailHtml, type CampaignDraft } from '@/lib/emailTemplates'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 60
 
 function getResendConfig() {
   const apiKey = (process.env.RESEND_API_KEY || '').trim()
@@ -80,7 +81,10 @@ export async function GET() {
 
   if (audienceId) {
     try {
-      const list = await fetchAllResendContacts(`https://api.resend.com/audiences/${audienceId}/contacts`, apiKey)
+      let list = await fetchAllResendContacts(`https://api.resend.com/segments/${audienceId}/contacts`, apiKey)
+      if (list.length === 0) {
+        list = await fetchAllResendContacts(`https://api.resend.com/audiences/${audienceId}/contacts`, apiKey)
+      }
       subscriberCount = list.filter((c: any) => !c.unsubscribed).length
     } catch {
       // ignore
@@ -140,30 +144,52 @@ export async function POST(request: Request) {
       const contacts = allContacts.filter((c: any) => !c.unsubscribed)
 
       let synced = 0
+      let lastError = ''
       for (const contact of contacts) {
-        if (!contact?.email) continue
-        const addRes = await fetch(`https://api.resend.com/audiences/${audienceId}/contacts`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            email: contact.email,
-            first_name: contact.first_name || undefined,
-            last_name: contact.last_name || undefined,
-            unsubscribed: false
+        if (!contact?.id && !contact?.email) continue
+        // Try Resend Segments API first: POST /contacts/{id}/segments/{segment_id}
+        let addRes = await fetch(
+          `https://api.resend.com/contacts/${encodeURIComponent(contact.id || contact.email)}/segments/${encodeURIComponent(audienceId)}`,
+          {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Content-Type': 'application/json'
+            }
+          }
+        )
+        if (!addRes.ok) {
+          // Fallback to legacy audiences endpoint
+          addRes = await fetch(`https://api.resend.com/audiences/${encodeURIComponent(audienceId)}/contacts`, {
+            method: 'POST',
+            headers: {
+              Authorization: `Bearer ${apiKey}`,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              email: contact.email,
+              first_name: contact.first_name || undefined,
+              last_name: contact.last_name || undefined,
+              unsubscribed: false
+            })
           })
-        })
-        if (addRes.ok) synced++
-        // Gentle throttle to stay comfortably within Resend API rate limits
-        await new Promise((r) => setTimeout(r, 120))
+        }
+        if (addRes.ok) {
+          synced++
+        } else if (!lastError) {
+          lastError = await addRes.text().catch(() => String(addRes.status))
+        }
+        // Stay comfortably within Resend rate limits while finishing in ~30s
+        await new Promise((r) => setTimeout(r, 350))
       }
 
       return NextResponse.json({
-        success: true,
+        success: synced > 0,
         synced,
-        message: `Synced ${synced} of ${contacts.length} contacts into The Ship Inn segment!`
+        message:
+          synced > 0
+            ? `Synced ${synced} of ${contacts.length} contacts into The Ship Inn segment!`
+            : `Synced 0 of ${contacts.length} contacts. Resend responded: ${lastError || 'Unknown error'}`
       })
     }
 
