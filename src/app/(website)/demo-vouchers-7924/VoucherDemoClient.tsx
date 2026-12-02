@@ -1,16 +1,19 @@
 'use client'
 
-import React, { useState, useMemo, useEffect } from 'react'
+import React, { useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import QRCode from 'qrcode'
 
 type VoucherTheme = 'banknote' | 'christmas' | 'birthday'
 type VoucherSource = 'stripe' | 'complimentary'
+type VoucherDepartment = 'Food & Drink' | 'Drink Only' | 'Accommodation'
 
 interface RedemptionEntry {
   date: string
+  dateIso: string // YYYY-MM-DD for date-range reporting
   amount: number
-  note: string
+  department: VoucherDepartment
+  ref?: string
 }
 
 interface DemoVoucher {
@@ -26,11 +29,19 @@ interface DemoVoucher {
   message: string
   theme: VoucherTheme
   issuedAt: string
+  issuedDateIso: string // YYYY-MM-DD
   expiresAt: string
+  expiresDateIso: string // YYYY-MM-DD for automatic expiry detection
   deliveryMode: 'buyer' | 'recipient'
   scheduledDate?: string
   history: RedemptionEntry[]
 }
+
+const DEPARTMENTS: { value: VoucherDepartment; icon: string; badgeCls: string }[] = [
+  { value: 'Food & Drink', icon: '🍽️', badgeCls: 'bg-blue-100 text-blue-900 border-blue-200' },
+  { value: 'Drink Only', icon: '🍺', badgeCls: 'bg-amber-100 text-amber-900 border-amber-200' },
+  { value: 'Accommodation', icon: '🛏️', badgeCls: 'bg-emerald-100 text-emerald-900 border-emerald-200' }
+]
 
 const PRESET_AMOUNTS = [
   { value: 25, label: '£25', desc: 'Fireside Drinks & Nibbles' },
@@ -83,10 +94,31 @@ function generateDemoCode(prefix = 'SHIP'): string {
   return `${prefix}-${pick(4)}-${pick(4)}`
 }
 
-function getExpiryDateLabel(): string {
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function oneYearAheadIso(): string {
   const d = new Date()
   d.setFullYear(d.getFullYear() + 1)
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+  return d.toISOString().slice(0, 10)
+}
+
+function formatDateGb(iso: string): string {
+  const d = new Date(`${iso}T12:00:00`)
+  if (isNaN(d.getTime())) return iso
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+function isVoucherExpired(v: DemoVoucher): boolean {
+  return v.expiresDateIso < todayIso()
+}
+
+function getVoucherStatus(v: DemoVoucher): 'EXPIRED' | 'REDEEMED' | 'PARTIAL' | 'ACTIVE' {
+  if (v.remaining <= 0) return 'REDEEMED'
+  if (isVoucherExpired(v)) return 'EXPIRED'
+  if (v.remaining < v.amount) return 'PARTIAL'
+  return 'ACTIVE'
 }
 
 const INITIAL_VOUCHERS: DemoVoucher[] = [
@@ -102,14 +134,16 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     message: 'Happy Anniversary! Enjoy a lovely seafood supper by the harbour.',
     theme: 'banknote',
     issuedAt: '01 Dec 2026, 11:24 AM',
+    issuedDateIso: '2026-12-01',
     expiresAt: '01 Dec 2027',
+    expiresDateIso: '2027-12-01',
     deliveryMode: 'buyer',
     history: []
   },
   {
     code: 'SHIP-XMAS-2026',
     amount: 100,
-    remaining: 64,
+    remaining: 42,
     recipient: 'David Collins',
     sender: 'Claire',
     purchaserName: 'Claire Collins',
@@ -118,9 +152,14 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     message: 'Merry Christmas! Treat yourself to Sunday roasts & Exmoor Gold.',
     theme: 'christmas',
     issuedAt: '28 Nov 2026, 4:10 PM',
+    issuedDateIso: '2026-11-28',
     expiresAt: '28 Nov 2027',
+    expiresDateIso: '2027-11-28',
     deliveryMode: 'recipient',
-    history: [{ date: '01 Dec 2026, 7:45 PM', amount: 36, note: 'Bar & Dinner (Table 4)' }]
+    history: [
+      { date: '01 Dec 2026, 7:45 PM', dateIso: '2026-12-01', amount: 42, department: 'Food & Drink', ref: 'Table 4' },
+      { date: '02 Dec 2026, 1:15 PM', dateIso: '2026-12-02', amount: 16, department: 'Drink Only', ref: 'Saloon Bar' }
+    ]
   },
   {
     code: 'COMP-RAFF-2026',
@@ -135,7 +174,9 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     message: 'Congratulations on winning our Porlock Village Charity Raffle prize — enjoy lunch on us!',
     theme: 'banknote',
     issuedAt: '25 Nov 2026, 2:00 PM',
+    issuedDateIso: '2026-11-25',
     expiresAt: '25 Nov 2027',
+    expiresDateIso: '2027-11-25',
     deliveryMode: 'buyer',
     history: []
   },
@@ -151,14 +192,38 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     message: 'Congratulations on the new home — enjoy a relaxing weekend break!',
     theme: 'birthday',
     issuedAt: '15 Nov 2026, 9:32 AM',
+    issuedDateIso: '2026-11-15',
     expiresAt: '15 Nov 2027',
+    expiresDateIso: '2027-11-15',
     deliveryMode: 'buyer',
-    history: [{ date: '22 Nov 2026, 10:15 AM', amount: 150, note: 'Overnight Stay & Breakfast' }]
+    history: [
+      { date: '22 Nov 2026, 10:15 AM', dateIso: '2026-11-22', amount: 150, department: 'Accommodation', ref: 'Room 2 Stay' }
+    ]
+  },
+  {
+    code: 'SHIP-EXP1-2025',
+    amount: 50,
+    remaining: 32,
+    recipient: 'Robert & Linda Grant',
+    sender: 'Sophie Grant',
+    purchaserName: 'Sophie Grant',
+    purchaserEmail: 'sophie.g@example.co.uk',
+    source: 'stripe',
+    message: 'Enjoy a cosy afternoon pint & lunch at Porlock Weir!',
+    theme: 'banknote',
+    issuedAt: '10 Nov 2025, 3:05 PM',
+    issuedDateIso: '2025-11-10',
+    expiresAt: '10 Nov 2026',
+    expiresDateIso: '2026-11-10',
+    deliveryMode: 'buyer',
+    history: [
+      { date: '14 Mar 2026, 2:20 PM', dateIso: '2026-03-14', amount: 18, department: 'Drink Only', ref: 'Harbour Lawn' }
+    ]
   }
 ]
 
 export default function VoucherDemoClient() {
-  const [activeTab, setActiveTab] = useState<'storefront' | 'admin' | 'balance'>('storefront')
+  const [activeTab, setActiveTab] = useState<'storefront' | 'admin' | 'reports' | 'balance'>('storefront')
 
   // Storefront state
   const [theme, setTheme] = useState<VoucherTheme>('banknote')
@@ -182,8 +247,15 @@ export default function VoucherDemoClient() {
   const [searchCode, setSearchCode] = useState<string>('')
   const [selectedCode, setSelectedCode] = useState<string>('SHIP-7X4K-9M2P')
   const [deductInput, setDeductInput] = useState<string>('36.00')
-  const [deductNote, setDeductNote] = useState<string>('Dinner / Bar Tab')
-  const [adminToast, setAdminToast] = useState<string | null>(null)
+  const [deductDept, setDeductDept] = useState<VoucherDepartment>('Food & Drink')
+  const [deductRef, setDeductRef] = useState<string>('')
+  const [adminToast, setAdminToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  // Live Bar Camera QR Scanner state
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [scannerMsg, setScannerMsg] = useState<string>('')
+  const videoRef = useRef<HTMLVideoElement | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
 
   // Complimentary / Free Voucher creator state
   const [showCompForm, setShowCompForm] = useState(false)
@@ -195,14 +267,90 @@ export default function VoucherDemoClient() {
     'With our compliments — we look forward to welcoming you back to The Ship Inn, Porlock Weir!'
   )
 
+  // Reports Tab filters
+  const [reportFrom, setReportFrom] = useState<string>('2025-01-01')
+  const [reportTo, setReportTo] = useState<string>('2027-12-31')
+  const [reportDept, setReportDept] = useState<'ALL' | VoucherDepartment>('ALL')
+  const [reportSource, setReportSource] = useState<'ALL' | 'stripe' | 'complimentary' | 'expired'>('ALL')
+
   // Customer Balance Checker state
   const [balanceQuery, setBalanceQuery] = useState<string>('SHIP-XMAS-2026')
   const [checkedCode, setCheckedCode] = useState<string>('SHIP-XMAS-2026')
 
   const effectiveAmount = customAmount ? Math.max(15, Math.min(500, Number(customAmount) || 50)) : amount
   const activeTheme = THEMES[theme]
-  const expiryPreview = useMemo(() => getExpiryDateLabel(), [])
+  const expiryIso = useMemo(() => oneYearAheadIso(), [])
+  const expiryPreview = useMemo(() => formatDateGb(expiryIso), [expiryIso])
   const previewCode = justIssued?.code || 'SHIP-DEMO-7924'
+
+  // Stop camera cleanly on unmount or close
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+    setScannerOpen(false)
+    setScannerMsg('')
+  }
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop())
+      }
+    }
+  }, [])
+
+  const startBarScanner = async () => {
+    setScannerOpen(true)
+    setScannerMsg('Starting bar camera...')
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'environment' }
+      })
+      streamRef.current = stream
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream
+        await videoRef.current.play()
+      }
+
+      const Detector = (window as any).BarcodeDetector
+      if (typeof Detector === 'function') {
+        setScannerMsg('Point camera at the voucher QR code...')
+        const detector = new Detector({ formats: ['qr_code'] })
+        const scanLoop = async () => {
+          if (!streamRef.current || !videoRef.current) return
+          try {
+            const codes = await detector.detect(videoRef.current)
+            if (codes && codes.length > 0) {
+              const raw = String(codes[0].rawValue || '')
+              const match = raw.match(/(SHIP|COMP)-[A-Z0-9]{4}-[A-Z0-9]{4}/i)
+              const foundCode = match ? match[0].toUpperCase() : raw.trim().toUpperCase()
+              stopCamera()
+              setSearchCode(foundCode)
+              setSelectedCode(foundCode)
+              setAdminToast({ type: 'success', text: `QR Code scanned at bar: ${foundCode}` })
+              return
+            }
+          } catch {
+            // continue scanning
+          }
+          if (streamRef.current) {
+            requestAnimationFrame(scanLoop)
+          }
+        }
+        requestAnimationFrame(scanLoop)
+      } else {
+        setScannerMsg(
+          'Camera active! Tip: On iPhone/iPad Safari, you can also scan the voucher QR directly with your normal iPhone Camera app — it opens straight to this screen!'
+        )
+      }
+    } catch {
+      setScannerMsg(
+        'Camera permission denied or no webcam found. On a bar phone, simply point your normal Camera app at the voucher QR code (or type the code below).'
+      )
+    }
+  }
 
   // If opened by scanning a QR code (?code=SHIP-...), jump straight to Bar Redemption tab!
   useEffect(() => {
@@ -213,7 +361,7 @@ export default function VoucherDemoClient() {
       setActiveTab('admin')
       setSearchCode(scannedCode)
       setSelectedCode(scannedCode)
-      setAdminToast(`QR Code scanned: ${scannedCode}`)
+      setAdminToast({ type: 'success', text: `QR Code scanned: ${scannedCode}` })
     }
   }, [])
 
@@ -255,6 +403,7 @@ export default function VoucherDemoClient() {
     if (!acceptedTerms) return
     setSimulatingPay(true)
     setTimeout(() => {
+      const nowIso = todayIso()
       const nowLabel = new Date().toLocaleString('en-GB', {
         day: '2-digit',
         month: 'short',
@@ -274,7 +423,9 @@ export default function VoucherDemoClient() {
         message: message.trim() || 'Enjoy a wonderful visit to The Ship Inn, Porlock Weir!',
         theme,
         issuedAt: nowLabel,
+        issuedDateIso: nowIso,
         expiresAt: expiryPreview,
+        expiresDateIso: expiryIso,
         deliveryMode,
         scheduledDate: deliveryMode === 'recipient' && scheduledDate ? scheduledDate : undefined,
         history: []
@@ -291,6 +442,7 @@ export default function VoucherDemoClient() {
   const handleCreateCompVoucher = (e: React.FormEvent) => {
     e.preventDefault()
     const val = Math.max(5, Math.min(500, Number(compAmount) || 25))
+    const nowIso = todayIso()
     const nowLabel = new Date().toLocaleString('en-GB', {
       day: '2-digit',
       month: 'short',
@@ -311,7 +463,9 @@ export default function VoucherDemoClient() {
       message: compMessage.trim() || 'With our compliments from The Ship Inn, Porlock Weir!',
       theme: compTheme,
       issuedAt: nowLabel,
+      issuedDateIso: nowIso,
       expiresAt: expiryPreview,
+      expiresDateIso: expiryIso,
       deliveryMode: 'buyer',
       history: []
     }
@@ -319,17 +473,23 @@ export default function VoucherDemoClient() {
     setSelectedCode(newComp.code)
     setShowCompForm(false)
     setCompRecipient('')
-    setAdminToast(
-      `Free complimentary voucher ${newComp.code} (£${val.toFixed(2)} — ${compReason}) created! Ready to print or email.`
-    )
+    setAdminToast({
+      type: 'success',
+      text: `Free complimentary voucher ${newComp.code} (£${val.toFixed(2)} — ${compReason}) created! Ready to print or email.`
+    })
   }
 
   const totals = useMemo(() => {
     const paidSold = vouchers.filter((v) => v.source === 'stripe').reduce((s, v) => s + v.amount, 0)
     const compIssued = vouchers.filter((v) => v.source === 'complimentary').reduce((s, v) => s + v.amount, 0)
-    const totalIssued = paidSold + compIssued
-    const remaining = vouchers.reduce((s, v) => s + v.remaining, 0)
-    return { paidSold, compIssued, remaining, redeemed: totalIssued - remaining }
+    const redeemed = vouchers.reduce((s, v) => s + (v.amount - v.remaining), 0)
+    const activeOutstanding = vouchers
+      .filter((v) => !isVoucherExpired(v))
+      .reduce((s, v) => s + v.remaining, 0)
+    const expiredUnused = vouchers
+      .filter((v) => isVoucherExpired(v) && v.remaining > 0)
+      .reduce((s, v) => s + v.remaining, 0)
+    return { paidSold, compIssued, redeemed, activeOutstanding, expiredUnused }
   }, [vouchers])
 
   const filteredVouchers = useMemo(() => {
@@ -345,6 +505,7 @@ export default function VoucherDemoClient() {
   }, [vouchers, searchCode])
 
   const activeVoucher = vouchers.find((v) => v.code === selectedCode) || filteredVouchers[0] || null
+  const activeStatus = activeVoucher ? getVoucherStatus(activeVoucher) : null
 
   const checkedVoucher = useMemo(() => {
     const q = checkedCode.trim().toUpperCase()
@@ -353,7 +514,16 @@ export default function VoucherDemoClient() {
   }, [vouchers, checkedCode])
 
   const handleRedeem = (full: boolean) => {
-    if (!activeVoucher || activeVoucher.remaining <= 0) return
+    if (!activeVoucher) return
+    if (isVoucherExpired(activeVoucher)) {
+      setAdminToast({
+        type: 'error',
+        text: `⛔ BLOCKED: Voucher ${activeVoucher.code} expired on ${activeVoucher.expiresAt} and cannot be redeemed.`
+      })
+      return
+    }
+    if (activeVoucher.remaining <= 0) return
+
     const rawDeduct = full ? activeVoucher.remaining : Number(deductInput)
     if (!Number.isFinite(rawDeduct) || rawDeduct <= 0) return
     const actualDeduct = Math.min(activeVoucher.remaining, Math.round(rawDeduct * 100) / 100)
@@ -367,8 +537,10 @@ export default function VoucherDemoClient() {
         hour: '2-digit',
         minute: '2-digit'
       }),
+      dateIso: todayIso(),
       amount: actualDeduct,
-      note: deductNote.trim() || 'Bar Redemption'
+      department: deductDept,
+      ref: deductRef.trim() || undefined
     }
 
     setVouchers((prev) =>
@@ -376,9 +548,134 @@ export default function VoucherDemoClient() {
         v.code === activeVoucher.code ? { ...v, remaining: newRemaining, history: [entry, ...v.history] } : v
       )
     )
-    setAdminToast(
-      `Deducted £${actualDeduct.toFixed(2)} from ${activeVoucher.code}. Remaining balance: £${newRemaining.toFixed(2)}.`
-    )
+    setDeductRef('')
+    setAdminToast({
+      type: 'success',
+      text: `Redeemed £${actualDeduct.toFixed(2)} under [${deductDept}] from ${activeVoucher.code}. Remaining balance: £${newRemaining.toFixed(2)}.`
+    })
+  }
+
+  // Reporting calculations (filtered by Date Range, Department & Source)
+  const reportData = useMemo(() => {
+    const inDateRange = (iso: string) => {
+      if (reportFrom && iso < reportFrom) return false
+      if (reportTo && iso > reportTo) return false
+      return true
+    }
+
+    const matchingVouchers = vouchers.filter((v) => {
+      if (reportSource === 'stripe' && v.source !== 'stripe') return false
+      if (reportSource === 'complimentary' && v.source !== 'complimentary') return false
+      if (reportSource === 'expired' && !(isVoucherExpired(v) && v.remaining > 0)) return false
+
+      const issuedInRange = inDateRange(v.issuedDateIso)
+      const anyRedemptionInRange = v.history.some(
+        (h) => inDateRange(h.dateIso) && (reportDept === 'ALL' || h.department === reportDept)
+      )
+
+      if (reportDept !== 'ALL') {
+        return anyRedemptionInRange
+      }
+      return issuedInRange || anyRedemptionInRange
+    })
+
+    const deptTotals: Record<VoucherDepartment, number> = {
+      'Food & Drink': 0,
+      'Drink Only': 0,
+      Accommodation: 0
+    }
+
+    for (const v of matchingVouchers) {
+      for (const h of v.history) {
+        if (inDateRange(h.dateIso) && (reportDept === 'ALL' || h.department === reportDept)) {
+          deptTotals[h.department] += h.amount
+        }
+      }
+    }
+
+    const totalSoldInReport = matchingVouchers
+      .filter((v) => v.source === 'stripe')
+      .reduce((s, v) => s + v.amount, 0)
+    const totalFreeInReport = matchingVouchers
+      .filter((v) => v.source === 'complimentary')
+      .reduce((s, v) => s + v.amount, 0)
+    const totalSpentInReport =
+      deptTotals['Food & Drink'] + deptTotals['Drink Only'] + deptTotals['Accommodation']
+    const totalOutstandingInReport = matchingVouchers
+      .filter((v) => !isVoucherExpired(v))
+      .reduce((s, v) => s + v.remaining, 0)
+    const totalExpiredInReport = matchingVouchers
+      .filter((v) => isVoucherExpired(v) && v.remaining > 0)
+      .reduce((s, v) => s + v.remaining, 0)
+
+    return {
+      matchingVouchers,
+      deptTotals,
+      totalSoldInReport,
+      totalFreeInReport,
+      totalSpentInReport,
+      totalOutstandingInReport,
+      totalExpiredInReport
+    }
+  }, [vouchers, reportFrom, reportTo, reportDept, reportSource])
+
+  const exportReportCsv = () => {
+    const headers = [
+      'Voucher Code',
+      'Type (Paid/Free)',
+      'Reason',
+      'Purchaser',
+      'Recipient',
+      'Date Purchased',
+      'Expiry Date',
+      'Status',
+      'Original Value (GBP)',
+      'Spent Food & Drink (GBP)',
+      'Spent Drink Only (GBP)',
+      'Spent Accommodation (GBP)',
+      'Total Spent (GBP)',
+      'Outstanding Balance (GBP)',
+      'Expired Unused (GBP)'
+    ]
+
+    const rows = reportData.matchingVouchers.map((v) => {
+      const st = getVoucherStatus(v)
+      const foodSpend = v.history.filter((h) => h.department === 'Food & Drink').reduce((s, h) => s + h.amount, 0)
+      const drinkSpend = v.history.filter((h) => h.department === 'Drink Only').reduce((s, h) => s + h.amount, 0)
+      const accSpend = v.history.filter((h) => h.department === 'Accommodation').reduce((s, h) => s + h.amount, 0)
+      const totalSpent = v.amount - v.remaining
+      const expiredUnused = st === 'EXPIRED' ? v.remaining : 0
+      const activeRem = st === 'EXPIRED' ? 0 : v.remaining
+
+      return [
+        v.code,
+        v.source === 'stripe' ? 'Paid (Stripe)' : 'Free / Comp',
+        v.compReason || '',
+        v.purchaserName,
+        v.recipient,
+        v.issuedDateIso,
+        v.expiresDateIso,
+        st,
+        v.amount.toFixed(2),
+        foodSpend.toFixed(2),
+        drinkSpend.toFixed(2),
+        accSpend.toFixed(2),
+        totalSpent.toFixed(2),
+        activeRem.toFixed(2),
+        expiredUnused.toFixed(2)
+      ]
+        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+        .join(',')
+    })
+
+    const csv = [headers.join(','), ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `The-Ship-Inn-Voucher-Report-${reportFrom}-to-${reportTo}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -391,7 +688,7 @@ export default function VoucherDemoClient() {
               DEMO ONLY
             </span>
             <span className="font-bold">
-              Online Gift Vouchers Preview — Banknote Design, Real Scannable QR Code, Balance Checker &amp; Free Comp Vouchers!
+              Online Gift Vouchers Preview — Bar QR Scanner, Department Reporting, Auto-Expiry &amp; Banknote PDFs!
             </span>
           </div>
           <span className="bg-slate-950/90 text-white text-xs font-semibold px-3 py-1 rounded-lg">
@@ -410,7 +707,7 @@ export default function VoucherDemoClient() {
                 Gift Vouchers &amp; QR Redemption Studio
               </h1>
               <p className="text-[11px] text-slate-500">
-                Test Guest Checkout, Bar Staff Redemption (with Free Comp Vouchers) &amp; Customer Balance Check
+                Storefront • Bar QR Scanner &amp; Departments • Financial Reports • Customer Balance Check
               </p>
             </div>
           </div>
@@ -420,29 +717,38 @@ export default function VoucherDemoClient() {
               <button
                 type="button"
                 onClick={() => setActiveTab('storefront')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer ${
                   activeTab === 'storefront' ? 'bg-slate-900 text-amber-300 shadow-xs' : 'text-slate-600'
                 }`}
               >
-                🎁 1. Guest Storefront
+                🎁 1. Storefront
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('admin')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer ${
                   activeTab === 'admin' ? 'bg-slate-900 text-amber-300 shadow-xs' : 'text-slate-600'
                 }`}
               >
-                🍺 2. Bar Admin ({vouchers.length})
+                🍺 2. Bar Scan &amp; Redeem ({vouchers.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('reports')}
+                className={`px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer ${
+                  activeTab === 'reports' ? 'bg-slate-900 text-amber-300 shadow-xs' : 'text-slate-600'
+                }`}
+              >
+                📊 3. Reports &amp; CSV
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab('balance')}
-                className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-lg font-bold transition cursor-pointer ${
                   activeTab === 'balance' ? 'bg-slate-900 text-amber-300 shadow-xs' : 'text-slate-600'
                 }`}
               >
-                🔍 3. Check Balance
+                🔍 4. Guest Balance
               </button>
             </div>
 
@@ -473,7 +779,7 @@ export default function VoucherDemoClient() {
                   Buy a Ship Inn Gift Voucher
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Redeemable on dining, Exmoor ales &amp; overnight coastal stays. Valid for 12 months with partial balances honoured.
+                  Redeemable on Food &amp; Drink, Drinks, or Accommodation. Valid 12 months with partial balances honoured.
                 </p>
               </div>
 
@@ -681,7 +987,7 @@ export default function VoucherDemoClient() {
                   </a>
                 </div>
 
-                {/* VINTAGE BANKNOTE EDITION FOR ALL 3 THEMES (Classic, Christmas & Birthday) */}
+                {/* VINTAGE BANKNOTE EDITION FOR ALL 3 THEMES */}
                 {(() => {
                   const themeArt =
                     theme === 'christmas'
@@ -787,7 +1093,7 @@ export default function VoucherDemoClient() {
                   </div>
                   <p className="text-xs text-emerald-900 leading-relaxed">
                     Purchased by <strong>{justIssued.purchaserName}</strong> ({justIssued.purchaserEmail}) on{' '}
-                    <strong>{justIssued.issuedAt}</strong>. Try downloading the printable PDF or checking/redeeming it below!
+                    <strong>{justIssued.issuedAt}</strong>.
                   </p>
                   <div className="flex flex-wrap gap-2.5 pt-1">
                     <a
@@ -820,19 +1126,19 @@ export default function VoucherDemoClient() {
                 </h3>
                 <ul className="text-xs text-slate-600 space-y-1.5 list-disc pl-4 leading-relaxed">
                   <li>
-                    <strong>Validity:</strong> Valid for <strong>12 months</strong> from date of issue (or scheduled delivery date). Expired vouchers cannot be extended or refunded.
+                    <strong>Validity:</strong> Valid for <strong>12 months</strong> from date of issue (or scheduled delivery date). Expired vouchers are automatically locked and cannot be extended or refunded.
                   </li>
                   <li>
-                    <strong>Where to Spend:</strong> Redeemable towards food, drinks, and overnight accommodation directly at The Ship Inn, Porlock Weir, TA24 8PB.
+                    <strong>Where to Spend:</strong> Redeemable towards Food &amp; Drink, Bar Drinks, or Overnight Accommodation directly at The Ship Inn, Porlock Weir, TA24 8PB.
                   </li>
                   <li>
-                    <strong>Partial Balances:</strong> If your visit costs less than the voucher value, any remaining credit stays active on your unique code until the expiry date. No cash change is given.
+                    <strong>Partial Balances:</strong> Any remaining credit stays active on your unique code until the expiry date. No cash change is given.
                   </li>
                   <li>
-                    <strong>Booking &amp; Presentation:</strong> Advance booking is strongly advised for dining and overnight stays (<strong>01643 863288</strong>). Please quote your voucher code when booking and present the printed PDF or digital QR code on arrival.
+                    <strong>Booking &amp; Presentation:</strong> Advance booking advised (<strong>01643 863288</strong>). Quote your code when booking and present the printed PDF or digital QR code on arrival.
                   </li>
                   <li>
-                    <strong>Refunds &amp; Lost Vouchers:</strong> Vouchers are non-refundable and cannot be exchanged for cash (statutory 14-day online cancellation rights apply to unused vouchers only). Please treat your voucher code like cash; lost or stolen codes cannot be replaced without proof of purchase.
+                    <strong>Refunds &amp; Lost Vouchers:</strong> Non-refundable and non-exchangeable for cash (statutory 14-day online cancellation rights apply to unused vouchers only).
                   </li>
                 </ul>
               </div>
@@ -841,50 +1147,75 @@ export default function VoucherDemoClient() {
         )}
 
         {activeTab === 'admin' && (
-          /* TAB 2: BAR STAFF REDEMPTION, PURCHASER DETAILS & FREE COMP VOUCHERS */
+          /* TAB 2: BAR QR SCANNER, DEPARTMENT REDEMPTION, AUTO-EXPIRY & FREE COMP VOUCHERS */
           <div className="space-y-5">
-            {/* Accounting Summary Strip (Separates Paid Stripe Sales vs Free Comp Vouchers!) */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Paid Stripe Sales</div>
-                <div className="text-2xl font-extrabold text-slate-900 mt-1">£{totals.paidSold.toFixed(2)}</div>
-                <div className="text-[11px] text-slate-400">Cash received into bank</div>
+            {/* Accounting Summary Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Paid Stripe Sales</div>
+                <div className="text-xl font-extrabold text-slate-900 mt-1">£{totals.paidSold.toFixed(2)}</div>
               </div>
-              <div className="bg-white rounded-2xl border border-purple-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-purple-700">Free / Comp Issued</div>
-                <div className="text-2xl font-extrabold text-purple-800 mt-1">£{totals.compIssued.toFixed(2)}</div>
-                <div className="text-[11px] text-slate-400">Raffles, goodwill &amp; VIP</div>
+              <div className="bg-white rounded-2xl border border-purple-200 p-3.5 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Free / Comp Issued</div>
+                <div className="text-xl font-extrabold text-purple-800 mt-1">£{totals.compIssued.toFixed(2)}</div>
               </div>
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Redeemed at Bar</div>
-                <div className="text-2xl font-extrabold text-emerald-700 mt-1">£{totals.redeemed.toFixed(2)}</div>
-                <div className="text-[11px] text-slate-400">Logged with date &amp; notes</div>
+              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Redeemed at Bar</div>
+                <div className="text-xl font-extrabold text-emerald-700 mt-1">£{totals.redeemed.toFixed(2)}</div>
               </div>
-              <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-700">
-                  Outstanding Balance
-                </div>
-                <div className="text-2xl font-extrabold text-amber-700 mt-1">£{totals.remaining.toFixed(2)}</div>
-                <div className="text-[11px] text-slate-400">Unspent liability total</div>
+              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Active Outstanding</div>
+                <div className="text-xl font-extrabold text-amber-700 mt-1">£{totals.activeOutstanding.toFixed(2)}</div>
+              </div>
+              <div className="bg-white rounded-2xl border border-red-200 p-3.5 shadow-2xs">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-red-700">⛔ Expired Unused</div>
+                <div className="text-xl font-extrabold text-red-700 mt-1">£{totals.expiredUnused.toFixed(2)}</div>
               </div>
             </div>
 
-            {/* Action Bar: Create Free / Complimentary Voucher */}
+            {/* Action Bar: Scan QR at Bar + Issue Free Comp Voucher */}
             <div className="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
               <div>
-                <h2 className="text-sm font-extrabold text-slate-900">Bar Staff Voucher Ledger &amp; Complimentary Issuance</h2>
+                <h2 className="text-sm font-extrabold text-slate-900">Bar Staff QR Scanner &amp; Voucher Redemption</h2>
                 <p className="text-xs text-slate-500">
-                  View who purchased each voucher &amp; when, redeem partial/full balances, or issue free raffle/goodwill vouchers.
+                  Scan a guest’s QR code with the bar phone, select the Department (Food &amp; Drink, Drink Only, or Accommodation), and redeem.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowCompForm((prev) => !prev)}
-                className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
-              >
-                {showCompForm ? '✕ Close Free Voucher Form' : '🎟️ + Issue Free / Comp Voucher'}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={scannerOpen ? stopCamera : startBarScanner}
+                  className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition cursor-pointer"
+                >
+                  {scannerOpen ? '✕ Close Camera' : '📷 Scan QR at Bar'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCompForm((prev) => !prev)}
+                  className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
+                >
+                  {showCompForm ? '✕ Close Free Voucher' : '🎟️ + Issue Free / Comp Voucher'}
+                </button>
+              </div>
             </div>
+
+            {/* Live Bar Camera Scanner Drawer */}
+            {scannerOpen && (
+              <div className="bg-slate-950 text-white rounded-3xl p-5 border-2 border-blue-500 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                    📷 Live Bar QR Camera Scanner
+                  </span>
+                  <button type="button" onClick={stopCamera} className="text-xs underline text-slate-300 cursor-pointer">
+                    Close Camera
+                  </button>
+                </div>
+                <div className="max-w-md mx-auto rounded-2xl overflow-hidden bg-black border border-slate-700 relative">
+                  <video ref={videoRef} playsInline muted className="w-full h-56 object-cover" />
+                </div>
+                <p className="text-xs text-center text-slate-300">{scannerMsg}</p>
+              </div>
+            )}
 
             {/* Collapsible Free / Complimentary Voucher Creator */}
             {showCompForm && (
@@ -892,15 +1223,13 @@ export default function VoucherDemoClient() {
                 onSubmit={handleCreateCompVoucher}
                 className="bg-purple-50/70 border-2 border-purple-300 rounded-3xl p-5 shadow-xs space-y-4"
               >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 block">
-                      Management Only • £0 Payment Required
-                    </span>
-                    <h3 className="text-base font-extrabold text-purple-950">
-                      Create Free / Complimentary Voucher (Raffle Prize, Goodwill or VIP)
-                    </h3>
-                  </div>
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 block">
+                    Management Only • £0 Payment Required
+                  </span>
+                  <h3 className="text-base font-extrabold text-purple-950">
+                    Create Free / Complimentary Voucher (Raffle Prize, Goodwill or VIP)
+                  </h3>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -949,7 +1278,7 @@ export default function VoucherDemoClient() {
                     >
                       <option value="banknote">💷 Classic Banknote</option>
                       <option value="christmas">🎄 Christmas Gift</option>
-                      <option value="birthday">🎂 Celebration</option>
+                      <option value="birthday">🎂 Birthday</option>
                     </select>
                   </div>
                 </div>
@@ -964,23 +1293,24 @@ export default function VoucherDemoClient() {
                   />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="submit"
-                    className="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
-                  >
-                    ✨ Generate Free Voucher &amp; Printable PDF
-                  </button>
-                  <span className="text-[11px] text-purple-900">
-                    Tracked separately as <strong>FREE / COMP</strong> so it never distorts your Stripe revenue figures.
-                  </span>
-                </div>
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
+                >
+                  ✨ Generate Free Voucher &amp; Printable PDF
+                </button>
               </form>
             )}
 
             {adminToast && (
-              <div className="bg-emerald-50 border border-emerald-300 text-emerald-950 rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-2">
-                <span>✅ {adminToast}</span>
+              <div
+                className={`rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 border ${
+                  adminToast.type === 'error'
+                    ? 'bg-red-50 border-red-300 text-red-900'
+                    : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                }`}
+              >
+                <span>{adminToast.text}</span>
                 <button type="button" onClick={() => setAdminToast(null)} className="text-xs underline cursor-pointer">
                   Dismiss
                 </button>
@@ -991,8 +1321,8 @@ export default function VoucherDemoClient() {
               {/* Left: Voucher Lookup List */}
               <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-3 min-w-0">
                 <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-extrabold text-slate-900">Scan QR or Search Voucher</h2>
-                  <span className="text-[11px] text-slate-400">Tap any row</span>
+                  <h2 className="text-sm font-extrabold text-slate-900">All Vouchers ({filteredVouchers.length})</h2>
+                  <span className="text-[11px] text-slate-400">Tap any row (incl. Expired sample)</span>
                 </div>
                 <input
                   type="text"
@@ -1002,14 +1332,15 @@ export default function VoucherDemoClient() {
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
                 />
 
-                <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+                <div className="space-y-2 max-h-[480px] overflow-y-auto pr-1">
                   {filteredVouchers.map((v) => {
-                    const statusBadge =
-                      v.remaining === 0
-                        ? { text: 'REDEEMED', cls: 'bg-slate-200 text-slate-600' }
-                        : v.remaining < v.amount
-                          ? { text: 'PARTIAL', cls: 'bg-amber-100 text-amber-900' }
-                          : { text: 'ACTIVE', cls: 'bg-emerald-100 text-emerald-900' }
+                    const st = getVoucherStatus(v)
+                    const badgeMap = {
+                      ACTIVE: 'bg-emerald-100 text-emerald-900',
+                      PARTIAL: 'bg-amber-100 text-amber-900',
+                      REDEEMED: 'bg-slate-200 text-slate-600',
+                      EXPIRED: 'bg-red-100 text-red-800 border border-red-300'
+                    }
                     return (
                       <button
                         key={v.code}
@@ -1025,13 +1356,13 @@ export default function VoucherDemoClient() {
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono font-extrabold text-xs text-slate-900">{v.code}</span>
                             {v.source === 'complimentary' && (
-                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200">
+                              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800">
                                 FREE
                               </span>
                             )}
                           </div>
-                          <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${statusBadge.cls}`}>
-                            {statusBadge.text}
+                          <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${badgeMap[st]}`}>
+                            {st === 'EXPIRED' ? '⛔ EXPIRED' : st}
                           </span>
                         </div>
                         <div className="flex items-center justify-between mt-1 text-xs">
@@ -1042,7 +1373,7 @@ export default function VoucherDemoClient() {
                           </span>
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5 truncate">
-                          Buyer: {v.purchaserName} • {v.issuedAt}
+                          Purchased: {v.issuedDateIso} • Expires: {v.expiresDateIso}
                         </div>
                       </button>
                     )
@@ -1056,7 +1387,7 @@ export default function VoucherDemoClient() {
                   <div className="space-y-5">
                     <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-200">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                             Selected Voucher
                           </span>
@@ -1072,45 +1403,87 @@ export default function VoucherDemoClient() {
                         </div>
                         <h3 className="font-mono text-2xl font-extrabold text-slate-900 mt-0.5">{activeVoucher.code}</h3>
                         <p className="text-xs text-slate-600 mt-0.5">
-                          For <strong>{activeVoucher.recipient}</strong> • Expires <strong>{activeVoucher.expiresAt}</strong>
+                          For <strong>{activeVoucher.recipient}</strong> • Expires{' '}
+                          <strong className={activeStatus === 'EXPIRED' ? 'text-red-700' : ''}>
+                            {activeVoucher.expiresAt}
+                          </strong>
                         </p>
                       </div>
-                      <div className="text-right bg-slate-900 text-white rounded-2xl px-4 py-2.5">
+                      <div
+                        className={`text-right rounded-2xl px-4 py-2.5 text-white ${
+                          activeStatus === 'EXPIRED' ? 'bg-red-800' : 'bg-slate-900'
+                        }`}
+                      >
                         <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
-                          Remaining Balance
+                          {activeStatus === 'EXPIRED' ? 'Expired Unused' : 'Remaining Balance'}
                         </div>
                         <div className="text-2xl font-extrabold">£{activeVoucher.remaining.toFixed(2)}</div>
-                        <div className="text-[10px] text-slate-400">Original value £{activeVoucher.amount.toFixed(2)}</div>
+                        <div className="text-[10px] text-slate-300">Original £{activeVoucher.amount.toFixed(2)}</div>
                       </div>
                     </div>
 
-                    {/* Purchaser & Purchase Date Metadata Strip */}
+                    {/* Purchaser & Dates Strip */}
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs">
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
                           Purchased / Issued By
                         </span>
                         <span className="font-bold text-slate-900 block">{activeVoucher.purchaserName}</span>
+                        <span className="text-[10px] text-slate-500 block truncate">{activeVoucher.purchaserEmail}</span>
                       </div>
                       <div>
                         <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Purchaser Email
-                        </span>
-                        <span className="font-semibold text-slate-700 block truncate">{activeVoucher.purchaserEmail}</span>
-                      </div>
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                          Date Purchased / Issued
+                          Date Purchased
                         </span>
                         <span className="font-bold text-slate-900 block">{activeVoucher.issuedAt}</span>
                       </div>
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Expiry Date
+                        </span>
+                        <span
+                          className={`font-bold block ${activeStatus === 'EXPIRED' ? 'text-red-700' : 'text-slate-900'}`}
+                        >
+                          {activeVoucher.expiresAt} {activeStatus === 'EXPIRED' ? '(EXPIRED)' : ''}
+                        </span>
+                      </div>
                     </div>
 
-                    {activeVoucher.remaining > 0 ? (
-                      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    {/* Automatic Expiry Block OR Department Redemption Controls */}
+                    {activeStatus === 'EXPIRED' ? (
+                      <div className="bg-red-50 border-2 border-red-400 rounded-2xl p-4 space-y-2">
+                        <div className="text-sm font-extrabold text-red-900 flex items-center gap-2">
+                          <span>⛔</span>
+                          <span>AUTOMATICALLY LOCKED — VOUCHER EXPIRED ON {activeVoucher.expiresAt}</span>
+                        </div>
+                        <p className="text-xs text-red-800 leading-relaxed">
+                          This voucher has passed its 12-month expiry date. Redemption at the bar is automatically blocked, and the remaining <strong>£{activeVoucher.remaining.toFixed(2)}</strong> is logged under <strong>Expired Unused (Breakage)</strong> in your Financial Reports.
+                        </p>
+                      </div>
+                    ) : activeVoucher.remaining > 0 ? (
+                      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3.5">
                         <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                          Redeem Full or Partial Spend at Bar
+                          1. Select Department &amp; Amount to Redeem
                         </h4>
+
+                        {/* Department Selector Pills */}
+                        <div className="grid grid-cols-3 gap-2">
+                          {DEPARTMENTS.map((d) => (
+                            <button
+                              key={d.value}
+                              type="button"
+                              onClick={() => setDeductDept(d.value)}
+                              className={`py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${
+                                deductDept === d.value
+                                  ? 'bg-slate-900 text-amber-300 border-slate-900'
+                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                              }`}
+                            >
+                              {d.icon} {d.value}
+                            </button>
+                          ))}
+                        </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
                             <label className="block text-[11px] font-bold text-slate-600 mb-1">
@@ -1128,31 +1501,32 @@ export default function VoucherDemoClient() {
                           </div>
                           <div>
                             <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                              Staff Note / Table No.
+                              Optional Table / Room Ref
                             </label>
                             <input
                               type="text"
-                              value={deductNote}
-                              onChange={(e) => setDeductNote(e.target.value)}
-                              placeholder="e.g. Table 6 Dinner"
+                              value={deductRef}
+                              onChange={(e) => setDeductRef(e.target.value)}
+                              placeholder="e.g. Table 4 or Room 2"
                               className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-900"
                             />
                           </div>
                         </div>
+
                         <div className="flex flex-wrap gap-2.5 pt-1">
                           <button
                             type="button"
                             onClick={() => handleRedeem(false)}
                             className="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition cursor-pointer"
                           >
-                            ✂️ Deduct Partial Amount
+                            ✂️ Deduct Partial ({deductDept})
                           </button>
                           <button
                             type="button"
                             onClick={() => handleRedeem(true)}
                             className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer"
                           >
-                            ✅ Redeem Full Remaining (£{activeVoucher.remaining.toFixed(2)})
+                            ✅ Redeem Full £{activeVoucher.remaining.toFixed(2)} ({deductDept})
                           </button>
                           <a
                             href={buildPdfUrl(activeVoucher)}
@@ -1170,27 +1544,37 @@ export default function VoucherDemoClient() {
                       </div>
                     )}
 
-                    {/* Audit History */}
+                    {/* Audit History with Department Badges */}
                     <div>
                       <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                        Redemption Audit Log
+                        Department Redemption History
                       </h4>
                       {activeVoucher.history.length === 0 ? (
                         <p className="text-xs text-slate-400 italic">No redemptions recorded yet.</p>
                       ) : (
                         <ul className="space-y-2">
-                          {activeVoucher.history.map((h, i) => (
-                            <li
-                              key={i}
-                              className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"
-                            >
-                              <div>
-                                <span className="font-bold text-slate-800">{h.note}</span>
-                                <span className="block text-[10px] text-slate-400">{h.date}</span>
-                              </div>
-                              <span className="font-extrabold text-rose-700">-£{h.amount.toFixed(2)}</span>
-                            </li>
-                          ))}
+                          {activeVoucher.history.map((h, i) => {
+                            const deptMeta = DEPARTMENTS.find((d) => d.value === h.department)
+                            return (
+                              <li
+                                key={i}
+                                className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 gap-2"
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border ${
+                                      deptMeta?.badgeCls || 'bg-slate-100 text-slate-700'
+                                    }`}
+                                  >
+                                    {deptMeta?.icon} {h.department}
+                                  </span>
+                                  {h.ref && <span className="font-bold text-slate-700">{h.ref}</span>}
+                                  <span className="text-[10px] text-slate-400">{h.date}</span>
+                                </div>
+                                <span className="font-extrabold text-rose-700 shrink-0">-£{h.amount.toFixed(2)}</span>
+                              </li>
+                            )
+                          })}
                         </ul>
                       )}
                     </div>
@@ -1203,8 +1587,228 @@ export default function VoucherDemoClient() {
           </div>
         )}
 
+        {activeTab === 'reports' && (
+          /* TAB 3: FULL FINANCIAL & DEPARTMENT REPORTING + DATE PICKER + CSV EXPORT */
+          <div className="space-y-5">
+            {/* Filter Bar */}
+            <div className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    📊 Voucher Financial &amp; Department Reports
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Filter every Paid, Free, Redeemed, Outstanding &amp; Expired voucher by Date Range and Department.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={exportReportCsv}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer"
+                >
+                  ⬇️ Export Filtered Report (.CSV for Excel)
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">From Date</label>
+                  <input
+                    type="date"
+                    value={reportFrom}
+                    onChange={(e) => setReportFrom(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">To Date</label>
+                  <input
+                    type="date"
+                    value={reportTo}
+                    onChange={(e) => setReportTo(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Department Filter</label>
+                  <select
+                    value={reportDept}
+                    onChange={(e) => setReportDept(e.target.value as any)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                  >
+                    <option value="ALL">All Departments</option>
+                    <option value="Food & Drink">🍽️ Food &amp; Drink</option>
+                    <option value="Drink Only">🍺 Drink Only</option>
+                    <option value="Accommodation">🛏️ Accommodation</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Voucher Type / Status</label>
+                  <select
+                    value={reportSource}
+                    onChange={(e) => setReportSource(e.target.value as any)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
+                  >
+                    <option value="ALL">All Vouchers (Paid &amp; Free)</option>
+                    <option value="stripe">💳 Paid (Stripe) Only</option>
+                    <option value="complimentary">🎟️ Free / Comp Only</option>
+                    <option value="expired">⛔ Expired Unused Only</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Department Spend Breakdown Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-2xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">🍽️ Food &amp; Drink Spent</div>
+                <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                  £{reportData.deptTotals['Food & Drink'].toFixed(2)}
+                </div>
+                <div className="text-[11px] text-slate-400">Redeemed in selected period</div>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-amber-200 p-4 shadow-2xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800">🍺 Drink Only Spent</div>
+                <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                  £{reportData.deptTotals['Drink Only'].toFixed(2)}
+                </div>
+                <div className="text-[11px] text-slate-400">Redeemed in selected period</div>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-2xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
+                  🛏️ Accommodation Spent
+                </div>
+                <div className="text-2xl font-extrabold text-slate-900 mt-1">
+                  £{reportData.deptTotals['Accommodation'].toFixed(2)}
+                </div>
+                <div className="text-[11px] text-slate-400">Redeemed in selected period</div>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-red-200 p-4 shadow-2xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-red-800">
+                  ⛔ Expired Unused (Breakage)
+                </div>
+                <div className="text-2xl font-extrabold text-red-700 mt-1">
+                  £{reportData.totalExpiredInReport.toFixed(2)}
+                </div>
+                <div className="text-[11px] text-slate-400">Auto-expired past 12 months</div>
+              </div>
+            </div>
+
+            {/* Complete Master Ledger Table */}
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-extrabold text-slate-900">
+                  Master Voucher Ledger ({reportData.matchingVouchers.length} vouchers)
+                </span>
+                <span className="text-slate-600">
+                  Paid: <strong>£{reportData.totalSoldInReport.toFixed(2)}</strong> • Free:{' '}
+                  <strong>£{reportData.totalFreeInReport.toFixed(2)}</strong> • Spent:{' '}
+                  <strong>£{reportData.totalSpentInReport.toFixed(2)}</strong> • Active Outstanding:{' '}
+                  <strong>£{reportData.totalOutstandingInReport.toFixed(2)}</strong>
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                    <tr>
+                      <th className="px-4 py-3">Code</th>
+                      <th className="px-3 py-3">Type</th>
+                      <th className="px-3 py-3">Purchaser / Recipient</th>
+                      <th className="px-3 py-3">Purchased</th>
+                      <th className="px-3 py-3">Expires</th>
+                      <th className="px-3 py-3">Status</th>
+                      <th className="px-3 py-3 text-right">Value</th>
+                      <th className="px-3 py-3 text-right">Spent</th>
+                      <th className="px-3 py-3 text-right">Outstanding</th>
+                      <th className="px-4 py-3">Departments Used</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {reportData.matchingVouchers.map((v) => {
+                      const st = getVoucherStatus(v)
+                      const spent = v.amount - v.remaining
+                      const usedDepts = Array.from(new Set(v.history.map((h) => h.department)))
+                      return (
+                        <tr key={v.code} className="hover:bg-slate-50">
+                          <td className="px-4 py-3 font-mono font-extrabold text-slate-900 whitespace-nowrap">
+                            {v.code}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            {v.source === 'stripe' ? (
+                              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[10px]">
+                                Paid
+                              </span>
+                            ) : (
+                              <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-bold text-[10px]">
+                                Free ({v.compReason})
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3">
+                            <div className="font-bold text-slate-900">{v.purchaserName}</div>
+                            <div className="text-[10px] text-slate-500">For: {v.recipient}</div>
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-600">{v.issuedDateIso}</td>
+                          <td
+                            className={`px-3 py-3 whitespace-nowrap font-semibold ${
+                              st === 'EXPIRED' ? 'text-red-700' : 'text-slate-600'
+                            }`}
+                          >
+                            {v.expiresDateIso}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
+                                st === 'EXPIRED'
+                                  ? 'bg-red-100 text-red-800'
+                                  : st === 'REDEEMED'
+                                    ? 'bg-slate-200 text-slate-700'
+                                    : st === 'PARTIAL'
+                                      ? 'bg-amber-100 text-amber-900'
+                                      : 'bg-emerald-100 text-emerald-900'
+                              }`}
+                            >
+                              {st}
+                            </span>
+                          </td>
+                          <td className="px-3 py-3 text-right font-bold text-slate-900">£{v.amount.toFixed(2)}</td>
+                          <td className="px-3 py-3 text-right font-bold text-emerald-700">£{spent.toFixed(2)}</td>
+                          <td
+                            className={`px-3 py-3 text-right font-extrabold ${
+                              st === 'EXPIRED' ? 'text-red-700 line-through' : 'text-amber-700'
+                            }`}
+                          >
+                            £{v.remaining.toFixed(2)}
+                          </td>
+                          <td className="px-4 py-3">
+                            {usedDepts.length === 0 ? (
+                              <span className="text-slate-400">—</span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1">
+                                {usedDepts.map((d) => (
+                                  <span
+                                    key={d}
+                                    className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[10px]"
+                                  >
+                                    {d}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
         {activeTab === 'balance' && (
-          /* TAB 3: PUBLIC CUSTOMER BALANCE CHECKER (READ-ONLY & GDPR SAFE) */
+          /* TAB 4: PUBLIC CUSTOMER BALANCE CHECKER (READ-ONLY & GDPR SAFE) */
           <div className="max-w-xl mx-auto space-y-5">
             <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
               <div className="text-center">
@@ -1241,7 +1845,7 @@ export default function VoucherDemoClient() {
 
               <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
                 <span>Try a sample code:</span>
-                {vouchers.slice(0, 4).map((v) => (
+                {vouchers.slice(0, 5).map((v) => (
                   <button
                     key={v.code}
                     type="button"
@@ -1258,67 +1862,89 @@ export default function VoucherDemoClient() {
             </div>
 
             {checkedVoucher ? (
-              <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 shadow-xs space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
-                  <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Voucher Code
-                    </span>
-                    <span className="font-mono text-xl font-extrabold text-slate-900">{checkedVoucher.code}</span>
-                    <span className="block text-xs text-slate-500 mt-0.5">
-                      Valid until <strong>{checkedVoucher.expiresAt}</strong>
-                    </span>
-                  </div>
-                  <div className="text-right">
-                    <span
-                      className={`inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full mb-1 ${
-                        checkedVoucher.remaining === 0
-                          ? 'bg-slate-200 text-slate-700'
-                          : checkedVoucher.remaining < checkedVoucher.amount
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-emerald-100 text-emerald-900'
-                      }`}
-                    >
-                      {checkedVoucher.remaining === 0
-                        ? 'FULLY REDEEMED'
-                        : checkedVoucher.remaining < checkedVoucher.amount
-                          ? 'PARTIALLY USED'
-                          : 'ACTIVE & READY TO SPEND'}
-                    </span>
-                    <div className="text-3xl font-extrabold text-slate-900">£{checkedVoucher.remaining.toFixed(2)}</div>
-                    <div className="text-[11px] text-slate-400">
-                      remaining of £{checkedVoucher.amount.toFixed(2)} original value
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
-                    Usage History
-                  </h4>
-                  {checkedVoucher.history.length === 0 ? (
-                    <p className="text-xs text-slate-500 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                      Your full <strong>£{checkedVoucher.remaining.toFixed(2)}</strong> balance is ready to enjoy at The Ship Inn! Call <strong>01643 863288</strong> to reserve a table or room.
-                    </p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {checkedVoucher.history.map((h, i) => (
-                        <li
-                          key={i}
-                          className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"
+              (() => {
+                const st = getVoucherStatus(checkedVoucher)
+                return (
+                  <div className="bg-white rounded-3xl border-2 border-slate-200 p-6 shadow-xs space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                          Voucher Code
+                        </span>
+                        <span className="font-mono text-xl font-extrabold text-slate-900">{checkedVoucher.code}</span>
+                        <span className="block text-xs text-slate-500 mt-0.5">
+                          {st === 'EXPIRED' ? 'Expired on ' : 'Valid until '}
+                          <strong className={st === 'EXPIRED' ? 'text-red-700' : ''}>{checkedVoucher.expiresAt}</strong>
+                        </span>
+                      </div>
+                      <div className="text-right">
+                        <span
+                          className={`inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full mb-1 ${
+                            st === 'EXPIRED'
+                              ? 'bg-red-100 text-red-800'
+                              : st === 'REDEEMED'
+                                ? 'bg-slate-200 text-slate-700'
+                                : st === 'PARTIAL'
+                                  ? 'bg-amber-100 text-amber-900'
+                                  : 'bg-emerald-100 text-emerald-900'
+                          }`}
                         >
-                          <span className="text-slate-600">{h.date}</span>
-                          <span className="font-bold text-slate-900">-£{h.amount.toFixed(2)}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
+                          {st === 'EXPIRED'
+                            ? '⛔ EXPIRED'
+                            : st === 'REDEEMED'
+                              ? 'FULLY REDEEMED'
+                              : st === 'PARTIAL'
+                                ? 'PARTIALLY USED'
+                                : 'ACTIVE & READY TO SPEND'}
+                        </span>
+                        <div
+                          className={`text-3xl font-extrabold ${st === 'EXPIRED' ? 'text-red-700 line-through' : 'text-slate-900'}`}
+                        >
+                          £{checkedVoucher.remaining.toFixed(2)}
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          of £{checkedVoucher.amount.toFixed(2)} original value
+                        </div>
+                      </div>
+                    </div>
 
-                <p className="text-[10px] text-slate-400 text-center">
-                  For privacy, purchaser email and contact details are hidden on the public balance checker.
-                </p>
-              </div>
+                    {st === 'EXPIRED' && (
+                      <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-800 font-semibold">
+                        This voucher expired on {checkedVoucher.expiresAt} and can no longer be redeemed.
+                      </div>
+                    )}
+
+                    <div>
+                      <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
+                        Usage History
+                      </h4>
+                      {checkedVoucher.history.length === 0 ? (
+                        <p className="text-xs text-slate-500 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+                          Your full <strong>£{checkedVoucher.remaining.toFixed(2)}</strong> balance is ready to enjoy at The Ship Inn! Call <strong>01643 863288</strong> to reserve a table or room.
+                        </p>
+                      ) : (
+                        <ul className="space-y-2">
+                          {checkedVoucher.history.map((h, i) => (
+                            <li
+                              key={i}
+                              className="flex items-center justify-between text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5"
+                            >
+                              <span className="text-slate-600">
+                                {h.date} • <strong>{h.department}</strong>
+                              </span>
+                              <span className="font-bold text-slate-900">-£{h.amount.toFixed(2)}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    <p className="text-[10px] text-slate-400 text-center">
+                      For privacy, purchaser email and contact details are hidden on the public balance checker.
+                    </p>
+                  </div>
+                )
+              })()
             ) : (
               <div className="bg-red-50 border border-red-200 rounded-2xl p-4 text-center text-xs font-semibold text-red-800">
                 No voucher found matching “{checkedCode}”. Please double-check the code printed on your voucher.
