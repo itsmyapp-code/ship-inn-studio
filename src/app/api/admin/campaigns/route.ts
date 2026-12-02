@@ -1,18 +1,10 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { renderBrandedEmailHtml, type CampaignDraft } from '@/lib/emailTemplates'
+import { resolveResendConfig } from '@/lib/resend'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
-
-function getResendConfig() {
-  const apiKey = (process.env.RESEND_API_KEY || '').trim()
-  const rawAudience = (process.env.RESEND_AUDIENCE_ID || '').trim()
-  // Automatically extract UUID even if a full Resend URL was pasted into Vercel
-  const uuidMatch = rawAudience.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)
-  const audienceId = uuidMatch ? uuidMatch[0] : rawAudience
-  return { apiKey, audienceId }
-}
 
 async function fetchAllResendContacts(baseUrl: string, apiKey: string): Promise<any[]> {
   const all: any[] = []
@@ -68,7 +60,7 @@ export async function GET() {
   const unauthorized = await requireAdmin()
   if (unauthorized) return unauthorized
 
-  const { apiKey, audienceId } = getResendConfig()
+  const { apiKey, audienceId } = await resolveResendConfig()
   if (!apiKey) {
     return NextResponse.json({
       configured: false,
@@ -123,7 +115,7 @@ export async function POST(request: Request) {
   const unauthorized = await requireAdmin()
   if (unauthorized) return unauthorized
 
-  const { apiKey, audienceId } = getResendConfig()
+  const { apiKey, audienceId } = await resolveResendConfig()
   if (!apiKey) {
     return NextResponse.json(
       { success: false, error: 'RESEND_API_KEY is not configured in Vercel Environment Variables.' },
@@ -144,7 +136,14 @@ export async function POST(request: Request) {
     // 0. Sync top-level Resend Contacts into The Ship Inn Segment
     if (action === 'sync_contacts') {
       if (!audienceId) {
-        return NextResponse.json({ success: false, error: 'RESEND_AUDIENCE_ID is not set in Vercel.' }, { status: 400 })
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              'Could not find a valid Resend Segment/Audience UUID. Please set RESEND_AUDIENCE_ID in Vercel to your Segment UUID (e.g. 417d3ff2-7311-45cc-9a06-17bbb9c69064) and redeploy.'
+          },
+          { status: 400 }
+        )
       }
       const allContacts = await fetchAllResendContacts('https://api.resend.com/contacts', apiKey)
       const contacts = allContacts.filter((c: any) => !c.unsubscribed)
@@ -165,7 +164,7 @@ export async function POST(request: Request) {
         )
         if (!addRes.ok) {
           const segErr = await addRes.text().catch(() => String(addRes.status))
-          if (!lastError) lastError = `POST /segments (${addRes.status}): ${segErr}`
+          lastError = `POST /segments (${addRes.status}): ${segErr}`
           // Fallback to legacy audiences endpoint
           addRes = await fetch(`https://api.resend.com/audiences/${encodeURIComponent(audienceId)}/contacts`, {
             method: 'POST',
@@ -183,6 +182,10 @@ export async function POST(request: Request) {
           if (!addRes.ok) {
             const audErr = await addRes.text().catch(() => String(addRes.status))
             lastError += ` | Fallback (${addRes.status}): ${audErr}`
+            // Stop immediately on 401/403/422 config error so we don't spam 83 identical errors
+            if (addRes.status === 401 || addRes.status === 403 || addRes.status === 422) {
+              break
+            }
           }
         }
         if (addRes.ok) {
