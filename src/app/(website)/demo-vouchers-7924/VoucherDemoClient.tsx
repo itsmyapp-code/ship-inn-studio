@@ -326,7 +326,7 @@ export default function VoucherDemoClient() {
   const [vouchers, setVouchers] = useState<DemoVoucher[]>(INITIAL_VOUCHERS)
   const [searchCode, setSearchCode] = useState<string>('')
   const [selectedCode, setSelectedCode] = useState<string>('SHIP-7X4K-9M2P')
-  const [deductInput, setDeductInput] = useState<string>('36.00')
+  const [deductInput, setDeductInput] = useState<string>('0.00')
   const [deductDept, setDeductDept] = useState<VoucherDepartment>('Food & Drink')
   const [deductRef, setDeductRef] = useState<string>('')
   const [adminToast, setAdminToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -844,6 +844,7 @@ export default function VoucherDemoClient() {
       )
     )
     setDeductRef('')
+    setDeductInput('0.00')
     setAdminToast({
       type: 'success',
       text: `Redeemed £${actualDeduct.toFixed(2)} under [${deductDept}] from ${activeVoucher.code}. Remaining balance: £${newRemaining.toFixed(2)}.`
@@ -1949,21 +1950,25 @@ export default function VoucherDemoClient() {
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                              Amount to Deduct (£)
-                            </label>
-                            <input
-                              type="number"
-                              step="0.50"
-                              min="0.50"
-                              max={activeVoucher.remaining}
-                              value={deductInput}
-                              onChange={(e) => setDeductInput(e.target.value)}
-                              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900"
-                            />
-                          </div>
-                          <div>
+                          {activeVoucher.source !== 'promo' && (
+                            <div>
+                              <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                                Amount to Deduct (£)
+                              </label>
+                              <input
+                                type="number"
+                                step="0.50"
+                                min="0"
+                                max={activeVoucher.remaining}
+                                value={deductInput}
+                                onChange={(e) => setDeductInput(e.target.value)}
+                                onFocus={(e) => e.currentTarget.select()}
+                                placeholder="0.00"
+                                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm font-bold text-slate-900"
+                              />
+                            </div>
+                          )}
+                          <div className={activeVoucher.source === 'promo' ? 'sm:col-span-2' : ''}>
                             <label className="block text-[11px] font-bold text-slate-600 mb-1">
                               Optional Table / Room Ref
                             </label>
