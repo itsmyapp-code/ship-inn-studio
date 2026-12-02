@@ -905,6 +905,16 @@ export default function VoucherDemoClient() {
       .filter((v) => v.source !== 'promo' && isVoucherExpired(v) && v.remaining > 0)
       .reduce((s, v) => s + v.remaining, 0)
 
+    const totalPromoSpentInReport = matchingVouchers
+      .filter((v) => v.source === 'promo')
+      .reduce((s, v) => s + (v.redemptionsCount || 0) * v.amount, 0)
+    const totalPromoScansLeft = matchingVouchers
+      .filter((v) => v.source === 'promo' && !isVoucherExpired(v))
+      .reduce((s, v) => s + Math.max(0, (v.maxRedemptions || 1) - (v.redemptionsCount || 0)), 0)
+    const totalPromoCapValueLeft = matchingVouchers
+      .filter((v) => v.source === 'promo' && !isVoucherExpired(v))
+      .reduce((s, v) => s + Math.max(0, (v.maxRedemptions || 1) - (v.redemptionsCount || 0)) * v.amount, 0)
+
     return {
       matchingVouchers,
       deptTotals,
@@ -912,7 +922,10 @@ export default function VoucherDemoClient() {
       totalFreeInReport,
       totalSpentInReport,
       totalOutstandingInReport,
-      totalExpiredInReport
+      totalExpiredInReport,
+      totalPromoSpentInReport,
+      totalPromoScansLeft,
+      totalPromoCapValueLeft
     }
   }, [vouchers, reportFrom, reportTo, reportDept, reportSource])
 
@@ -2172,17 +2185,17 @@ export default function VoucherDemoClient() {
               </div>
             </div>
 
-            {/* Department Spend, Active Outstanding & Expired Breakdown Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            {/* Department Spend, Active Outstanding, Campaign Promos & Expired Breakdown Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
               <div className="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">🍽️ Food &amp; Drink Spent</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">🍽️ Food &amp; Drink</div>
                 <div className="text-2xl font-extrabold text-slate-900 mt-1">
                   £{reportData.deptTotals['Food & Drink'].toFixed(2)}
                 </div>
                 <div className="text-[11px] text-slate-400">Redeemed in period</div>
               </div>
               <div className="bg-white rounded-2xl border-2 border-amber-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800">🍺 Drink Only Spent</div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800">🍺 Drink Only</div>
                 <div className="text-2xl font-extrabold text-slate-900 mt-1">
                   £{reportData.deptTotals['Drink Only'].toFixed(2)}
                 </div>
@@ -2190,7 +2203,7 @@ export default function VoucherDemoClient() {
               </div>
               <div className="bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                  🛏️ Accommodation Spent
+                  🛏️ Accommodation
                 </div>
                 <div className="text-2xl font-extrabold text-slate-900 mt-1">
                   £{reportData.deptTotals['Accommodation'].toFixed(2)}
@@ -2205,6 +2218,17 @@ export default function VoucherDemoClient() {
                   £{reportData.totalOutstandingInReport.toFixed(2)}
                 </div>
                 <div className="text-[11px] text-slate-400">Unspent valid liability</div>
+              </div>
+              <div className="bg-white rounded-2xl border-2 border-orange-300 p-4 shadow-2xs">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-orange-800">
+                  📣 Promos Spent
+                </div>
+                <div className="text-2xl font-extrabold text-orange-900 mt-1">
+                  £{reportData.totalPromoSpentInReport.toFixed(2)}
+                </div>
+                <div className="text-[11px] text-orange-700 font-semibold">
+                  {reportData.totalPromoScansLeft} left (£{reportData.totalPromoCapValueLeft.toFixed(0)} cap)
+                </div>
               </div>
               <div className="bg-white rounded-2xl border-2 border-red-200 p-4 shadow-2xs">
                 <div className="text-[11px] font-bold uppercase tracking-wider text-red-800">
