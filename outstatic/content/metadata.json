@@ -1,6 +1,6 @@
 {
-  "commit": "32a6ae746e9df1e12e76e2f03b15c07b254886c1",
-  "generated": "2026-12-02T11:08:49.528Z",
+  "commit": "6cd994dff7f0cb8b5529cd968bf3af3c29ff0f32",
+  "generated": "2026-12-02T11:12:36.937Z",
   "metadata": [
     {
       "__outstatic": {
@@ -157,22 +157,6 @@
       "slug": "have-you-met-nelson",
       "status": "published",
       "title": "🐾 Have you met Nelson? 🐾"
-    },
-    {
-      "__outstatic": {
-        "commit": "32a6ae746e9df1e12e76e2f03b15c07b254886c1",
-        "hash": "2973585170",
-        "path": "outstatic/content/news/test-of-system.mdx"
-      },
-      "author": {
-        "name": "Developer",
-        "picture": "https://avatars.githubusercontent.com/u/220572112?v=4"
-      },
-      "collection": "news",
-      "publishedAt": "2026-12-02T11:08:24.546Z",
-      "slug": "test-of-system",
-      "status": "draft",
-      "title": "Test of System"
     }
   ]
 }
