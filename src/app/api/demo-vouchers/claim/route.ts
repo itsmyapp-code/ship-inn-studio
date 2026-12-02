@@ -198,12 +198,95 @@ export async function POST(request: Request) {
 
     await saveClaims([newVoucher, ...claims])
 
+    // 5. Email the personal single-use QR voucher straight back to the subscriber via Resend
+    let emailed = false
+    try {
+      const { apiKey } = await resolveResendConfig()
+      if (apiKey) {
+        const qrImgUrl = `https://www.theshipinnporlockweir.co.uk/api/demo-vouchers/qr?code=${encodeURIComponent(newVoucher.code)}`
+        const voucherEmailHtml = `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /></head>
+<body style="margin:0; padding:0; background-color:#f1f5f9; font-family:Georgia, 'Times New Roman', serif; color:#1e293b;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9; padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; width:100%; background-color:#ffffff; border-radius:16px; overflow:hidden; border:2px solid #d97706;">
+          <tr>
+            <td align="center" style="background-color:#0a192f; padding:26px 24px; border-bottom:4px solid #d97706;">
+              <img src="https://www.theshipinnporlockweir.co.uk/icons/ship-inn-email-logo.png" alt="The Ship Inn" width="66" height="66" style="display:block; margin:0 auto 10px auto; background:#ffffff; border-radius:50%; padding:5px;" />
+              <p style="margin:0 0 6px 0; font-family:Arial, Helvetica, sans-serif; font-size:10px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:#fcd34d;">
+                ${campaignName.replace(/</g, '&lt;')}
+              </p>
+              <h1 style="margin:0; font-family:Georgia, serif; font-size:26px; color:#ffffff;">
+                Your Personal &pound;${amount.toFixed(2)} Voucher
+              </h1>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="padding:26px 24px; background-color:#FAF6E9;">
+              <p style="margin:0 0 14px 0; font-family:Arial, Helvetica, sans-serif; font-size:13px; color:#334155; line-height:1.5;">
+                Keep this email handy and show the QR code below at the bar at <strong>The Ship Inn, Porlock Weir</strong> to redeem your <strong>&pound;${amount.toFixed(2)}</strong> offer!
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="background-color:#ffffff; border:2px solid #cbd5e1; border-radius:12px; margin:0 auto 14px auto;">
+                <tr>
+                  <td align="center" style="padding:14px;">
+                    <img src="${qrImgUrl}" alt="Personal QR Code ${newVoucher.code}" width="180" height="180" style="display:block; width:180px; height:180px;" />
+                    <p style="margin:8px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:10px; font-weight:bold; color:#0a192f; letter-spacing:1px;">
+                      SHOW AT BAR TO SCAN
+                    </p>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 6px 0; font-family:monospace; font-size:18px; font-weight:bold; color:#0a192f;">
+                ${newVoucher.code}
+              </p>
+              <p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#64748b;">
+                Strictly 1-use personal voucher for ${email} &bull; Valid until <strong>${newVoucher.expiresAt}</strong>
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td align="center" style="background-color:#0a192f; padding:16px 20px; font-family:Arial, Helvetica, sans-serif; font-size:11px; color:#94a3b8;">
+              The Ship Inn, Porlock Weir, TA24 8PB &nbsp;|&nbsp; Tel: 01643 863288 &nbsp;|&nbsp;
+              <a href="https://www.theshipinnporlockweir.co.uk" style="color:#fcd34d; text-decoration:none;">www.theshipinnporlockweir.co.uk</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`
+
+        const sendRes = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            from: 'The Ship Inn Porlock Weir <hello@theshipinnporlockweir.co.uk>',
+            to: [email],
+            subject: `Your Personal £${amount.toFixed(2)} Voucher for The Ship Inn (${newVoucher.code})`,
+            html: voucherEmailHtml
+          })
+        })
+        if (sendRes.ok) emailed = true
+      }
+    } catch (mailErr) {
+      console.error('Failed to email claimed promo voucher:', mailErr)
+    }
+
     return NextResponse.json({
       success: true,
       alreadyClaimed: false,
+      emailed,
       voucher: newVoucher,
       claimsUsed: campaignClaimsCount + 1,
-      message: `Your personal £${amount.toFixed(2)} voucher (${newVoucher.code}) is ready! Show this QR code at the bar.`
+      message: emailed
+        ? `Your personal £${amount.toFixed(2)} voucher (${newVoucher.code}) is ready — and we've emailed a copy straight to ${email}!`
+        : `Your personal £${amount.toFixed(2)} voucher (${newVoucher.code}) is ready! Show this QR code at the bar.`
     })
   } catch (err: any) {
     console.error('Promo claim error:', err)
