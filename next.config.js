@@ -11,6 +11,20 @@ const nextConfig = {
     ],
     formats: ['image/avif', 'image/webp'],
   },
+  async redirects() {
+    return [
+      {
+        source: '/xmas-preview-7924',
+        destination: '/christmas',
+        permanent: true,
+      },
+      {
+        source: '/xmas-preview-7924/:path*',
+        destination: '/christmas',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       {

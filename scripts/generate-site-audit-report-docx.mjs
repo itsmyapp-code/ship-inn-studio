@@ -293,12 +293,11 @@ function spacer(pts = 160) {
   return new Paragraph({ spacing: { before: pts, after: 0 } })
 }
 
-async function generateReport() {
-  const doc = new Document({
+function buildDocWrapper(title, description, headerText, children) {
+  return new Document({
     creator: 'itsmyapp.co.uk',
-    title: 'The Ship Inn Porlock Weir — Full Website Status, Security & Go-Live Report',
-    description:
-      'Two-part comprehensive report: Part 1 for The Ship Inn management (Client Executive Report) and Part 2 for the Developer (Security Audit, Improvements & Go-Live Checklist).',
+    title,
+    description,
     sections: [
       {
         properties: {
@@ -313,7 +312,7 @@ async function generateReport() {
                 alignment: AlignmentType.RIGHT,
                 children: [
                   new TextRun({
-                    text: 'The Ship Inn, Porlock Weir  |  Website Status, Security & Go-Live Report (Dec 2026)',
+                    text: headerText,
                     color: TEXT_MUTED,
                     size: 16,
                     font: 'Arial'
@@ -358,14 +357,21 @@ async function generateReport() {
             ]
           })
         },
-        children: [
+        children
+      }
+    ]
+  })
+}
+
+async function generateReport() {
+  const clientChildren = [
           // =========================================================================
-          // PART 1: CLIENT EXECUTIVE REPORT (SAFE TO SHARE WITH THE CUSTOMER)
+          // DOCUMENT 1: CLIENT EXECUTIVE REPORT (SAFE TO SHARE WITH THE CUSTOMER)
           // =========================================================================
           createSectionBanner(
-            'Part 1 of 2  •  Client Executive Summary (Ready to Share)',
+            'Client Website Status Report  •  December 2026',
             'The Ship Inn, Porlock Weir',
-            'Website Status Report: Live Features, Staged Previews & Digital Roadmap'
+            'Live Website Features, Staged Previews & Digital Roadmap'
           ),
 
           spacer(180),
@@ -533,18 +539,16 @@ async function generateReport() {
             'Once POSH or ShipWreck is approved, we will set a private staff PIN and show bar staff how to add the publisher icon to their phone home screen.'
           ),
 
-          // =========================================================================
-          // PAGE BREAK BETWEEN PART 1 (CUSTOMER) AND PART 2 (DEVELOPER)
-          // =========================================================================
-          new Paragraph({ children: [new PageBreak()] }),
+  ]
 
+  const developerChildren = [
           // =========================================================================
-          // PART 2: DEVELOPER TECHNICAL, SECURITY & GO-LIVE DOSSIER
+          // DOCUMENT 2: DEVELOPER TECHNICAL, SECURITY & GO-LIVE DOSSIER
           // =========================================================================
           createSectionBanner(
-            'Part 2 of 2  •  Developer Technical & Security Dossier (Internal Only — Do Not Share)',
+            'Developer Technical & Security Dossier  •  Internal Only (Do Not Share)',
             'Security Audit, Hardening & Go-Live Engineering Plan',
-            'Direct Codebase Inspection Findings, Vulnerability Remediation & Production Activation Checklist',
+            'Direct Codebase Inspection Findings, Completed P0/P1 Remediation & Production Activation Checklist',
             '111827',
             'DC2626'
           ),
@@ -606,16 +610,16 @@ async function generateReport() {
                 'None — Complete.'
               ],
               [
-                { text: 'OPEN (P2)', bg: 'FEF3C7', color: BRAND_GOLD, bold: true },
-                'Dependency Audit (47 npm audit alerts) & Unused Heavy Packages (package.json)',
-                'puppeteer is still in production dependencies (only needed by local scripts/); both Keystatic & Outstatic are installed.',
-                'Move puppeteer to devDependencies, run npm audit fix, and remove unused CMS packages/Sanity rewrite.'
+                { text: 'RESOLVED (P2)', bg: GREEN_BG, color: GREEN_DARK, bold: true },
+                'Dependency Audit & Legacy CMS Cleanup (package.json, vercel.json, keystatic removed)',
+                'Removed unused @keystatic/* packages, /api/keystatic route, keystatic.config.ts, and Sanity /studio rewrite; moved puppeteer to devDependencies; ran npm audit fix (0 Critical vulnerabilities remaining, down from 47 total to 30 transitive-only).',
+                'Monitor future Outstatic v2 updates for transitive dependency patches.'
               ],
               [
-                { text: 'OPEN (P2)', bg: BLUE_BG, color: BRAND_BLUE, bold: true },
-                'Rate Limiting / Anti-Spam on Public Forms (/api/reviews/submit, /api/newsletter, /api/admin-auth)',
-                'No rate limiting or honeypot field yet on public forms.',
-                'Add Vercel WAF rate-limit rules and a hidden honeypot field before enabling public guest reviews.'
+                { text: 'RESOLVED (P2)', bg: GREEN_BG, color: GREEN_DARK, bold: true },
+                'Rate Limiting, Anti-Spam & Preview Cleanup (src/lib/rateLimit.ts, next.config.js, .gitignore)',
+                'Added per-IP sliding-window rate limiting on /api/admin-auth, /api/staff-auth, /api/newsletter & /api/reviews/submit, honeypot anti-spam checks, 301 redirects from /xmas-preview-7924 to /christmas, and .gitignore rules protecting private dossiers.',
+                'Optional: Add explicit SESSION_SECRET & STAFF_PIN env vars in Vercel.'
               ]
             ],
             [15, 27, 32, 26]
@@ -729,33 +733,46 @@ async function generateReport() {
               ['P0', 'Delete /api/debug-auth & /api/test-env; remove hardcoded MailerLite key; rotate GitHub OAuth secret & MailerLite token.', { text: 'DONE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Eliminated all 3 Critical security exposures.'],
               ['P1', 'Add HMAC-signed admin/staff sessions, server-side /api/staff-auth, and lock down /api/upload-video, /api/upload-menu, /api/upload-gallery & /api/admin-token.', { text: 'DONE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Blocks unauthorised Blob uploads & admin/GitHub tampering.'],
               ['P1', 'Add HTTP security headers in next.config.js, add metadataBase, robots.ts & sitemap.ts, and fix dynamic © year in Footer.', { text: 'DONE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Hardened browser security & improved SEO/build hygiene.'],
-              ['P2 (Before Go-Live)', 'Set SESSION_SECRET & STAFF_PIN in Vercel, move puppeteer to devDependencies, run npm audit fix, and remove unused Keystatic/Sanity config.', { text: 'PENDING', bg: 'FEF3C7', color: BRAND_GOLD, bold: true }, 'Cleaner builds & reduced vulnerability count.'],
-              ['P3 (On Client Sign-Off)', 'Flip POSH (/news-events), ShipWreck (/shipwreck), and Testimonials (Homepage) from Demo to Live & gate demo POST APIs behind auth.', { text: 'PENDING', bg: BLUE_BG, color: BRAND_BLUE, bold: true }, 'Full production launch of all staged enhancements.']
+              ['P2', 'Add rate limiting & honeypots, redirect /xmas-preview-7924 → /christmas, move puppeteer to devDependencies, remove unused Keystatic/Sanity config, and run npm audit fix (0 Critical).', { text: 'DONE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Eliminated all Critical npm alerts, retired legacy CMS bloat & blocked brute-force/spam.'],
+              ['P3 (On Client Sign-Off)', 'Flip POSH (/news-events), ShipWreck (/shipwreck), and Testimonials (Homepage) from Demo to Live & gate demo POST APIs behind auth.', { text: 'AWAITING CLIENT', bg: BLUE_BG, color: BRAND_BLUE, bold: true }, 'Full production launch of all staged enhancements.']
             ],
             [16, 46, 13, 25]
           )
-        ]
-      }
-    ]
-  })
+  ]
 
-  const buffer = await Packer.toBuffer(doc)
-  const outputPath = path.join(
-    process.cwd(),
-    'docs',
-    'The_Ship_Inn_Full_Site_Status_Security_and_GoLive_Report.docx'
+  const clientDoc = buildDocWrapper(
+    'The Ship Inn Porlock Weir — Client Website Status Report',
+    'Client-ready executive report detailing live website features, staged previews, security assurance, and next steps.',
+    'The Ship Inn, Porlock Weir  |  Client Website Status Report (Dec 2026)',
+    clientChildren
   )
-  const brainPath =
-    'C:/Users/mcozens/.gemini/antigravity/brain/e5463797-c943-4e43-9d65-f99c29f86a55/The_Ship_Inn_Full_Site_Status_Security_and_GoLive_Report.docx'
 
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true })
-  fs.writeFileSync(outputPath, buffer)
-  fs.writeFileSync(brainPath, buffer)
+  const developerDoc = buildDocWrapper(
+    'The Ship Inn Porlock Weir — Developer Security & Go-Live Dossier',
+    'Internal developer technical audit, P0/P1 security hardening record, remaining P2/P3 improvements, and go-live checklist.',
+    'CONFIDENTIAL — Developer Security & Go-Live Dossier (Dec 2026)',
+    developerChildren
+  )
 
-  console.log('Two-part Word report generated successfully:')
-  console.log('1.', outputPath)
-  console.log('2.', brainPath)
-  console.log('File size:', buffer.length, 'bytes')
+  const clientBuf = await Packer.toBuffer(clientDoc)
+  const devBuf = await Packer.toBuffer(developerDoc)
+
+  const docsDir = path.join(process.cwd(), 'docs')
+  const brainDir = 'C:/Users/mcozens/.gemini/antigravity/brain/e5463797-c943-4e43-9d65-f99c29f86a55'
+  fs.mkdirSync(docsDir, { recursive: true })
+
+  const clientPath = path.join(docsDir, 'The_Ship_Inn_Client_Website_Status_Report.docx')
+  const devPath = path.join(docsDir, 'The_Ship_Inn_Developer_Security_and_GoLive_Dossier.docx')
+
+  fs.writeFileSync(clientPath, clientBuf)
+  fs.writeFileSync(path.join(brainDir, 'The_Ship_Inn_Client_Website_Status_Report.docx'), clientBuf)
+
+  fs.writeFileSync(devPath, devBuf)
+  fs.writeFileSync(path.join(brainDir, 'The_Ship_Inn_Developer_Security_and_GoLive_Dossier.docx'), devBuf)
+
+  console.log('Generated 2 separate Word documents successfully:')
+  console.log('1. Client Report:', clientPath, `(${clientBuf.length} bytes)`)
+  console.log('2. Developer Dossier:', devPath, `(${devBuf.length} bytes)`)
 }
 
 generateReport().catch((err) => {

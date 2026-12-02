@@ -6,6 +6,7 @@ import {
   isStaffOrAdminAuthenticated,
   safeCompare
 } from '@/lib/adminAuth'
+import { checkRateLimit } from '@/lib/rateLimit'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +24,9 @@ export async function GET() {
 
 // POST: Verify staff PIN server-side and set HTTP-only HMAC-signed session cookie
 export async function POST(request: Request) {
+  const limited = checkRateLimit(request, 'staff-auth', 15, 15 * 60 * 1000)
+  if (limited) return limited
+
   try {
     const body = await request.json().catch(() => null)
     const pin = typeof body?.pin === 'string' ? body.pin.trim() : ''

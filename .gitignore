@@ -14,3 +14,6 @@ yarn-error.log*
 node_modules
 .env*.local
 *.zip
+docs/*Developer*.docx
+docs/The_Ship_Inn_Full_Site_Status_Security_and_GoLive_Report.docx
+public/images/contact_sheet.pdf

@@ -1,10 +1,21 @@
 import { NextResponse } from 'next/server'
+import { checkRateLimit } from '@/lib/rateLimit'
 
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null)
-  const email = body?.email
+  const limited = checkRateLimit(request, 'newsletter', 5, 15 * 60 * 1000)
+  if (limited) return limited
 
-  if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 })
+  const body = await request.json().catch(() => null)
+
+  // Honeypot anti-spam check
+  if (body?.website || body?.company) {
+    return NextResponse.json({ success: true })
+  }
+
+  const email = typeof body?.email === 'string' ? body.email.trim() : ''
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return NextResponse.json({ error: 'Valid email address required' }, { status: 400 })
+  }
 
   try {
     const apiKey = process.env.MAILERLITE_API_KEY

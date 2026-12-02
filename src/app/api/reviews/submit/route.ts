@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { checkRateLimit } from '@/lib/rateLimit'
 import {
   Testimonial,
   readTestimonials,
@@ -10,8 +11,16 @@ import {
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: Request) {
+  const limited = checkRateLimit(request, 'reviews-submit', 5, 15 * 60 * 1000)
+  if (limited) return limited
+
   try {
     const body = await request.json()
+
+    // Honeypot anti-spam check
+    if (body?.website || body?.company) {
+      return NextResponse.json({ success: true, message: 'Thank you for your review!' })
+    }
     const {
       title,
       name,
