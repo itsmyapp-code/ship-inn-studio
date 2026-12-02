@@ -18,7 +18,7 @@ try {
   if (typeof register === 'function') {
     register(Helvetica, HelveticaBold, TimesBold, TimesRoman)
   }
-} catch (e) {
+} catch {
   // Already registered or fallback
 }
 
@@ -40,11 +40,11 @@ function getBlobToken(): string | undefined {
 function safePdf(str: any): string {
   if (!str) return ''
   return String(str)
-    .replace(/[\u2022\u2023\u25E6\u2043\u2219]/g, '|') // bullets
-    .replace(/[\u2018\u2019]/g, "'") // curly single quotes
-    .replace(/[\u201C\u201D]/g, '"') // curly double quotes
-    .replace(/[\u2013\u2014]/g, '-') // en/em dashes
-    .replace(/[^\x20-\x7E]/g, '') // remove emojis, multibyte unicode
+    .replace(/[\u2022\u2023\u25E6\u2043\u2219]/g, '|')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/[^\x20-\x7E]/g, '')
     .trim()
 }
 
@@ -105,78 +105,80 @@ export async function GET() {
     const pageWidth = 595.28
     const pageHeight = 841.89
 
-    // Dark nautical page background
-    doc.rect(0, 0, pageWidth, pageHeight).fill('#05080f')
-
-    // Gold decorative border
+    // Clear / printer-friendly page background (no dark fill)
+    // Classic maritime navy outer border + warm gold inner hairline
     doc
       .rect(20, 20, pageWidth - 40, pageHeight - 40)
       .lineWidth(2)
-      .strokeColor('#d97706')
+      .strokeColor('#0a192f')
       .stroke()
 
     doc
-      .rect(24, 24, pageWidth - 48, pageHeight - 48)
-      .lineWidth(0.5)
+      .rect(25, 25, pageWidth - 50, pageHeight - 50)
+      .lineWidth(0.75)
       .strokeColor('#b45309')
       .stroke()
 
-    // Header Logo (Converted dynamically with Sharp)
+    // Header Logo (sits seamlessly on clear background)
     const logoWebpPath = path.join(process.cwd(), 'public', 'images', 'the_ship_inn2.webp')
     if (fs.existsSync(logoWebpPath)) {
       try {
-        const logoPngBuffer = await sharp(logoWebpPath).resize(150, 150).png().toBuffer()
-        doc.image(logoPngBuffer, pageWidth / 2 - 24, 32, { width: 48, height: 48 })
+        const logoPngBuffer = await sharp(logoWebpPath).resize(160, 160).png().toBuffer()
+        doc.image(logoPngBuffer, pageWidth / 2 - 26, 32, { width: 52, height: 52 })
       } catch (logoErr) {
         console.warn('Could not embed logo in PDF:', logoErr)
       }
     }
 
-    // Header Typography (Strictly ASCII safe)
-    let currentY = 90
+    // Header Typography (High-contrast ink for clear/white background)
+    let currentY = 92
     doc
       .font('Helvetica-Bold')
       .fontSize(9)
-      .fillColor('#f59e0b')
+      .fillColor('#b45309')
       .text('THE SHIP INN  |  PORLOCK WEIR QUAYSIDE', 30, currentY, {
+        width: pageWidth - 60,
         align: 'center',
         characterSpacing: 2
       })
 
-    currentY += 16
+    currentY += 15
     doc
       .font('Times-Bold')
       .fontSize(22)
-      .fillColor('#fef3c7')
+      .fillColor('#0a192f')
       .text('SHIPWRECK MUSIC FESTIVAL 2027', 30, currentY, {
+        width: pageWidth - 60,
         align: 'center'
       })
 
     currentY += 26
     doc
       .font('Helvetica-Bold')
-      .fontSize(10)
-      .fillColor('#38bdf8')
+      .fontSize(10.5)
+      .fillColor('#1d4ed8')
       .text('Friday 4th - Sunday 6th June 2027', 30, currentY, {
+        width: pageWidth - 60,
         align: 'center'
       })
 
-    currentY += 14
+    currentY += 15
     doc
       .font('Helvetica')
       .fontSize(8)
-      .fillColor('#94a3b8')
+      .fillColor('#475569')
       .text('Free Quayside Admission  |  3 Stages  |  Exmoor Ales & Porlock Bay Oysters', 30, currentY, {
+        width: pageWidth - 60,
         align: 'center'
       })
 
-    currentY += 12
-    // Divider line
+    currentY += 13
+    // Gold divider line
     doc
       .moveTo(40, currentY)
       .lineTo(pageWidth - 40, currentY)
       .lineWidth(1)
-      .strokeColor('#d97706')
+      .strokeColor('#b45309')
       .stroke()
 
     currentY += 16
@@ -197,23 +199,23 @@ export async function GET() {
     const renderDaySection = (x: number, y: number, title: string, sub: string, items: any[]) => {
       let curY = y
 
-      // Section Header Banner
-      doc.rect(x, curY, colWidth, 20).fill('#0f172a')
-      doc.rect(x, curY, colWidth, 20).strokeColor('#d97706').lineWidth(0.5).stroke()
+      // Section Header Banner (clean outline + subtle light tint)
+      doc.rect(x, curY, colWidth, 21).fill('#f1f5f9')
+      doc.rect(x, curY, colWidth, 21).strokeColor('#0a192f').lineWidth(0.75).stroke()
 
       doc
         .font('Times-Bold')
         .fontSize(11)
-        .fillColor('#fbbf24')
+        .fillColor('#0a192f')
         .text(safePdf(title), x + 8, curY + 4, { width: colWidth - 70 })
 
       doc
         .font('Helvetica-Bold')
         .fontSize(7.5)
-        .fillColor('#38bdf8')
-        .text(safePdf(sub), x + colWidth - 65, curY + 5, { width: 55, align: 'right' })
+        .fillColor('#b45309')
+        .text(safePdf(sub), x + colWidth - 65, curY + 6, { width: 57, align: 'right' })
 
-      curY += 26
+      curY += 27
 
       if (items.length === 0) {
         doc
@@ -225,22 +227,21 @@ export async function GET() {
       }
 
       for (const b of items) {
-        // Band box
-        doc.rect(x, curY, colWidth, 48).fill('#090e17')
-        doc.rect(x, curY, colWidth, 48).strokeColor('#1e293b').lineWidth(0.5).stroke()
+        // Clear/white card with crisp slate border
+        doc.rect(x, curY, colWidth, 48).strokeColor('#cbd5e1').lineWidth(0.75).stroke()
 
         // Band Name
         doc
           .font('Times-Bold')
           .fontSize(10.5)
-          .fillColor('#ffffff')
-          .text(safePdf(b.bandName), x + 8, curY + 5, { width: colWidth - 85 })
+          .fillColor('#0a192f')
+          .text(safePdf(b.bandName), x + 8, curY + 5, { width: colWidth - 108 })
 
         if (b.isHeadline) {
           doc
             .font('Helvetica-Bold')
             .fontSize(6)
-            .fillColor('#f59e0b')
+            .fillColor('#b45309')
             .text('[HEADLINE ACT]', x + 8, curY + 17)
         }
 
@@ -249,7 +250,7 @@ export async function GET() {
         doc
           .font('Helvetica-Bold')
           .fontSize(7)
-          .fillColor('#fbbf24')
+          .fillColor('#b45309')
           .text(cleanSlot, x + colWidth - 110, curY + 5, {
             width: 102,
             align: 'right'
@@ -259,9 +260,9 @@ export async function GET() {
         const cleanStage = safePdf(b.stage) || 'The Quay Stage'
         const cleanGenre = safePdf(b.genre) || 'Maritime Folk'
         doc
-          .font('Helvetica')
+          .font('Helvetica-Bold')
           .fontSize(7)
-          .fillColor('#94a3b8')
+          .fillColor('#334155')
           .text(
             `${cleanStage}  |  ${cleanGenre}`,
             x + 8,
@@ -271,11 +272,11 @@ export async function GET() {
 
         // Description preview
         const cleanDesc = safePdf(b.description)
-        const shortDesc = cleanDesc.slice(0, 65) + (cleanDesc.length > 65 ? '...' : '')
+        const shortDesc = cleanDesc.slice(0, 68) + (cleanDesc.length > 68 ? '...' : '')
         doc
           .font('Helvetica')
-          .fontSize(6)
-          .fillColor('#64748b')
+          .fontSize(6.2)
+          .fillColor('#475569')
           .text(shortDesc, x + 8, curY + 36, { width: colWidth - 16 })
 
         curY += 53
@@ -296,11 +297,11 @@ export async function GET() {
     y2 += 8
     y2 = renderDaySection(col2X, y2, 'Additional Acts & Sessions', 'TBC', tbcBands)
 
-    // Bottom Hospitality Strip
+    // Bottom Hospitality Strip (clear/light tint for clean printing)
     const footerY = 718
 
-    doc.rect(38, footerY, pageWidth - 76, 52).fill('#0f172a')
-    doc.rect(38, footerY, pageWidth - 76, 52).strokeColor('#d97706').lineWidth(0.5).stroke()
+    doc.rect(38, footerY, pageWidth - 76, 52).fill('#f8fafc')
+    doc.rect(38, footerY, pageWidth - 76, 52).strokeColor('#b45309').lineWidth(0.75).stroke()
 
     const perkW = (pageWidth - 76) / 3
 
@@ -308,36 +309,36 @@ export async function GET() {
     doc
       .font('Helvetica-Bold')
       .fontSize(7.5)
-      .fillColor('#fbbf24')
+      .fillColor('#0a192f')
       .text('16 GUEST REAL ALES', 38 + 10, footerY + 8)
     doc
       .font('Helvetica')
       .fontSize(6.5)
-      .fillColor('#cbd5e1')
+      .fillColor('#334155')
       .text('Exmoor real ales and cloudy farmhouse ciders across indoor & outdoor quayside bars.', 38 + 10, footerY + 20, { width: perkW - 20 })
 
     // Perk 2
     doc
       .font('Helvetica-Bold')
       .fontSize(7.5)
-      .fillColor('#fbbf24')
+      .fillColor('#0a192f')
       .text('PORLOCK BAY OYSTERS', 38 + perkW + 10, footerY + 8)
     doc
       .font('Helvetica')
       .fontSize(6.5)
-      .fillColor('#cbd5e1')
+      .fillColor('#334155')
       .text('Freshly shucked local oysters and quayside spit-roasted Exmoor lamb served daily.', 38 + perkW + 10, footerY + 20, { width: perkW - 20 })
 
     // Perk 3
     doc
       .font('Helvetica-Bold')
       .fontSize(7.5)
-      .fillColor('#fbbf24')
+      .fillColor('#0a192f')
       .text('HIGH TIDE SESSIONS', 38 + perkW * 2 + 10, footerY + 8)
     doc
       .font('Helvetica')
       .fontSize(6.5)
-      .fillColor('#cbd5e1')
+      .fillColor('#334155')
       .text('Torchlit quayside acoustic sessions as high tide fills the harbour basin each evening.', 38 + perkW * 2 + 10, footerY + 20, { width: perkW - 20 })
 
     // Bottom Copyright & Live Stamp (Explicit width inside Page 1)
@@ -348,7 +349,7 @@ export async function GET() {
       .text(
         `The Ship Inn, Porlock Weir, Somerset, TA24 8PB | Tel: 01643 863288 | www.theshipinnporlockweir.co.uk | Live Generated: ${new Date().toLocaleDateString('en-GB')}`,
         30,
-        footerY + 56,
+        footerY + 58,
         { width: pageWidth - 60, align: 'center', lineBreak: false }
       )
 
