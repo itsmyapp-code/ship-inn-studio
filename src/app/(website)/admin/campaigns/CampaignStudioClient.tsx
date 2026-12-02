@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import {
   CAMPAIGN_PRESETS,
@@ -46,9 +46,84 @@ export default function CampaignStudioClient() {
   const [sendingTest, setSendingTest] = useState(false)
   const [sendingBroadcast, setSendingBroadcast] = useState(false)
   const [syncingContacts, setSyncingContacts] = useState(false)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [useSchedule, setUseSchedule] = useState(false)
   const [scheduledAt, setScheduledAt] = useState('')
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+
+  const compressImageForEmail = (file: File): Promise<Blob> => {
+    return new Promise((resolve) => {
+      const img = new Image()
+      const objectUrl = URL.createObjectURL(file)
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl)
+        const maxWidth = 1200
+        let { width, height } = img
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width)
+          width = maxWidth
+        }
+        const canvas = document.createElement('canvas')
+        canvas.width = width
+        canvas.height = height
+        const ctx = canvas.getContext('2d')
+        if (!ctx) {
+          resolve(file)
+          return
+        }
+        ctx.drawImage(img, 0, 0, width, height)
+        canvas.toBlob(
+          (blob) => {
+            resolve(blob || file)
+          },
+          'image/jpeg',
+          0.86
+        )
+      }
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl)
+        resolve(file)
+      }
+      img.src = objectUrl
+    })
+  }
+
+  const handleUploadPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploadingImage(true)
+    setFeedback(null)
+
+    try {
+      const optimizedBlob = await compressImageForEmail(file)
+      const formData = new FormData()
+      const cleanName = file.name.replace(/\.[^/.]+$/, '') + '.jpg'
+      formData.append('file', optimizedBlob, cleanName)
+
+      const res = await fetch('/api/admin/campaigns/upload-image', {
+        method: 'POST',
+        body: formData
+      })
+      const data = await res.json()
+
+      if (res.ok && data.success && data.url) {
+        setDraft((prev) => ({ ...prev, heroImageUrl: data.url }))
+        setFeedback({
+          type: 'success',
+          text: 'Photo uploaded & optimised for Outlook, Gmail & Apple Mail!'
+        })
+      } else {
+        setFeedback({ type: 'error', text: data.error || 'Could not upload photo.' })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error uploading photo.' })
+    } finally {
+      setUploadingImage(false)
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
 
   const handleSyncContacts = async () => {
     setSyncingContacts(true)
@@ -348,9 +423,49 @@ export default function CampaignStudioClient() {
               </div>
             </div>
 
-            {/* Hero Image Presets */}
+            {/* Hero Image Upload & Presets */}
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">Hero Image</label>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-bold text-slate-700">Email Banner Photo</label>
+                {draft.heroImageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setDraft({ ...draft, heroImageUrl: '' })}
+                    className="text-[11px] font-semibold text-slate-400 hover:text-red-600 transition cursor-pointer"
+                  >
+                    ✕ Remove Photo
+                  </button>
+                )}
+              </div>
+
+              {/* Hidden native phone/PC photo picker */}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadPhoto}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                disabled={uploadingImage}
+                onClick={() => fileInputRef.current?.click()}
+                className="w-full mb-2.5 min-h-[44px] px-4 py-2.5 rounded-xl border-2 border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100/80 text-blue-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
+              >
+                {uploadingImage ? (
+                  <>
+                    <span className="inline-block w-4 h-4 border-2 border-blue-700 border-t-transparent rounded-full animate-spin" />
+                    <span>Optimising &amp; Uploading Photo…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>📷</span>
+                    <span>Choose Photo from Phone or PC</span>
+                  </>
+                )}
+              </button>
+
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {HERO_PRESETS.map((preset) => (
                   <button
@@ -371,7 +486,7 @@ export default function CampaignStudioClient() {
                 type="url"
                 value={draft.heroImageUrl}
                 onChange={(e) => setDraft({ ...draft, heroImageUrl: e.target.value })}
-                placeholder="https://..."
+                placeholder="Or paste an image web link (https://...)"
                 className="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-700 focus:outline-none focus:bg-white focus:border-blue-600"
               />
             </div>
