@@ -1282,24 +1282,35 @@ export default function VoucherDemoClient() {
               : 'Custom Range'
 
     const ps = reportData.periodSummary
+    const activeRangeLabelCsv =
+      reportFrom === reportData.todayStr && reportTo === reportData.todayStr
+        ? 'Today'
+        : reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
+          ? 'This Week'
+          : reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
+            ? 'This Month'
+            : reportFrom === '2025-01-01' && reportTo === '2027-12-31'
+              ? 'All Time'
+              : 'Custom Range'
+    const p = ps.period
     const summaryLines: string[] = [
       '',
-      csvCell('FINANCIAL & VAT RECONCILIATION SUMMARY (GBP)'),
-      ['Metric', 'Today', 'This Week', 'This Month', `Selected Period (${formatDateUk(reportFrom)} - ${formatDateUk(reportTo)})`]
+      csvCell(`FINANCIAL & VAT SUMMARY — ${activeRangeLabelCsv.toUpperCase()} (${formatDateUk(reportFrom)} - ${formatDateUk(reportTo)})`),
+      ['Metric', `${activeRangeLabelCsv} (${formatDateUk(reportFrom)} - ${formatDateUk(reportTo)}) (GBP)`]
         .map(csvCell)
         .join(','),
-      ['Paid Online (Stripe - Gross)', ps.today.stripeSold.toFixed(2), ps.week.stripeSold.toFixed(2), ps.month.stripeSold.toFixed(2), ps.period.stripeSold.toFixed(2)].map(csvCell).join(','),
-      ['Est. Stripe Fees (1.5% + 20p/sale)', ps.today.stripeFees.toFixed(2), ps.week.stripeFees.toFixed(2), ps.month.stripeFees.toFixed(2), ps.period.stripeFees.toFixed(2)].map(csvCell).join(','),
-      ['Est. Net Paid to Stripe Bank Account', ps.today.stripeNetPayout.toFixed(2), ps.week.stripeNetPayout.toFixed(2), ps.month.stripeNetPayout.toFixed(2), ps.period.stripeNetPayout.toFixed(2)].map(csvCell).join(','),
-      ['Paid at Bar (Walk-in Cash / Card)', ps.today.barSold.toFixed(2), ps.week.barSold.toFixed(2), ps.month.barSold.toFixed(2), ps.period.barSold.toFixed(2)].map(csvCell).join(','),
-      ['Total Paid Vouchers Purchased', ps.today.paidSold.toFixed(2), ps.week.paidSold.toFixed(2), ps.month.paidSold.toFixed(2), ps.period.paidSold.toFixed(2)].map(csvCell).join(','),
-      ['Free / Comp Vouchers Issued', ps.today.freeIssued.toFixed(2), ps.week.freeIssued.toFixed(2), ps.month.freeIssued.toFixed(2), ps.period.freeIssued.toFixed(2)].map(csvCell).join(','),
-      ['Redeemed - Food & Drink', ps.today.food.toFixed(2), ps.week.food.toFixed(2), ps.month.food.toFixed(2), ps.period.food.toFixed(2)].map(csvCell).join(','),
-      ['Redeemed - Drink Only', ps.today.drink.toFixed(2), ps.week.drink.toFixed(2), ps.month.drink.toFixed(2), ps.period.drink.toFixed(2)].map(csvCell).join(','),
-      ['Redeemed - Accommodation', ps.today.acc.toFixed(2), ps.week.acc.toFixed(2), ps.month.acc.toFixed(2), ps.period.acc.toFixed(2)].map(csvCell).join(','),
-      ['Total Redeemed (All Methods)', ps.today.totalRedeemed.toFixed(2), ps.week.totalRedeemed.toFixed(2), ps.month.totalRedeemed.toFixed(2), ps.period.totalRedeemed.toFixed(2)].map(csvCell).join(','),
-      ['Campaign Promo Discounts Redeemed', ps.today.promoRedeemed.toFixed(2), ps.week.promoRedeemed.toFixed(2), ps.month.promoRedeemed.toFixed(2), ps.period.promoRedeemed.toFixed(2)].map(csvCell).join(','),
-      ['UK VAT @ 20% on Paid Sales (1/6th of Gross — SPV)', ps.today.vatOnPaidSalesSpv.toFixed(2), ps.week.vatOnPaidSalesSpv.toFixed(2), ps.month.vatOnPaidSalesSpv.toFixed(2), ps.period.vatOnPaidSalesSpv.toFixed(2)].map(csvCell).join(','),
+      ['Paid Online (Stripe - Gross)', p.stripeSold.toFixed(2)].map(csvCell).join(','),
+      ['Est. Stripe Fees (1.5% + 20p/sale)', p.stripeFees.toFixed(2)].map(csvCell).join(','),
+      ['Est. Net Paid to Stripe Bank Account', p.stripeNetPayout.toFixed(2)].map(csvCell).join(','),
+      ['Paid at Bar (Walk-in Cash / Card)', p.barSold.toFixed(2)].map(csvCell).join(','),
+      ['Total Paid Vouchers Purchased', p.paidSold.toFixed(2)].map(csvCell).join(','),
+      ['Free / Comp Vouchers Issued', p.freeIssued.toFixed(2)].map(csvCell).join(','),
+      ['Redeemed - Food & Drink', p.food.toFixed(2)].map(csvCell).join(','),
+      ['Redeemed - Drink Only', p.drink.toFixed(2)].map(csvCell).join(','),
+      ['Redeemed - Accommodation', p.acc.toFixed(2)].map(csvCell).join(','),
+      ['Total Redeemed (All Methods)', p.totalRedeemed.toFixed(2)].map(csvCell).join(','),
+      ['Campaign Promo Discounts Redeemed', p.promoRedeemed.toFixed(2)].map(csvCell).join(','),
+      ['UK VAT @ 20% on Paid Sales (1/6th of Gross — SPV)', p.vatOnPaidSalesSpv.toFixed(2)].map(csvCell).join(','),
       '',
       csvCell('LIVE BALANCE SHEET - OUTSTANDING LIABILITY (WE OWE CUSTOMERS)'),
       ['Paid Customer Debt (Unspent Valid Paid Vouchers)', reportData.paidOutstandingAll.toFixed(2)].map(csvCell).join(','),
@@ -1424,7 +1435,7 @@ export default function VoucherDemoClient() {
   <div class="header">
     <div>
       <h1>The Ship Inn, Porlock Weir — Gift Voucher Financial Report</h1>
-      <p>Live Balance Sheet, All-Period Sales &amp; Redemptions, UK VAT (20%) &amp; Filtered Master Ledger</p>
+      <p>Live Balance Sheet, ${esc(activeRangeLabel)} Sales &amp; Redemptions, UK VAT (20%) &amp; Filtered Master Ledger</p>
     </div>
     <div class="meta">
       <div><strong>Generated:</strong> ${esc(formatNowUk())}</div>
@@ -1457,34 +1468,31 @@ export default function VoucherDemoClient() {
     </div>
   </div>
 
-  <h2>2. All-Period Financial, Department &amp; UK VAT Reconciliation (GBP)</h2>
+  <h2>2. Financial, Department &amp; UK VAT Summary — ${esc(activeRangeLabel)} (${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))})</h2>
   <table>
     <thead>
       <tr>
-        <th style="width:38%;">Financial Metric</th>
-        <th class="num" style="width:14%;">Today<br/><span style="font-weight:400;font-size:7.5px;">${esc(formatDateUk(reportData.todayStr))}</span></th>
-        <th class="num" style="width:15%;">This Week<br/><span style="font-weight:400;font-size:7.5px;">${esc(formatDateUk(reportData.weekStartStr))}</span></th>
-        <th class="num" style="width:15%;">This Month<br/><span style="font-weight:400;font-size:7.5px;">${esc(formatDateUk(reportData.monthStartStr))}</span></th>
-        <th class="num" style="width:18%;background:#1e293b;color:#fcd34d;">${esc(activeRangeLabel)}<br/><span style="font-weight:400;font-size:7.5px;color:#e2e8f0;">${esc(formatDateUk(reportFrom))}–${esc(formatDateUk(reportTo))}</span></th>
+        <th style="width:72%;">Financial Metric</th>
+        <th class="num" style="width:28%;background:#1e293b;color:#fcd34d;">${esc(activeRangeLabel)}<br/><span style="font-weight:400;font-size:7.5px;color:#e2e8f0;">${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))}</span></th>
       </tr>
     </thead>
     <tbody>
-      <tr class="sec"><td colspan="5">Purchased &amp; Issued</td></tr>
-      <tr><td>Paid Online (Stripe — Gross)</td><td class="num">£${ps.today.stripeSold.toFixed(2)} (${ps.today.stripeCount})</td><td class="num">£${ps.week.stripeSold.toFixed(2)} (${ps.week.stripeCount})</td><td class="num">£${ps.month.stripeSold.toFixed(2)} (${ps.month.stripeCount})</td><td class="num"><strong>£${ps.period.stripeSold.toFixed(2)} (${ps.period.stripeCount})</strong></td></tr>
-      <tr><td style="color:#0369a1;">↳ Est. Net to Stripe Bank (after 1.5% + 20p)</td><td class="num" style="color:#0369a1;font-weight:700;">£${ps.today.stripeNetPayout.toFixed(2)}</td><td class="num" style="color:#0369a1;font-weight:700;">£${ps.week.stripeNetPayout.toFixed(2)}</td><td class="num" style="color:#0369a1;font-weight:700;">£${ps.month.stripeNetPayout.toFixed(2)}</td><td class="num" style="color:#0369a1;font-weight:800;">£${ps.period.stripeNetPayout.toFixed(2)}</td></tr>
-      <tr><td>Paid at Bar (Walk-in Cash / Card)</td><td class="num">£${ps.today.barSold.toFixed(2)} (${ps.today.barCount})</td><td class="num">£${ps.week.barSold.toFixed(2)} (${ps.week.barCount})</td><td class="num">£${ps.month.barSold.toFixed(2)} (${ps.month.barCount})</td><td class="num"><strong>£${ps.period.barSold.toFixed(2)} (${ps.period.barCount})</strong></td></tr>
-      <tr class="tot"><td>Total Paid Vouchers Purchased</td><td class="num">£${ps.today.paidSold.toFixed(2)}</td><td class="num">£${ps.week.paidSold.toFixed(2)}</td><td class="num">£${ps.month.paidSold.toFixed(2)}</td><td class="num">£${ps.period.paidSold.toFixed(2)}</td></tr>
-      <tr><td>Free / Complimentary Vouchers Issued</td><td class="num">£${ps.today.freeIssued.toFixed(2)}</td><td class="num">£${ps.week.freeIssued.toFixed(2)}</td><td class="num">£${ps.month.freeIssued.toFixed(2)}</td><td class="num">£${ps.period.freeIssued.toFixed(2)}</td></tr>
+      <tr class="sec"><td colspan="2">Purchased &amp; Issued</td></tr>
+      <tr><td>Paid Online (Stripe — Gross)</td><td class="num"><strong>£${ps.period.stripeSold.toFixed(2)} (${ps.period.stripeCount})</strong></td></tr>
+      <tr><td style="color:#0369a1;padding-left:14px;">↳ Est. Net to Stripe Bank (after £${ps.period.stripeFees.toFixed(2)} fees @ 1.5% + 20p)</td><td class="num" style="color:#0369a1;font-weight:800;">£${ps.period.stripeNetPayout.toFixed(2)}</td></tr>
+      <tr><td>Paid at Bar (Walk-in Cash / Card)</td><td class="num"><strong>£${ps.period.barSold.toFixed(2)} (${ps.period.barCount})</strong></td></tr>
+      <tr class="tot"><td>Total Paid Vouchers Purchased</td><td class="num">£${ps.period.paidSold.toFixed(2)}</td></tr>
+      <tr><td>Free / Complimentary Vouchers Issued</td><td class="num">£${ps.period.freeIssued.toFixed(2)}</td></tr>
 
-      <tr class="sec"><td colspan="5">Redeemed by Department / Method</td></tr>
-      <tr><td>Food &amp; Drink</td><td class="num">£${ps.today.food.toFixed(2)}</td><td class="num">£${ps.week.food.toFixed(2)}</td><td class="num">£${ps.month.food.toFixed(2)}</td><td class="num">£${ps.period.food.toFixed(2)}</td></tr>
-      <tr><td>Drink Only</td><td class="num">£${ps.today.drink.toFixed(2)}</td><td class="num">£${ps.week.drink.toFixed(2)}</td><td class="num">£${ps.month.drink.toFixed(2)}</td><td class="num">£${ps.period.drink.toFixed(2)}</td></tr>
-      <tr><td>Accommodation</td><td class="num">£${ps.today.acc.toFixed(2)}</td><td class="num">£${ps.week.acc.toFixed(2)}</td><td class="num">£${ps.month.acc.toFixed(2)}</td><td class="num">£${ps.period.acc.toFixed(2)}</td></tr>
-      <tr class="tot"><td>Total Redeemed (All Departments)</td><td class="num">£${ps.today.totalRedeemed.toFixed(2)}</td><td class="num">£${ps.week.totalRedeemed.toFixed(2)}</td><td class="num">£${ps.month.totalRedeemed.toFixed(2)}</td><td class="num">£${ps.period.totalRedeemed.toFixed(2)}</td></tr>
-      <tr><td style="color:#9a3412;">↳ includes Email Campaign Promo Discounts</td><td class="num">£${ps.today.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.week.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.month.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.period.promoRedeemed.toFixed(2)}</td></tr>
+      <tr class="sec"><td colspan="2">Redeemed by Department / Method</td></tr>
+      <tr><td style="padding-left:14px;">Food &amp; Drink</td><td class="num">£${ps.period.food.toFixed(2)}</td></tr>
+      <tr><td style="padding-left:14px;">Drink Only</td><td class="num">£${ps.period.drink.toFixed(2)}</td></tr>
+      <tr><td style="padding-left:14px;">Accommodation</td><td class="num">£${ps.period.acc.toFixed(2)}</td></tr>
+      <tr class="tot"><td>Total Redeemed (All Departments)</td><td class="num">£${ps.period.totalRedeemed.toFixed(2)}</td></tr>
+      <tr><td style="color:#9a3412;padding-left:14px;">↳ includes Email Campaign Promo Discounts</td><td class="num">£${ps.period.promoRedeemed.toFixed(2)}</td></tr>
 
-      <tr class="sec"><td colspan="5">UK HMRC VAT @ 20% (1/6th of Gross Paid Sales)</td></tr>
-      <tr><td><strong>UK VAT @ 20% on Paid Sales (Point of Sale)</strong></td><td class="num">£${ps.today.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.week.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.month.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num"><strong>£${ps.period.vatOnPaidSalesSpv.toFixed(2)}</strong></td></tr>
+      <tr class="sec"><td colspan="2">UK HMRC VAT @ 20% (1/6th of Gross Paid Sales)</td></tr>
+      <tr><td><strong>UK VAT @ 20% on Paid Sales (Point of Sale)</strong></td><td class="num"><strong>£${ps.period.vatOnPaidSalesSpv.toFixed(2)}</strong></td></tr>
     </tbody>
   </table>
 
