@@ -326,7 +326,7 @@ export default function VoucherDemoClient() {
   // Staff Redemption Ledger state
   const [vouchers, setVouchers] = useState<DemoVoucher[]>(INITIAL_VOUCHERS)
   const [searchCode, setSearchCode] = useState<string>('')
-  const [selectedCode, setSelectedCode] = useState<string>('SHIP-7X4K-9M2P')
+  const [selectedCode, setSelectedCode] = useState<string>('')
   const [deductInput, setDeductInput] = useState<string>('0.00')
   const [deductDept, setDeductDept] = useState<VoucherDepartment>('Food & Drink')
   const [deductRef, setDeductRef] = useState<string>('')
@@ -754,7 +754,7 @@ export default function VoucherDemoClient() {
     )
   }, [vouchers, searchCode])
 
-  const activeVoucher = vouchers.find((v) => v.code === selectedCode) || filteredVouchers[0] || null
+  const activeVoucher = selectedCode ? vouchers.find((v) => v.code === selectedCode) || null : null
   const activeStatus = activeVoucher ? getVoucherStatus(activeVoucher) : null
 
   const checkedVoucher = useMemo(() => {
@@ -916,7 +916,7 @@ export default function VoucherDemoClient() {
       .filter((v) => v.source === 'promo' && !isVoucherExpired(v))
       .reduce((s, v) => s + Math.max(0, (v.maxRedemptions || 1) - (v.redemptionsCount || 0)) * v.amount, 0)
 
-    // Quick cash-up redemption totals: Today, This Week (Mon–Today), This Month (1st–Today)
+    // Period reconciliation helper: Today, This Week (Mon–Today), This Month (1st–Today), Selected Period
     const now = new Date()
     const todayStr = now.toISOString().slice(0, 10)
     const dayOfWeek = now.getDay() // 0=Sun..6=Sat
@@ -926,17 +926,85 @@ export default function VoucherDemoClient() {
     const weekStartStr = mondayDate.toISOString().slice(0, 10)
     const monthStartStr = `${todayStr.slice(0, 7)}-01`
 
-    let redeemedToday = 0
-    let redeemedThisWeek = 0
-    let redeemedThisMonth = 0
-    for (const v of vouchers) {
-      for (const h of v.history) {
-        if (reportDept !== 'ALL' && h.department !== reportDept) continue
-        if (h.dateIso === todayStr) redeemedToday += h.amount
-        if (h.dateIso >= weekStartStr && h.dateIso <= todayStr) redeemedThisWeek += h.amount
-        if (h.dateIso >= monthStartStr && h.dateIso <= todayStr) redeemedThisMonth += h.amount
+    const computeWindowStats = (fromIso: string, toIso: string) => {
+      let paidSold = 0
+      let paidCount = 0
+      let freeIssued = 0
+      let freeCount = 0
+      let food = 0
+      let drink = 0
+      let acc = 0
+      let promoRedeemed = 0
+      let giftRedeemed = 0
+
+      for (const v of vouchers) {
+        const issuedMatch = (!fromIso || v.issuedDateIso >= fromIso) && (!toIso || v.issuedDateIso <= toIso)
+        if (issuedMatch) {
+          if (v.source === 'stripe') {
+            paidSold += v.amount
+            paidCount += 1
+          } else if (v.source === 'complimentary') {
+            freeIssued += v.amount
+            freeCount += 1
+          }
+        }
+
+        for (const h of v.history) {
+          const histMatch = (!fromIso || h.dateIso >= fromIso) && (!toIso || h.dateIso <= toIso)
+          if (!histMatch) continue
+          if (h.department === 'Food & Drink') food += h.amount
+          else if (h.department === 'Drink Only') drink += h.amount
+          else if (h.department === 'Accommodation') acc += h.amount
+
+          if (v.source === 'promo') {
+            promoRedeemed += h.amount
+          } else {
+            giftRedeemed += h.amount
+          }
+        }
+      }
+
+      const totalRedeemed = food + drink + acc
+      return {
+        paidSold,
+        paidCount,
+        freeIssued,
+        freeCount,
+        food,
+        drink,
+        acc,
+        promoRedeemed,
+        giftRedeemed,
+        totalRedeemed,
+        vatOnPaidSalesSpv: paidSold / 6,
+        vatOnGiftRedemptionsMpv: giftRedeemed / 6
       }
     }
+
+    const periodSummary = {
+      today: computeWindowStats(todayStr, todayStr),
+      week: computeWindowStats(weekStartStr, todayStr),
+      month: computeWindowStats(monthStartStr, todayStr),
+      period: computeWindowStats(reportFrom, reportTo)
+    }
+
+    // Live Balance Sheet (All-time running liability: what The Ship Inn currently owes customers)
+    const paidOutstandingAll = vouchers
+      .filter((v) => v.source === 'stripe' && !isVoucherExpired(v))
+      .reduce((s, v) => s + v.remaining, 0)
+    const freeOutstandingAll = vouchers
+      .filter((v) => v.source === 'complimentary' && !isVoucherExpired(v))
+      .reduce((s, v) => s + v.remaining, 0)
+    const totalOutstandingAll = paidOutstandingAll + freeOutstandingAll
+    const expiredUnusedAll = vouchers
+      .filter((v) => v.source !== 'promo' && isVoucherExpired(v) && v.remaining > 0)
+      .reduce((s, v) => s + v.remaining, 0)
+    const promoScansLeftAll = vouchers
+      .filter((v) => v.source === 'promo' && !isVoucherExpired(v))
+      .reduce((s, v) => s + Math.max(0, (v.maxRedemptions || 1) - (v.redemptionsCount || 0)), 0)
+    const promoCapValueLeftAll = vouchers
+      .filter((v) => v.source === 'promo' && !isVoucherExpired(v))
+      .reduce((s, v) => s + Math.max(0, (v.maxRedemptions || 1) - (v.redemptionsCount || 0)) * v.amount, 0)
 
     return {
       matchingVouchers,
@@ -952,9 +1020,13 @@ export default function VoucherDemoClient() {
       todayStr,
       weekStartStr,
       monthStartStr,
-      redeemedToday,
-      redeemedThisWeek,
-      redeemedThisMonth
+      periodSummary,
+      paidOutstandingAll,
+      freeOutstandingAll,
+      totalOutstandingAll,
+      expiredUnusedAll,
+      promoScansLeftAll,
+      promoCapValueLeftAll
     }
   }, [vouchers, reportFrom, reportTo, reportDept, reportSource])
 
@@ -1133,7 +1205,31 @@ export default function VoucherDemoClient() {
       })
     }
 
-    const csv = [headers.map(csvCell).join(','), ...rows, '', totalsRow, ...campaignLines].join('\n')
+    const ps = reportData.periodSummary
+    const summaryLines: string[] = [
+      '',
+      csvCell('FINANCIAL & VAT RECONCILIATION SUMMARY (GBP)'),
+      ['Metric', 'Today', 'This Week', 'This Month', `Selected Period (${formatDateUk(reportFrom)} - ${formatDateUk(reportTo)})`]
+        .map(csvCell)
+        .join(','),
+      ['Paid Vouchers Purchased (Stripe)', ps.today.paidSold.toFixed(2), ps.week.paidSold.toFixed(2), ps.month.paidSold.toFixed(2), ps.period.paidSold.toFixed(2)].map(csvCell).join(','),
+      ['Free / Comp Vouchers Issued', ps.today.freeIssued.toFixed(2), ps.week.freeIssued.toFixed(2), ps.month.freeIssued.toFixed(2), ps.period.freeIssued.toFixed(2)].map(csvCell).join(','),
+      ['Redeemed - Food & Drink', ps.today.food.toFixed(2), ps.week.food.toFixed(2), ps.month.food.toFixed(2), ps.period.food.toFixed(2)].map(csvCell).join(','),
+      ['Redeemed - Drink Only', ps.today.drink.toFixed(2), ps.week.drink.toFixed(2), ps.month.drink.toFixed(2), ps.period.drink.toFixed(2)].map(csvCell).join(','),
+      ['Redeemed - Accommodation', ps.today.acc.toFixed(2), ps.week.acc.toFixed(2), ps.month.acc.toFixed(2), ps.period.acc.toFixed(2)].map(csvCell).join(','),
+      ['Total Redeemed (All Methods)', ps.today.totalRedeemed.toFixed(2), ps.week.totalRedeemed.toFixed(2), ps.month.totalRedeemed.toFixed(2), ps.period.totalRedeemed.toFixed(2)].map(csvCell).join(','),
+      ['Campaign Promo Discounts Redeemed', ps.today.promoRedeemed.toFixed(2), ps.week.promoRedeemed.toFixed(2), ps.month.promoRedeemed.toFixed(2), ps.period.promoRedeemed.toFixed(2)].map(csvCell).join(','),
+      ['Est. UK VAT @ 20% on Paid Sales (SPV - 1/6th)', ps.today.vatOnPaidSalesSpv.toFixed(2), ps.week.vatOnPaidSalesSpv.toFixed(2), ps.month.vatOnPaidSalesSpv.toFixed(2), ps.period.vatOnPaidSalesSpv.toFixed(2)].map(csvCell).join(','),
+      ['Est. UK VAT @ 20% on Gift Redemptions (MPV - 1/6th)', ps.today.vatOnGiftRedemptionsMpv.toFixed(2), ps.week.vatOnGiftRedemptionsMpv.toFixed(2), ps.month.vatOnGiftRedemptionsMpv.toFixed(2), ps.period.vatOnGiftRedemptionsMpv.toFixed(2)].map(csvCell).join(','),
+      '',
+      csvCell('LIVE BALANCE SHEET - OUTSTANDING LIABILITY (WE OWE CUSTOMERS)'),
+      ['Paid Customer Debt (Unspent Valid Stripe Vouchers)', reportData.paidOutstandingAll.toFixed(2)].map(csvCell).join(','),
+      ['Free / Comp Unspent Valid Vouchers', reportData.freeOutstandingAll.toFixed(2)].map(csvCell).join(','),
+      ['Total Active Voucher Liability', reportData.totalOutstandingAll.toFixed(2)].map(csvCell).join(','),
+      ['Expired Unused (Breakage)', reportData.expiredUnusedAll.toFixed(2)].map(csvCell).join(',')
+    ]
+
+    const csv = [headers.map(csvCell).join(','), ...rows, '', totalsRow, ...summaryLines, ...campaignLines].join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -2199,7 +2295,13 @@ export default function VoucherDemoClient() {
                     )}
                   </div>
                 ) : (
-                  <p className="text-sm text-slate-500">Select a voucher on the left to inspect or redeem.</p>
+                  <div className="min-h-[320px] flex flex-col items-center justify-center text-center px-6 py-10 text-slate-400">
+                    <div className="text-4xl mb-3">📷</div>
+                    <h3 className="text-sm font-extrabold text-slate-700">No Voucher Selected</h3>
+                    <p className="text-xs text-slate-500 max-w-sm mt-1">
+                      Scan a guest&apos;s QR code with the 2D handheld scanner or phone camera, or search and click a voucher on the left to load its balance and redeem.
+                    </p>
+                  </div>
                 )}
               </div>
             </div>
@@ -2229,113 +2331,39 @@ export default function VoucherDemoClient() {
                 </button>
               </div>
 
-              {/* Quick Cash-Up Period Strip: Redeemed Today, This Week, This Month & All Time */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportFrom(reportData.todayStr)
-                    setReportTo(reportData.todayStr)
-                  }}
-                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
-                    reportFrom === reportData.todayStr && reportTo === reportData.todayStr
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
-                  }`}
-                >
-                  <div
-                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
-                      reportFrom === reportData.todayStr && reportTo === reportData.todayStr
-                        ? 'text-amber-300'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    📅 Redeemed Today
-                  </div>
-                  <div className="text-xl font-extrabold mt-0.5">£{reportData.redeemedToday.toFixed(2)}</div>
-                  <div className="text-[10px] opacity-75">{formatDateUk(reportData.todayStr)} (Tap to filter)</div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportFrom(reportData.weekStartStr)
-                    setReportTo(reportData.todayStr)
-                  }}
-                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
-                    reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
-                  }`}
-                >
-                  <div
-                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
-                      reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
-                        ? 'text-amber-300'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    📆 Redeemed This Week
-                  </div>
-                  <div className="text-xl font-extrabold mt-0.5">£{reportData.redeemedThisWeek.toFixed(2)}</div>
-                  <div className="text-[10px] opacity-75">
-                    From {formatDateUk(reportData.weekStartStr)} (Tap to filter)
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportFrom(reportData.monthStartStr)
-                    setReportTo(reportData.todayStr)
-                  }}
-                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
-                    reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
-                  }`}
-                >
-                  <div
-                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
-                      reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
-                        ? 'text-amber-300'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    🗓️ Redeemed This Month
-                  </div>
-                  <div className="text-xl font-extrabold mt-0.5">£{reportData.redeemedThisMonth.toFixed(2)}</div>
-                  <div className="text-[10px] opacity-75">
-                    From {formatDateUk(reportData.monthStartStr)} (Tap to filter)
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReportFrom('2025-01-01')
-                    setReportTo('2027-12-31')
-                  }}
-                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
-                    reportFrom === '2025-01-01' && reportTo === '2027-12-31'
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
-                  }`}
-                >
-                  <div
-                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
-                      reportFrom === '2025-01-01' && reportTo === '2027-12-31'
-                        ? 'text-amber-300'
-                        : 'text-slate-500'
-                    }`}
-                  >
-                    📊 Custom / All Time
-                  </div>
-                  <div className="text-xl font-extrabold mt-0.5">£{reportData.totalSpentInReport.toFixed(2)}</div>
-                  <div className="text-[10px] opacity-75">
-                    {formatDateUk(reportFrom)} – {formatDateUk(reportTo)}
-                  </div>
-                </button>
+              {/* Quick Date Preset Pills + Filter Controls */}
+              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mr-1">
+                  Quick Range:
+                </span>
+                {[
+                  { label: 'Today', from: reportData.todayStr, to: reportData.todayStr },
+                  { label: 'This Week', from: reportData.weekStartStr, to: reportData.todayStr },
+                  { label: 'This Month', from: reportData.monthStartStr, to: reportData.todayStr },
+                  { label: 'All Time', from: '2025-01-01', to: '2027-12-31' }
+                ].map((preset) => {
+                  const isActive = reportFrom === preset.from && reportTo === preset.to
+                  return (
+                    <button
+                      key={preset.label}
+                      type="button"
+                      onClick={() => {
+                        setReportFrom(preset.from)
+                        setReportTo(preset.to)
+                      }}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                        isActive
+                          ? 'bg-slate-900 text-white'
+                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  )
+                })}
+                <span className="text-[11px] text-slate-400 ml-auto">
+                  Selected: <strong className="text-slate-700">{formatDateUk(reportFrom)} – {formatDateUk(reportTo)}</strong>
+                </span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
@@ -2358,7 +2386,7 @@ export default function VoucherDemoClient() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Department Filter</label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Department Filter (Ledger)</label>
                   <select
                     value={reportDept}
                     onChange={(e) => setReportDept(e.target.value as any)}
@@ -2371,7 +2399,7 @@ export default function VoucherDemoClient() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Voucher Type / Status</label>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Voucher Type / Status (Ledger)</label>
                   <select
                     value={reportSource}
                     onChange={(e) => setReportSource(e.target.value as any)}
@@ -2387,59 +2415,237 @@ export default function VoucherDemoClient() {
               </div>
             </div>
 
-            {/* Department Spend, Active Outstanding, Campaign Promos & Expired Breakdown Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-              <div className="bg-white rounded-2xl border-2 border-blue-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-blue-800">🍽️ Food &amp; Drink</div>
-                <div className="text-2xl font-extrabold text-slate-900 mt-1">
-                  £{reportData.deptTotals['Food & Drink'].toFixed(2)}
-                </div>
-                <div className="text-[11px] text-slate-400">Redeemed in period</div>
-              </div>
-              <div className="bg-white rounded-2xl border-2 border-amber-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-amber-800">🍺 Drink Only</div>
-                <div className="text-2xl font-extrabold text-slate-900 mt-1">
-                  £{reportData.deptTotals['Drink Only'].toFixed(2)}
-                </div>
-                <div className="text-[11px] text-slate-400">Redeemed in period</div>
-              </div>
-              <div className="bg-white rounded-2xl border-2 border-emerald-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">
-                  🛏️ Accommodation
-                </div>
-                <div className="text-2xl font-extrabold text-slate-900 mt-1">
-                  £{reportData.deptTotals['Accommodation'].toFixed(2)}
-                </div>
-                <div className="text-[11px] text-slate-400">Redeemed in period</div>
-              </div>
-              <div className="bg-white rounded-2xl border-2 border-indigo-300 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-800">
-                  ⏳ Active Outstanding
-                </div>
-                <div className="text-2xl font-extrabold text-indigo-900 mt-1">
-                  £{reportData.totalOutstandingInReport.toFixed(2)}
-                </div>
-                <div className="text-[11px] text-slate-400">Unspent valid liability</div>
-              </div>
-              <div className="bg-white rounded-2xl border-2 border-orange-300 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-orange-800">
-                  📣 Promos Spent
-                </div>
-                <div className="text-2xl font-extrabold text-orange-900 mt-1">
-                  £{reportData.totalPromoSpentInReport.toFixed(2)}
-                </div>
-                <div className="text-[11px] text-orange-700 font-semibold">
-                  {reportData.totalPromoScansLeft} left (£{reportData.totalPromoCapValueLeft.toFixed(0)} cap)
+            {/* Unified Financial, Department & UK VAT Reconciliation Table (Replaces cluttered cards) */}
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+              <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    📋 Financial, Redemption &amp; VAT Reconciliation Summary
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    One clear view of Vouchers Purchased, Redeemed by Department, UK VAT (20%) &amp; Customer Debt. Click any column header to filter the ledger below.
+                  </p>
                 </div>
               </div>
-              <div className="bg-white rounded-2xl border-2 border-red-200 p-4 shadow-2xs">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-red-800">
-                  ⛔ Expired Unused
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                    <tr>
+                      <th className="px-4 py-3 w-[38%]">Financial Metric</th>
+                      <th
+                        onClick={() => {
+                          setReportFrom(reportData.todayStr)
+                          setReportTo(reportData.todayStr)
+                        }}
+                        className="px-3 py-3 text-right cursor-pointer hover:bg-slate-800 transition"
+                        title="Click to filter ledger to Today"
+                      >
+                        <div>Today</div>
+                        <div className="text-[9px] font-normal text-slate-300 normal-case">
+                          {formatDateUk(reportData.todayStr)}
+                        </div>
+                      </th>
+                      <th
+                        onClick={() => {
+                          setReportFrom(reportData.weekStartStr)
+                          setReportTo(reportData.todayStr)
+                        }}
+                        className="px-3 py-3 text-right cursor-pointer hover:bg-slate-800 transition"
+                        title="Click to filter ledger to This Week"
+                      >
+                        <div>This Week</div>
+                        <div className="text-[9px] font-normal text-slate-300 normal-case">
+                          From {formatDateUk(reportData.weekStartStr)}
+                        </div>
+                      </th>
+                      <th
+                        onClick={() => {
+                          setReportFrom(reportData.monthStartStr)
+                          setReportTo(reportData.todayStr)
+                        }}
+                        className="px-3 py-3 text-right cursor-pointer hover:bg-slate-800 transition"
+                        title="Click to filter ledger to This Month"
+                      >
+                        <div>This Month</div>
+                        <div className="text-[9px] font-normal text-slate-300 normal-case">
+                          From {formatDateUk(reportData.monthStartStr)}
+                        </div>
+                      </th>
+                      <th className="px-4 py-3 text-right bg-slate-800">
+                        <div className="text-amber-300">Selected Period</div>
+                        <div className="text-[9px] font-normal text-slate-300 normal-case">
+                          {formatDateUk(reportFrom)} – {formatDateUk(reportTo)}
+                        </div>
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {/* SECTION 1: SALES & ISSUED */}
+                    <tr className="bg-slate-50">
+                      <td colSpan={5} className="px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        1. Vouchers Purchased &amp; Issued
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5 font-bold text-slate-900">
+                        💳 Paid Vouchers Purchased (Stripe)
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
+                        £{reportData.periodSummary.today.paidSold.toFixed(2)}
+                        <span className="text-[10px] text-slate-400 ml-1">({reportData.periodSummary.today.paidCount})</span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
+                        £{reportData.periodSummary.week.paidSold.toFixed(2)}
+                        <span className="text-[10px] text-slate-400 ml-1">({reportData.periodSummary.week.paidCount})</span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
+                        £{reportData.periodSummary.month.paidSold.toFixed(2)}
+                        <span className="text-[10px] text-slate-400 ml-1">({reportData.periodSummary.month.paidCount})</span>
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-slate-950 bg-amber-50/40">
+                        £{reportData.periodSummary.period.paidSold.toFixed(2)}
+                        <span className="text-[10px] text-slate-500 ml-1">({reportData.periodSummary.period.paidCount})</span>
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2.5 font-semibold text-purple-900">
+                        🎟️ Free / Comp Vouchers Issued
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-purple-800">
+                        £{reportData.periodSummary.today.freeIssued.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-purple-800">
+                        £{reportData.periodSummary.week.freeIssued.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-purple-800">
+                        £{reportData.periodSummary.month.freeIssued.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-bold text-purple-900 bg-amber-50/40">
+                        £{reportData.periodSummary.period.freeIssued.toFixed(2)}
+                      </td>
+                    </tr>
+
+                    {/* SECTION 2: REDEEMED BY DEPARTMENT / METHOD */}
+                    <tr className="bg-slate-50">
+                      <td colSpan={5} className="px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        2. Vouchers Redeemed by Department / Method
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2 text-slate-700 pl-6">🍽️ Food &amp; Drink</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.food.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.food.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.food.toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right font-bold text-slate-900 bg-amber-50/40">£{reportData.periodSummary.period.food.toFixed(2)}</td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2 text-slate-700 pl-6">🍺 Drink Only</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.drink.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.drink.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.drink.toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right font-bold text-slate-900 bg-amber-50/40">£{reportData.periodSummary.period.drink.toFixed(2)}</td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2 text-slate-700 pl-6">🛏️ Accommodation</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.acc.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.acc.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.acc.toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right font-bold text-slate-900 bg-amber-50/40">£{reportData.periodSummary.period.acc.toFixed(2)}</td>
+                    </tr>
+                    <tr className="bg-emerald-50/60 border-t border-emerald-200">
+                      <td className="px-4 py-2.5 font-extrabold text-emerald-950">
+                        ✅ Total Redeemed (All Methods)
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-extrabold text-emerald-900">
+                        £{reportData.periodSummary.today.totalRedeemed.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-extrabold text-emerald-900">
+                        £{reportData.periodSummary.week.totalRedeemed.toFixed(2)}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-extrabold text-emerald-900">
+                        £{reportData.periodSummary.month.totalRedeemed.toFixed(2)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right font-extrabold text-emerald-950 bg-emerald-100/70">
+                        £{reportData.periodSummary.period.totalRedeemed.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2 text-orange-800 pl-6 text-[11px]">
+                        ↳ of which 📣 Email Campaign Promo Discounts
+                      </td>
+                      <td className="px-3 py-2 text-right text-orange-800 text-[11px]">£{reportData.periodSummary.today.promoRedeemed.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-orange-800 text-[11px]">£{reportData.periodSummary.week.promoRedeemed.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-orange-800 text-[11px]">£{reportData.periodSummary.month.promoRedeemed.toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right font-bold text-orange-900 bg-amber-50/40 text-[11px]">£{reportData.periodSummary.period.promoRedeemed.toFixed(2)}</td>
+                    </tr>
+
+                    {/* SECTION 3: UK VAT @ 20% */}
+                    <tr className="bg-slate-50">
+                      <td colSpan={5} className="px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        3. UK HMRC VAT @ 20% Estimate (1/6th of Gross)
+                      </td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2 font-semibold text-slate-800">
+                        🧾 VAT on Paid Sales — <span className="text-blue-700">SPV (Standard Pub Rule)</span>
+                      </td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.vatOnPaidSalesSpv.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.vatOnPaidSalesSpv.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.vatOnPaidSalesSpv.toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right font-extrabold text-blue-900 bg-amber-50/40">£{reportData.periodSummary.period.vatOnPaidSalesSpv.toFixed(2)}</td>
+                    </tr>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-2 text-slate-600">
+                        🧾 VAT on Gift Redemptions — <span className="text-slate-800 font-semibold">MPV (Mixed-Rate Rule)</span>
+                      </td>
+                      <td className="px-3 py-2 text-right text-slate-600">£{reportData.periodSummary.today.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-600">£{reportData.periodSummary.week.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
+                      <td className="px-3 py-2 text-right text-slate-600">£{reportData.periodSummary.month.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
+                      <td className="px-4 py-2 text-right font-bold text-slate-700 bg-amber-50/40">£{reportData.periodSummary.period.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* SECTION 4: LIVE BALANCE SHEET — OUTSTANDING DEBT ("WE OWE CUSTOMERS") */}
+              <div className="bg-indigo-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <div className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
+                    Live Balance Sheet — Outstanding Debt to Customers (&ldquo;We Owe Customers&rdquo;)
+                  </div>
+                  <div className="text-xs text-slate-300 mt-0.5">
+                    Real-time running total of all valid unspent vouchers across all dates.
+                  </div>
                 </div>
-                <div className="text-2xl font-extrabold text-red-700 mt-1">
-                  £{reportData.totalExpiredInReport.toFixed(2)}
+                <div className="flex flex-wrap items-center gap-5 text-right">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Paid Debt Owed</div>
+                    <div className="text-xl font-extrabold text-white">£{reportData.paidOutstandingAll.toFixed(2)}</div>
+                  </div>
+                  <div className="border-l border-white/20 pl-5">
+                    <div className="text-[10px] uppercase tracking-wider text-purple-300 font-bold">Free / Comp Unspent</div>
+                    <div className="text-base font-bold text-purple-200">£{reportData.freeOutstandingAll.toFixed(2)}</div>
+                  </div>
+                  <div className="border-l border-white/20 pl-5">
+                    <div className="text-[10px] uppercase tracking-wider text-red-300 font-bold">Expired (Breakage)</div>
+                    <div className="text-base font-bold text-red-200">£{reportData.expiredUnusedAll.toFixed(2)}</div>
+                  </div>
+                  <div className="border-l border-white/20 pl-5">
+                    <div className="text-[10px] uppercase tracking-wider text-orange-300 font-bold">Open Promo Cap</div>
+                    <div className="text-base font-bold text-orange-200">
+                      £{reportData.promoCapValueLeftAll.toFixed(0)}{' '}
+                      <span className="text-[10px] font-normal">({reportData.promoScansLeftAll} left)</span>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[11px] text-slate-400">Auto-expired breakage</div>
+              </div>
+
+              <div className="px-5 py-3 bg-blue-50/70 border-t border-blue-100 text-[11px] text-slate-700 leading-relaxed">
+                <strong>UK HMRC VAT Note for your Accountant:</strong> Most UK pubs &amp; inns sell{' '}
+                <strong>Single-Purpose Vouchers (SPV)</strong> because dine-in food, drinks &amp; rooms are all 20% standard-rated — VAT (1/6th) is accounted for at{' '}
+                <strong>point of sale</strong>, and bar redemptions are rung up as voucher tender (no second VAT charge). If vouchers can also buy zero-rated items (e.g. cold takeaway), they are{' '}
+                <strong>Multi-Purpose Vouchers (MPV)</strong> — no VAT at sale, VAT is charged on <strong>redemption</strong>, and expired breakage has £0 VAT. Both figures are shown above and in the CSV.
               </div>
             </div>
 
