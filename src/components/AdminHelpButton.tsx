@@ -283,7 +283,7 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       {
         heading: 'Tab 3 — Financial Reports, Printable PDF & Excel CSV (UK DD/MM/YYYY)',
         detail:
-          'View Paid Online (Stripe), Paid at Bar (Cash/Card), Free/Comp Issued, and Redemptions by Department for Today, This Week, This Month or any Custom Date Range, alongside the always-open Live Balance Sheet ("We Owe Customers"). Click "🖨️ Print / Save PDF Report" for an A4 landscape printout (Live Balance Sheet + All Periods + Filtered Master Ledger) or "⬇️ Export CSV" for Excel.'
+          'View Paid Online (Stripe), Paid at Bar (Cash/Card), Free/Comp Issued, and Redemptions by Department for Today, This Week, This Month or any Custom Date Range, alongside the always-open Live Balance Sheet ("We Owe Customers"). Click "🖨️ Print / Save PDF Report" for an A4 portrait printout (Live Balance Sheet + All Periods + Filtered Master Ledger) or "⬇️ Export CSV" for Excel.'
       },
       {
         heading: 'UK HMRC VAT Rules for Ship Inn Gift Vouchers (20% Standard Rate)',

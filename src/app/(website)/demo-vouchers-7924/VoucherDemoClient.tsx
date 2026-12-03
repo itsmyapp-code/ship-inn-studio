@@ -971,6 +971,12 @@ export default function VoucherDemoClient() {
       let giftRedeemed = 0
 
       for (const v of vouchers) {
+        if (reportSource === 'stripe' && v.source !== 'stripe') continue
+        if (reportSource === 'bar' && v.source !== 'bar_cash' && v.source !== 'bar_card') continue
+        if (reportSource === 'complimentary' && v.source !== 'complimentary') continue
+        if (reportSource === 'promo' && v.source !== 'promo') continue
+        if (reportSource === 'expired' && !(isVoucherExpired(v) && v.remaining > 0)) continue
+
         const issuedMatch = (!fromIso || v.issuedDateIso >= fromIso) && (!toIso || v.issuedDateIso <= toIso)
         if (issuedMatch) {
           if (v.source === 'stripe') {
@@ -986,6 +992,7 @@ export default function VoucherDemoClient() {
         }
 
         for (const h of v.history) {
+          if (reportDept !== 'ALL' && h.department !== reportDept) continue
           const histMatch = (!fromIso || h.dateIso >= fromIso) && (!toIso || h.dateIso <= toIso)
           if (!histMatch) continue
           if (h.department === 'Food & Drink') food += h.amount
@@ -1251,6 +1258,17 @@ export default function VoucherDemoClient() {
       })
     }
 
+    const activeRangeLabel =
+      reportFrom === reportData.todayStr && reportTo === reportData.todayStr
+        ? 'Today'
+        : reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
+          ? 'This Week'
+          : reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
+            ? 'This Month'
+            : reportFrom === '2025-01-01' && reportTo === '2027-12-31'
+              ? 'All Time'
+              : 'Custom Range'
+
     const ps = reportData.periodSummary
     const summaryLines: string[] = [
       '',
@@ -1294,6 +1312,17 @@ export default function VoucherDemoClient() {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
 
+    const activeRangeLabel =
+      reportFrom === reportData.todayStr && reportTo === reportData.todayStr
+        ? 'Today'
+        : reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
+          ? 'This Week'
+          : reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
+            ? 'This Month'
+            : reportFrom === '2025-01-01' && reportTo === '2027-12-31'
+              ? 'All Time'
+              : 'Custom Range'
+
     const ps = reportData.periodSummary
     const sourceLabelMap: Record<string, string> = {
       ALL: 'All Vouchers',
@@ -1323,16 +1352,14 @@ export default function VoucherDemoClient() {
         const depts = Array.from(new Set(v.history.map((h) => h.department))).join(', ') || '—'
         return `
           <tr>
-            <td style="font-family:monospace;font-weight:700;">${esc(v.code)}</td>
-            <td>${esc(typeTxt)}</td>
-            <td><strong>${esc(v.purchaserName)}</strong><br/><span style="color:#64748b;font-size:10px;">For: ${esc(v.recipient)}</span></td>
-            <td>${esc(formatDateUk(v.issuedDateIso))}</td>
-            <td>${esc(formatDateUk(v.expiresDateIso))}</td>
-            <td><strong>${esc(isPromo ? `${st} (${v.redemptionsCount || 0}/${v.maxRedemptions || 1})` : st)}</strong></td>
+            <td><strong style="font-family:monospace;font-size:9px;">${esc(v.code)}</strong><br/><span style="color:#64748b;font-size:8px;">${esc(typeTxt)}</span></td>
+            <td><strong>${esc(v.purchaserName)}</strong><br/><span style="color:#64748b;font-size:8px;">For: ${esc(v.recipient)}</span></td>
+            <td style="white-space:nowrap;font-size:8.5px;">Iss: ${esc(formatDateUk(v.issuedDateIso))}<br/><span style="color:#64748b;">Exp: ${esc(formatDateUk(v.expiresDateIso))}</span></td>
+            <td style="font-size:8.5px;"><strong>${esc(isPromo ? `${st} (${v.redemptionsCount || 0}/${v.maxRedemptions || 1})` : st)}</strong></td>
             <td class="num">£${v.amount.toFixed(2)}</td>
             <td class="num">£${spent.toFixed(2)}</td>
             <td class="num" style="font-weight:700;">£${activeRem.toFixed(2)}</td>
-            <td>${esc(depts)}</td>
+            <td style="font-size:8.5px;">${esc(depts)}</td>
           </tr>`
       })
       .join('')
@@ -1343,59 +1370,59 @@ export default function VoucherDemoClient() {
   <meta charset="utf-8" />
   <title>The Ship Inn — Gift Voucher Financial &amp; Ledger Report (${formatDateUk(reportFrom)} to ${formatDateUk(reportTo)})</title>
   <style>
-    @page { size: A4 landscape; margin: 12mm; }
-    * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 18px; font-size: 11px; line-height: 1.4; }
-    .no-print { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; margin-bottom: 16px; }
-    .no-print button { background: #f59e0b; color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 12px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
-    .header h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
-    .header p { margin: 3px 0 0; color: #475569; font-size: 11px; }
-    .meta { text-align: right; font-size: 10.5px; color: #334155; }
-    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #0f172a; margin: 14px 0 6px; border-left: 4px solid #f59e0b; padding-left: 8px; }
-    .balance-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
-    .b-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; background: #f8fafc; }
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 14px; font-size: 9.5px; line-height: 1.35; max-width: 190mm; margin-left: auto; margin-right: auto; }
+    .no-print { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #fff; padding: 8px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 11px; }
+    .no-print button { background: #f59e0b; color: #0f172a; border: none; padding: 6px 14px; border-radius: 6px; font-weight: 800; cursor: pointer; font-size: 11px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 10px; }
+    .header h1 { margin: 0; font-size: 15px; letter-spacing: -0.01em; }
+    .header p { margin: 2px 0 0; color: #475569; font-size: 9.5px; }
+    .meta { text-align: right; font-size: 9px; color: #334155; white-space: nowrap; }
+    h2 { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #0f172a; margin: 12px 0 5px; border-left: 3.5px solid #f59e0b; padding-left: 7px; }
+    .balance-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px; }
+    .b-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 7px; background: #f8fafc; }
     .b-box.highlight { background: #1e1b4b; color: #fff; border-color: #1e1b4b; }
-    .b-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+    .b-lbl { font-size: 7.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #64748b; }
     .b-box.highlight .b-lbl { color: #fcd34d; }
-    .b-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    .b-val { font-size: 12.5px; font-weight: 800; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 10px; table-layout: fixed; }
     thead { display: table-header-group; }
-    th { background: #0f172a; color: #fff; text-align: left; padding: 6px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
-    td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
-    tr.sec td { background: #f1f5f9; font-weight: 800; font-size: 9.5px; text-transform: uppercase; color: #475569; letter-spacing: 0.05em; }
+    th { background: #0f172a; color: #fff; text-align: left; padding: 5px 5px; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.03em; }
+    td { padding: 4px 5px; border-bottom: 1px solid #e2e8f0; vertical-align: top; word-wrap: break-word; overflow-wrap: break-word; }
+    tr.sec td { background: #f1f5f9; font-weight: 800; font-size: 8.5px; text-transform: uppercase; color: #475569; letter-spacing: 0.04em; }
     tr.tot td { background: #ecfdf5; font-weight: 800; border-top: 1.5px solid #10b981; }
     th.num, td.num { text-align: right; white-space: nowrap; }
-    .vat-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; font-size: 10px; color: #1e3a8a; margin-bottom: 14px; }
+    .vat-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 7px 9px; font-size: 8.5px; color: #1e3a8a; margin-bottom: 10px; }
     .page-break { page-break-before: always; }
     @media print {
-      body { padding: 0; }
+      body { padding: 0; max-width: none; }
       .no-print { display: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="no-print">
-    <div><strong>🖨️ Printable A4 PDF Report Ready</strong> — Choose <em>"Save as PDF"</em> or your office printer.</div>
+    <div><strong>🖨️ Printable A4 Portrait PDF Report Ready</strong> — Choose <em>"Save as PDF"</em> or your printer.</div>
     <button onclick="window.print()">🖨️ Print / Save as PDF</button>
   </div>
 
   <div class="header">
     <div>
       <h1>The Ship Inn, Porlock Weir — Gift Voucher Financial Report</h1>
-      <p>Live Balance Sheet, All-Period Sales &amp; Redemptions (Stripe, Bar Cash/Card, Free &amp; Promos), UK VAT &amp; Filtered Master Ledger</p>
+      <p>Live Balance Sheet, All-Period Sales &amp; Redemptions, UK VAT (20%) &amp; Filtered Master Ledger</p>
     </div>
     <div class="meta">
       <div><strong>Generated:</strong> ${esc(formatNowUk())}</div>
-      <div><strong>Selected Period:</strong> ${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))}</div>
-      <div><strong>Filters:</strong> Dept: ${esc(reportDept)} • Type: ${esc(sourceLabelMap[reportSource] || reportSource)}</div>
+      <div><strong>Period:</strong> ${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))}</div>
+      <div><strong>Filters:</strong> ${esc(reportDept)} • ${esc(sourceLabelMap[reportSource] || reportSource)}</div>
     </div>
   </div>
 
   <h2>1. Live Balance Sheet — Outstanding Debt (&ldquo;We Owe Customers&rdquo; • All Dates)</h2>
   <div class="balance-grid">
     <div class="b-box highlight">
-      <div class="b-lbl">Paid Customer Debt (Owed)</div>
+      <div class="b-lbl">Paid Debt Owed</div>
       <div class="b-val">£${reportData.paidOutstandingAll.toFixed(2)}</div>
     </div>
     <div class="b-box">
@@ -1407,12 +1434,12 @@ export default function VoucherDemoClient() {
       <div class="b-val">£${reportData.totalOutstandingAll.toFixed(2)}</div>
     </div>
     <div class="b-box">
-      <div class="b-lbl">Expired Unused (Breakage)</div>
+      <div class="b-lbl">Expired (Breakage)</div>
       <div class="b-val" style="color:#b91c1c;">£${reportData.expiredUnusedAll.toFixed(2)}</div>
     </div>
     <div class="b-box">
       <div class="b-lbl">Open Promo Cap</div>
-      <div class="b-val" style="color:#c2410c;">£${reportData.promoCapValueLeftAll.toFixed(0)} (${reportData.promoScansLeftAll} left)</div>
+      <div class="b-val" style="color:#c2410c;">£${reportData.promoCapValueLeftAll.toFixed(0)} <span style="font-size:8px;font-weight:600;">(${reportData.promoScansLeftAll})</span></div>
     </div>
   </div>
 
@@ -1420,11 +1447,11 @@ export default function VoucherDemoClient() {
   <table>
     <thead>
       <tr>
-        <th style="width:40%;">Financial Metric</th>
-        <th class="num">Today<br/><span style="font-weight:400;font-size:9px;">${esc(formatDateUk(reportData.todayStr))}</span></th>
-        <th class="num">This Week<br/><span style="font-weight:400;font-size:9px;">From ${esc(formatDateUk(reportData.weekStartStr))}</span></th>
-        <th class="num">This Month<br/><span style="font-weight:400;font-size:9px;">From ${esc(formatDateUk(reportData.monthStartStr))}</span></th>
-        <th class="num">Selected Period<br/><span style="font-weight:400;font-size:9px;">${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))}</span></th>
+        <th style="width:38%;">Financial Metric</th>
+        <th class="num" style="width:14%;">Today<br/><span style="font-weight:400;font-size:7.5px;">${esc(formatDateUk(reportData.todayStr))}</span></th>
+        <th class="num" style="width:15%;">This Week<br/><span style="font-weight:400;font-size:7.5px;">${esc(formatDateUk(reportData.weekStartStr))}</span></th>
+        <th class="num" style="width:15%;">This Month<br/><span style="font-weight:400;font-size:7.5px;">${esc(formatDateUk(reportData.monthStartStr))}</span></th>
+        <th class="num" style="width:18%;background:#1e293b;color:#fcd34d;">${esc(activeRangeLabel)}<br/><span style="font-weight:400;font-size:7.5px;color:#e2e8f0;">${esc(formatDateUk(reportFrom))}–${esc(formatDateUk(reportTo))}</span></th>
       </tr>
     </thead>
     <tbody>
@@ -1442,7 +1469,7 @@ export default function VoucherDemoClient() {
       <tr><td style="color:#9a3412;">↳ includes Email Campaign Promo Discounts</td><td class="num">£${ps.today.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.week.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.month.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.period.promoRedeemed.toFixed(2)}</td></tr>
 
       <tr class="sec"><td colspan="5">UK HMRC VAT @ 20% (1/6th of Gross Paid Sales)</td></tr>
-      <tr><td><strong>UK VAT @ 20% on Paid Sales (Point of Sale — SPV)</strong></td><td class="num">£${ps.today.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.week.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.month.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num"><strong>£${ps.period.vatOnPaidSalesSpv.toFixed(2)}</strong></td></tr>
+      <tr><td><strong>UK VAT @ 20% on Paid Sales (Point of Sale)</strong></td><td class="num">£${ps.today.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.week.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.month.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num"><strong>£${ps.period.vatOnPaidSalesSpv.toFixed(2)}</strong></td></tr>
     </tbody>
   </table>
 
@@ -1455,33 +1482,31 @@ export default function VoucherDemoClient() {
   <table>
     <thead>
       <tr>
-        <th>Code</th>
-        <th>Type</th>
-        <th>Purchaser / Recipient</th>
-        <th>Purchased</th>
-        <th>Expires</th>
-        <th>Status</th>
-        <th class="num">Value</th>
-        <th class="num">Spent</th>
-        <th class="num">Outstanding</th>
-        <th>Departments</th>
+        <th style="width:17%;">Code / Type</th>
+        <th style="width:21%;">Purchaser / Recipient</th>
+        <th style="width:15%;">Dates</th>
+        <th style="width:11%;">Status</th>
+        <th class="num" style="width:8%;">Value</th>
+        <th class="num" style="width:8%;">Spent</th>
+        <th class="num" style="width:9%;">Owed</th>
+        <th style="width:11%;">Depts</th>
       </tr>
     </thead>
     <tbody>
-      ${ledgerRowsHtml || '<tr><td colspan="10" style="text-align:center;color:#64748b;padding:14px;">No vouchers match the selected filters.</td></tr>'}
+      ${ledgerRowsHtml || '<tr><td colspan="8" style="text-align:center;color:#64748b;padding:12px;">No vouchers match the selected filters.</td></tr>'}
       <tr class="tot">
-        <td colspan="6">FILTERED LEDGER TOTALS (${reportData.matchingVouchers.length} Vouchers • Paid: £${reportData.totalSoldInReport.toFixed(2)} • Free: £${reportData.totalFreeInReport.toFixed(2)})</td>
+        <td colspan="4">TOTALS (${reportData.matchingVouchers.length} Vouchers • Paid: £${reportData.totalSoldInReport.toFixed(2)} • Free: £${reportData.totalFreeInReport.toFixed(2)})</td>
         <td class="num">£${reportData.matchingVouchers.filter((v) => v.source !== 'promo').reduce((s, v) => s + v.amount, 0).toFixed(2)}</td>
         <td class="num">£${reportData.totalSpentInReport.toFixed(2)}</td>
         <td class="num">£${reportData.totalOutstandingInReport.toFixed(2)}</td>
-        <td>Expired: £${reportData.totalExpiredInReport.toFixed(2)}</td>
+        <td style="font-size:8px;">Exp: £${reportData.totalExpiredInReport.toFixed(2)}</td>
       </tr>
     </tbody>
   </table>
 </body>
 </html>`
 
-    const win = window.open('', '_blank', 'width=1120,height=800')
+    const win = window.open('', '_blank', 'width=840,height=1050')
     if (!win) {
       alert('Please allow pop-ups for this site to print or save the PDF report.')
       return
@@ -2079,11 +2104,10 @@ export default function VoucherDemoClient() {
                         key={m.id}
                         type="button"
                         onClick={() => setBarIssueMode(m.id)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
-                          barIssueMode === m.id
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${barIssueMode === m.id
                             ? m.activeCls
                             : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                        }`}
+                          }`}
                       >
                         {m.label}
                       </button>
@@ -2193,11 +2217,10 @@ export default function VoucherDemoClient() {
 
                 <button
                   type="submit"
-                  className={`px-5 py-2.5 rounded-xl text-white text-xs font-extrabold transition cursor-pointer ${
-                    barIssueMode === 'complimentary'
+                  className={`px-5 py-2.5 rounded-xl text-white text-xs font-extrabold transition cursor-pointer ${barIssueMode === 'complimentary'
                       ? 'bg-purple-700 hover:bg-purple-800'
                       : 'bg-emerald-700 hover:bg-emerald-800'
-                  }`}
+                    }`}
                 >
                   {barIssueMode === 'complimentary'
                     ? '✨ Generate Free Voucher & Printable PDF'
@@ -2780,8 +2803,8 @@ export default function VoucherDemoClient() {
                         setReportTo(preset.to)
                       }}
                       className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${isActive
-                          ? 'bg-slate-900 text-white'
-                          : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                        ? 'bg-slate-900 text-white'
+                        : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                         }`}
                     >
                       {preset.label}
