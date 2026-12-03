@@ -2429,237 +2429,180 @@ export default function VoucherDemoClient() {
               </div>
             </div>
 
-            {/* Unified Financial, Department & UK VAT Reconciliation Table (Replaces cluttered cards) */}
-            <div className="bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
-              <div className="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-extrabold text-slate-900">
-                    📋 Financial, Redemption &amp; VAT Reconciliation Summary
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    One clear view of Vouchers Purchased, Redeemed by Department, UK VAT (20%) &amp; Customer Debt. Click any column header to filter the ledger below.
-                  </p>
+            {/* Clean 2-Panel Summary: Left = Selected Period ONLY | Right = Always-Open Live Balance Sheet */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* LEFT: Selected Period Summary (follows Quick Range / From–To dates) */}
+              <div className="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden">
+                <div className="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold">
+                      📋 Period Summary —{' '}
+                      <span className="text-amber-300">
+                        {reportFrom === reportData.todayStr && reportTo === reportData.todayStr
+                          ? 'Today'
+                          : reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
+                            ? 'This Week'
+                            : reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
+                              ? 'This Month'
+                              : reportFrom === '2025-01-01' && reportTo === '2027-12-31'
+                                ? 'All Time'
+                                : 'Custom Range'}
+                      </span>
+                    </h3>
+                    <p className="text-[11px] text-slate-300">
+                      {formatDateUk(reportFrom)} – {formatDateUk(reportTo)}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
-                    <tr>
-                      <th className="px-4 py-3 w-[38%]">Financial Metric</th>
-                      <th
-                        onClick={() => {
-                          setReportFrom(reportData.todayStr)
-                          setReportTo(reportData.todayStr)
-                        }}
-                        className="px-3 py-3 text-right cursor-pointer hover:bg-slate-800 transition"
-                        title="Click to filter ledger to Today"
-                      >
-                        <div>Today</div>
-                        <div className="text-[9px] font-normal text-slate-300 normal-case">
-                          {formatDateUk(reportData.todayStr)}
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => {
-                          setReportFrom(reportData.weekStartStr)
-                          setReportTo(reportData.todayStr)
-                        }}
-                        className="px-3 py-3 text-right cursor-pointer hover:bg-slate-800 transition"
-                        title="Click to filter ledger to This Week"
-                      >
-                        <div>This Week</div>
-                        <div className="text-[9px] font-normal text-slate-300 normal-case">
-                          From {formatDateUk(reportData.weekStartStr)}
-                        </div>
-                      </th>
-                      <th
-                        onClick={() => {
-                          setReportFrom(reportData.monthStartStr)
-                          setReportTo(reportData.todayStr)
-                        }}
-                        className="px-3 py-3 text-right cursor-pointer hover:bg-slate-800 transition"
-                        title="Click to filter ledger to This Month"
-                      >
-                        <div>This Month</div>
-                        <div className="text-[9px] font-normal text-slate-300 normal-case">
-                          From {formatDateUk(reportData.monthStartStr)}
-                        </div>
-                      </th>
-                      <th className="px-4 py-3 text-right bg-slate-800">
-                        <div className="text-amber-300">Selected Period</div>
-                        <div className="text-[9px] font-normal text-slate-300 normal-case">
-                          {formatDateUk(reportFrom)} – {formatDateUk(reportTo)}
-                        </div>
-                      </th>
-                    </tr>
-                  </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {/* SECTION 1: SALES & ISSUED */}
                     <tr className="bg-slate-50">
-                      <td colSpan={5} className="px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                        1. Vouchers Purchased &amp; Issued
+                      <td colSpan={2} className="px-5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        Purchased &amp; Issued
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 font-bold text-slate-900">
+                    <tr>
+                      <td className="px-5 py-2.5 font-bold text-slate-900">
                         💳 Paid Vouchers Purchased (Stripe)
                       </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                        £{reportData.periodSummary.today.paidSold.toFixed(2)}
-                        <span className="text-[10px] text-slate-400 ml-1">({reportData.periodSummary.today.paidCount})</span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                        £{reportData.periodSummary.week.paidSold.toFixed(2)}
-                        <span className="text-[10px] text-slate-400 ml-1">({reportData.periodSummary.week.paidCount})</span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-slate-900">
-                        £{reportData.periodSummary.month.paidSold.toFixed(2)}
-                        <span className="text-[10px] text-slate-400 ml-1">({reportData.periodSummary.month.paidCount})</span>
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-extrabold text-slate-950 bg-amber-50/40">
-                        £{reportData.periodSummary.period.paidSold.toFixed(2)}
-                        <span className="text-[10px] text-slate-500 ml-1">({reportData.periodSummary.period.paidCount})</span>
+                      <td className="px-5 py-2.5 text-right font-extrabold text-slate-950">
+                        £{reportData.periodSummary.period.paidSold.toFixed(2)}{' '}
+                        <span className="text-[10px] font-semibold text-slate-400">
+                          ({reportData.periodSummary.period.paidCount})
+                        </span>
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2.5 font-semibold text-purple-900">
-                        🎟️ Free / Comp Vouchers Issued
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-purple-800">
-                        £{reportData.periodSummary.today.freeIssued.toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-purple-800">
-                        £{reportData.periodSummary.week.freeIssued.toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-purple-800">
-                        £{reportData.periodSummary.month.freeIssued.toFixed(2)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-bold text-purple-900 bg-amber-50/40">
+                    <tr>
+                      <td className="px-5 py-2 font-semibold text-purple-900">🎟️ Free / Comp Issued</td>
+                      <td className="px-5 py-2 text-right font-bold text-purple-900">
                         £{reportData.periodSummary.period.freeIssued.toFixed(2)}
                       </td>
                     </tr>
 
-                    {/* SECTION 2: REDEEMED BY DEPARTMENT / METHOD */}
                     <tr className="bg-slate-50">
-                      <td colSpan={5} className="px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                        2. Vouchers Redeemed by Department / Method
+                      <td colSpan={2} className="px-5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        Redeemed by Department
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2 text-slate-700 pl-6">🍽️ Food &amp; Drink</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.food.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.food.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.food.toFixed(2)}</td>
-                      <td className="px-4 py-2 text-right font-bold text-slate-900 bg-amber-50/40">£{reportData.periodSummary.period.food.toFixed(2)}</td>
+                    <tr>
+                      <td className="px-5 py-2 text-slate-700 pl-7">🍽️ Food &amp; Drink</td>
+                      <td className="px-5 py-2 text-right font-bold text-slate-900">
+                        £{reportData.periodSummary.period.food.toFixed(2)}
+                      </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2 text-slate-700 pl-6">🍺 Drink Only</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.drink.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.drink.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.drink.toFixed(2)}</td>
-                      <td className="px-4 py-2 text-right font-bold text-slate-900 bg-amber-50/40">£{reportData.periodSummary.period.drink.toFixed(2)}</td>
+                    <tr>
+                      <td className="px-5 py-2 text-slate-700 pl-7">🍺 Drink Only</td>
+                      <td className="px-5 py-2 text-right font-bold text-slate-900">
+                        £{reportData.periodSummary.period.drink.toFixed(2)}
+                      </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2 text-slate-700 pl-6">🛏️ Accommodation</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.acc.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.acc.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.acc.toFixed(2)}</td>
-                      <td className="px-4 py-2 text-right font-bold text-slate-900 bg-amber-50/40">£{reportData.periodSummary.period.acc.toFixed(2)}</td>
+                    <tr>
+                      <td className="px-5 py-2 text-slate-700 pl-7">🛏️ Accommodation</td>
+                      <td className="px-5 py-2 text-right font-bold text-slate-900">
+                        £{reportData.periodSummary.period.acc.toFixed(2)}
+                      </td>
                     </tr>
-                    <tr className="bg-emerald-50/60 border-t border-emerald-200">
-                      <td className="px-4 py-2.5 font-extrabold text-emerald-950">
-                        ✅ Total Redeemed (All Methods)
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-extrabold text-emerald-900">
-                        £{reportData.periodSummary.today.totalRedeemed.toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-extrabold text-emerald-900">
-                        £{reportData.periodSummary.week.totalRedeemed.toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-extrabold text-emerald-900">
-                        £{reportData.periodSummary.month.totalRedeemed.toFixed(2)}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-extrabold text-emerald-950 bg-emerald-100/70">
+                    <tr className="bg-emerald-50/70 border-t border-emerald-200">
+                      <td className="px-5 py-2.5 font-extrabold text-emerald-950">✅ Total Redeemed</td>
+                      <td className="px-5 py-2.5 text-right font-extrabold text-emerald-950 text-sm">
                         £{reportData.periodSummary.period.totalRedeemed.toFixed(2)}
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2 text-orange-800 pl-6 text-[11px]">
-                        ↳ of which 📣 Email Campaign Promo Discounts
+                    <tr>
+                      <td className="px-5 py-1.5 text-[11px] text-orange-800 pl-7">
+                        ↳ includes 📣 Email Campaign Promo Discounts
                       </td>
-                      <td className="px-3 py-2 text-right text-orange-800 text-[11px]">£{reportData.periodSummary.today.promoRedeemed.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-orange-800 text-[11px]">£{reportData.periodSummary.week.promoRedeemed.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-orange-800 text-[11px]">£{reportData.periodSummary.month.promoRedeemed.toFixed(2)}</td>
-                      <td className="px-4 py-2 text-right font-bold text-orange-900 bg-amber-50/40 text-[11px]">£{reportData.periodSummary.period.promoRedeemed.toFixed(2)}</td>
+                      <td className="px-5 py-1.5 text-right text-[11px] font-bold text-orange-900">
+                        £{reportData.periodSummary.period.promoRedeemed.toFixed(2)}
+                      </td>
                     </tr>
 
-                    {/* SECTION 3: UK VAT @ 20% */}
                     <tr className="bg-slate-50">
-                      <td colSpan={5} className="px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                        3. UK HMRC VAT @ 20% Estimate (1/6th of Gross)
+                      <td colSpan={2} className="px-5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        UK HMRC VAT @ 20% (1/6th of Gross)
                       </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2 font-semibold text-slate-800">
-                        🧾 VAT on Paid Sales — <span className="text-blue-700">SPV (Standard Pub Rule)</span>
+                    <tr>
+                      <td className="px-5 py-2 font-semibold text-slate-800">
+                        🧾 VAT on Paid Sales <span className="text-blue-700">(SPV — Standard Pub Rule)</span>
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.today.vatOnPaidSalesSpv.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.week.vatOnPaidSalesSpv.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-800">£{reportData.periodSummary.month.vatOnPaidSalesSpv.toFixed(2)}</td>
-                      <td className="px-4 py-2 text-right font-extrabold text-blue-900 bg-amber-50/40">£{reportData.periodSummary.period.vatOnPaidSalesSpv.toFixed(2)}</td>
+                      <td className="px-5 py-2 text-right font-extrabold text-blue-900">
+                        £{reportData.periodSummary.period.vatOnPaidSalesSpv.toFixed(2)}
+                      </td>
                     </tr>
-                    <tr className="hover:bg-slate-50">
-                      <td className="px-4 py-2 text-slate-600">
-                        🧾 VAT on Gift Redemptions — <span className="text-slate-800 font-semibold">MPV (Mixed-Rate Rule)</span>
+                    <tr>
+                      <td className="px-5 py-2 text-slate-600">
+                        🧾 VAT on Gift Redemptions <span className="font-semibold text-slate-700">(MPV — Mixed-Rate Rule)</span>
                       </td>
-                      <td className="px-3 py-2 text-right text-slate-600">£{reportData.periodSummary.today.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-600">£{reportData.periodSummary.week.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
-                      <td className="px-3 py-2 text-right text-slate-600">£{reportData.periodSummary.month.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
-                      <td className="px-4 py-2 text-right font-bold text-slate-700 bg-amber-50/40">£{reportData.periodSummary.period.vatOnGiftRedemptionsMpv.toFixed(2)}</td>
+                      <td className="px-5 py-2 text-right font-bold text-slate-700">
+                        £{reportData.periodSummary.period.vatOnGiftRedemptionsMpv.toFixed(2)}
+                      </td>
                     </tr>
                   </tbody>
                 </table>
               </div>
 
-              {/* SECTION 4: LIVE BALANCE SHEET — OUTSTANDING DEBT ("WE OWE CUSTOMERS") */}
-              <div className="bg-indigo-950 text-white px-5 py-4 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <div className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
-                    Live Balance Sheet — Outstanding Debt to Customers (&ldquo;We Owe Customers&rdquo;)
-                  </div>
-                  <div className="text-xs text-slate-300 mt-0.5">
-                    Real-time running total of all valid unspent vouchers across all dates.
-                  </div>
+              {/* RIGHT: Always-Open Live Balance Sheet ("We Owe Customers") */}
+              <div className="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-xs overflow-hidden flex flex-col">
+                <div className="px-5 py-3.5 bg-indigo-950 text-white">
+                  <h3 className="text-sm font-extrabold">
+                    💰 Live Balance Sheet <span className="text-amber-300">(We Owe Customers)</span>
+                  </h3>
+                  <p className="text-[11px] text-slate-300">
+                    Always live across all dates — unaffected by date filter above.
+                  </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-5 text-right">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">Paid Debt Owed</div>
-                    <div className="text-xl font-extrabold text-white">£{reportData.paidOutstandingAll.toFixed(2)}</div>
-                  </div>
-                  <div className="border-l border-white/20 pl-5">
-                    <div className="text-[10px] uppercase tracking-wider text-purple-300 font-bold">Free / Comp Unspent</div>
-                    <div className="text-base font-bold text-purple-200">£{reportData.freeOutstandingAll.toFixed(2)}</div>
-                  </div>
-                  <div className="border-l border-white/20 pl-5">
-                    <div className="text-[10px] uppercase tracking-wider text-red-300 font-bold">Expired (Breakage)</div>
-                    <div className="text-base font-bold text-red-200">£{reportData.expiredUnusedAll.toFixed(2)}</div>
-                  </div>
-                  <div className="border-l border-white/20 pl-5">
-                    <div className="text-[10px] uppercase tracking-wider text-orange-300 font-bold">Open Promo Cap</div>
-                    <div className="text-base font-bold text-orange-200">
-                      £{reportData.promoCapValueLeftAll.toFixed(0)}{' '}
-                      <span className="text-[10px] font-normal">({reportData.promoScansLeftAll} left)</span>
+
+                <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                  <div className="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4 text-center">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-indigo-800">
+                      Paid Customer Debt (&ldquo;We Owe Customers&rdquo;)
+                    </div>
+                    <div className="text-3xl font-extrabold text-indigo-950 mt-1">
+                      £{reportData.paidOutstandingAll.toFixed(2)}
+                    </div>
+                    <div className="text-[11px] text-indigo-700 mt-0.5">
+                      Valid unspent Stripe-purchased gift vouchers
                     </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="px-5 py-3 bg-blue-50/70 border-t border-blue-100 text-[11px] text-slate-700 leading-relaxed">
-                <strong>UK HMRC VAT Note for your Accountant:</strong> Most UK pubs &amp; inns sell{' '}
-                <strong>Single-Purpose Vouchers (SPV)</strong> because dine-in food, drinks &amp; rooms are all 20% standard-rated — VAT (1/6th) is accounted for at{' '}
-                <strong>point of sale</strong>, and bar redemptions are rung up as voucher tender (no second VAT charge). If vouchers can also buy zero-rated items (e.g. cold takeaway), they are{' '}
-                <strong>Multi-Purpose Vouchers (MPV)</strong> — no VAT at sale, VAT is charged on <strong>redemption</strong>, and expired breakage has £0 VAT. Both figures are shown above and in the CSV.
+                  <table className="w-full text-left text-xs border-collapse">
+                    <tbody className="divide-y divide-slate-100">
+                      <tr>
+                        <td className="py-2 text-purple-900 font-semibold">🎟️ Free / Comp Unspent</td>
+                        <td className="py-2 text-right font-bold text-purple-900">
+                          £{reportData.freeOutstandingAll.toFixed(2)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2 text-slate-900 font-extrabold">Total Active Liability (Paid + Free)</td>
+                        <td className="py-2 text-right font-extrabold text-slate-950">
+                          £{reportData.totalOutstandingAll.toFixed(2)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2 text-red-800 font-semibold">⛔ Expired Unused (Breakage)</td>
+                        <td className="py-2 text-right font-bold text-red-700">
+                          £{reportData.expiredUnusedAll.toFixed(2)}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="py-2 text-orange-800 font-semibold">📣 Open Email Promo Cap</td>
+                        <td className="py-2 text-right font-bold text-orange-900">
+                          £{reportData.promoCapValueLeftAll.toFixed(0)}{' '}
+                          <span className="text-[10px] font-normal text-orange-700">
+                            ({reportData.promoScansLeftAll} left)
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+
+                  <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-[11px] text-slate-700 leading-relaxed">
+                    <strong>UK VAT Note:</strong> Standard pub dine-in/room vouchers are <strong>SPV</strong> (VAT due at point of sale; no second VAT on redemption). Tap <strong>❓ Help</strong> (top right) for full SPV vs MPV accountant guidance.
+                  </div>
+                </div>
               </div>
             </div>
 
