@@ -7,8 +7,11 @@ import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 
 type VoucherTheme = 'banknote' | 'christmas' | 'birthday'
-type VoucherSource = 'stripe' | 'complimentary' | 'promo'
+type VoucherSource = 'stripe' | 'bar_cash' | 'bar_card' | 'complimentary' | 'promo'
 type VoucherDepartment = 'Food & Drink' | 'Drink Only' | 'Accommodation'
+
+const isPaidVoucher = (v: { source: VoucherSource }) =>
+  v.source === 'stripe' || v.source === 'bar_cash' || v.source === 'bar_card'
 
 interface RedemptionEntry {
   date: string
@@ -354,21 +357,29 @@ export default function VoucherDemoClient() {
   const [extendBy, setExtendBy] = useState<string>('')
   const [extendReason, setExtendReason] = useState<string>('')
 
-  // Complimentary / Free Voucher creator state
+  // Walk-in Bar Sale & Complimentary / Free Voucher creator state
   const [showCompForm, setShowCompForm] = useState(false)
-  const [compAmount, setCompAmount] = useState<string>('30')
+  const [barIssueMode, setBarIssueMode] = useState<'bar_card' | 'bar_cash' | 'complimentary'>('bar_card')
+  const [compAmount, setCompAmount] = useState<string>('50')
   const [compRecipient, setCompRecipient] = useState<string>('')
+  const [barPurchaserName, setBarPurchaserName] = useState<string>('')
+  const [barPurchaserEmail, setBarPurchaserEmail] = useState<string>('')
+  const [barCardStockCode, setBarCardStockCode] = useState<string>('')
   const [compReason, setCompReason] = useState<string>(COMP_REASONS[0])
   const [compTheme, setCompTheme] = useState<VoucherTheme>('banknote')
   const [compMessage, setCompMessage] = useState<string>(
-    'With our compliments — we look forward to welcoming you back to The Ship Inn, Porlock Weir!'
+    'Enjoy a cosy evening of roaring log fires, Exmoor ales & harbourside dining at The Ship Inn!'
   )
+
+  // Lost Voucher Recovery (Resend PDF email) state
+  const [showResendBox, setShowResendBox] = useState(false)
+  const [resendEmail, setResendEmail] = useState<string>('')
 
   // Reports Tab filters
   const [reportFrom, setReportFrom] = useState<string>('2025-01-01')
   const [reportTo, setReportTo] = useState<string>('2027-12-31')
   const [reportDept, setReportDept] = useState<'ALL' | VoucherDepartment>('ALL')
-  const [reportSource, setReportSource] = useState<'ALL' | 'stripe' | 'complimentary' | 'promo' | 'expired'>('ALL')
+  const [reportSource, setReportSource] = useState<'ALL' | 'stripe' | 'bar' | 'complimentary' | 'promo' | 'expired'>('ALL')
 
   // Customer Balance Checker state
   const [balanceQuery, setBalanceQuery] = useState<string>('SHIP-XMAS-2026')
@@ -376,7 +387,16 @@ export default function VoucherDemoClient() {
 
   const effectiveAmount = customAmount ? Math.max(15, Math.min(500, Number(customAmount) || 50)) : amount
   const activeTheme = THEMES[theme]
-  const expiryIso = useMemo(() => oneYearAheadIso(), [])
+  const expiryIso = useMemo(() => {
+    if (scheduledDate) {
+      const base = new Date(`${scheduledDate}T12:00:00`)
+      if (!Number.isNaN(base.getTime())) {
+        base.setFullYear(base.getFullYear() + 1)
+        return base.toISOString().slice(0, 10)
+      }
+    }
+    return oneYearAheadIso()
+  }, [scheduledDate])
   const expiryPreview = useMemo(() => formatDateUk(expiryIso), [expiryIso])
   const previewCode = justIssued?.code || 'SHIP-DEMO-7924'
 
@@ -674,7 +694,7 @@ export default function VoucherDemoClient() {
         expiresAt: expiryPreview,
         expiresDateIso: expiryIso,
         deliveryMode,
-        scheduledDate: deliveryMode === 'recipient' && scheduledDate ? scheduledDate : undefined,
+        scheduledDate: scheduledDate || undefined,
         history: []
       }
       setVouchers((prev) => [newVoucher, ...prev])
@@ -690,39 +710,49 @@ export default function VoucherDemoClient() {
     e.preventDefault()
     const val = Math.max(5, Math.min(500, Number(compAmount) || 25))
     const nowIso = todayIso()
-    const nowLabel = new Date().toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-    const newComp: DemoVoucher = {
-      code: generateDemoCode('COMP'),
+    const nowLabel = formatNowUk()
+    const isFree = barIssueMode === 'complimentary'
+    const customStockCode = barCardStockCode.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '')
+    const code = customStockCode || generateDemoCode(isFree ? 'COMP' : 'BAR')
+    const oneYrIso = oneYearAheadIso()
+
+    const newVoucher: DemoVoucher = {
+      code,
       amount: val,
       remaining: val,
-      recipient: compRecipient.trim() || `${compReason} Recipient`,
-      sender: 'The Ship Inn Management',
-      purchaserName: 'Issued by Management (Free)',
-      purchaserEmail: 'hello@theshipinnporlockweir.co.uk',
-      source: 'complimentary',
-      compReason,
-      message: compMessage.trim() || 'With our compliments from The Ship Inn, Porlock Weir!',
+      recipient: compRecipient.trim() || (isFree ? `${compReason} Recipient` : 'Walk-in Guest'),
+      sender: isFree ? 'The Ship Inn Management' : barPurchaserName.trim() || 'Walk-in Bar Purchase',
+      purchaserName: isFree
+        ? 'Issued by Management (Free)'
+        : barPurchaserName.trim() || (barIssueMode === 'bar_cash' ? 'Walk-in Guest (Cash)' : 'Walk-in Guest (Bar Card)'),
+      purchaserEmail: barPurchaserEmail.trim() || 'hello@theshipinnporlockweir.co.uk',
+      source: barIssueMode,
+      compReason: isFree
+        ? compReason
+        : barIssueMode === 'bar_cash'
+          ? 'Paid at Bar (Cash Till)'
+          : 'Paid at Bar (PDQ Card)',
+      message: compMessage.trim() || 'Enjoy a wonderful visit to The Ship Inn, Porlock Weir!',
       theme: compTheme,
       issuedAt: nowLabel,
       issuedDateIso: nowIso,
-      expiresAt: expiryPreview,
-      expiresDateIso: expiryIso,
+      expiresAt: formatDateUk(oneYrIso),
+      expiresDateIso: oneYrIso,
       deliveryMode: 'buyer',
       history: []
     }
-    setVouchers((prev) => [newComp, ...prev])
-    setSelectedCode(newComp.code)
+    setVouchers((prev) => [newVoucher, ...prev])
+    setSelectedCode(newVoucher.code)
     setShowCompForm(false)
     setCompRecipient('')
+    setBarPurchaserName('')
+    setBarPurchaserEmail('')
+    setBarCardStockCode('')
     setAdminToast({
       type: 'success',
-      text: `Free complimentary voucher ${newComp.code} (£${val.toFixed(2)} — ${compReason}) created! Ready to print or email.`
+      text: isFree
+        ? `Free complimentary voucher ${newVoucher.code} (£${val.toFixed(2)} — ${compReason}) created! Ready to print or email.`
+        : `Walk-in bar voucher ${newVoucher.code} (£${val.toFixed(2)} — ${barIssueMode === 'bar_cash' ? 'Paid Cash' : 'Paid PDQ Card'}) logged in the master ledger! Ready to print or hand over.`
     })
   }
 
@@ -862,6 +892,7 @@ export default function VoucherDemoClient() {
 
     const matchingVouchers = vouchers.filter((v) => {
       if (reportSource === 'stripe' && v.source !== 'stripe') return false
+      if (reportSource === 'bar' && v.source !== 'bar_cash' && v.source !== 'bar_card') return false
       if (reportSource === 'complimentary' && v.source !== 'complimentary') return false
       if (reportSource === 'promo' && v.source !== 'promo') return false
       if (reportSource === 'expired' && !(isVoucherExpired(v) && v.remaining > 0)) return false
@@ -892,7 +923,7 @@ export default function VoucherDemoClient() {
     }
 
     const totalSoldInReport = matchingVouchers
-      .filter((v) => v.source === 'stripe')
+      .filter((v) => isPaidVoucher(v))
       .reduce((s, v) => s + v.amount, 0)
     const totalFreeInReport = matchingVouchers
       .filter((v) => v.source === 'complimentary')
@@ -927,8 +958,10 @@ export default function VoucherDemoClient() {
     const monthStartStr = `${todayStr.slice(0, 7)}-01`
 
     const computeWindowStats = (fromIso: string, toIso: string) => {
-      let paidSold = 0
-      let paidCount = 0
+      let stripeSold = 0
+      let stripeCount = 0
+      let barSold = 0
+      let barCount = 0
       let freeIssued = 0
       let freeCount = 0
       let food = 0
@@ -941,8 +974,11 @@ export default function VoucherDemoClient() {
         const issuedMatch = (!fromIso || v.issuedDateIso >= fromIso) && (!toIso || v.issuedDateIso <= toIso)
         if (issuedMatch) {
           if (v.source === 'stripe') {
-            paidSold += v.amount
-            paidCount += 1
+            stripeSold += v.amount
+            stripeCount += 1
+          } else if (v.source === 'bar_cash' || v.source === 'bar_card') {
+            barSold += v.amount
+            barCount += 1
           } else if (v.source === 'complimentary') {
             freeIssued += v.amount
             freeCount += 1
@@ -964,8 +1000,14 @@ export default function VoucherDemoClient() {
         }
       }
 
+      const paidSold = stripeSold + barSold
+      const paidCount = stripeCount + barCount
       const totalRedeemed = food + drink + acc
       return {
+        stripeSold,
+        stripeCount,
+        barSold,
+        barCount,
         paidSold,
         paidCount,
         freeIssued,
@@ -990,7 +1032,7 @@ export default function VoucherDemoClient() {
 
     // Live Balance Sheet (All-time running liability: what The Ship Inn currently owes customers)
     const paidOutstandingAll = vouchers
-      .filter((v) => v.source === 'stripe' && !isVoucherExpired(v))
+      .filter((v) => isPaidVoucher(v) && !isVoucherExpired(v))
       .reduce((s, v) => s + v.remaining, 0)
     const freeOutstandingAll = vouchers
       .filter((v) => v.source === 'complimentary' && !isVoucherExpired(v))
@@ -1072,10 +1114,14 @@ export default function VoucherDemoClient() {
       return [
         v.code,
         v.source === 'stripe'
-          ? 'Paid (Stripe)'
-          : isPromo
-            ? 'Email Campaign Promo'
-            : 'Free / Comp',
+          ? 'Paid Online (Stripe)'
+          : v.source === 'bar_card'
+            ? 'Paid at Bar (PDQ Card)'
+            : v.source === 'bar_cash'
+              ? 'Paid at Bar (Cash)'
+              : isPromo
+                ? 'Email Campaign Promo'
+                : 'Free / Comp',
         isPromo ? v.campaignName || 'Email Campaign' : v.compReason || '',
         v.purchaserName,
         v.recipient,
@@ -1472,19 +1518,34 @@ export default function VoucherDemoClient() {
                     📧 Email Directly to Recipient
                   </button>
                 </div>
-                {deliveryMode === 'recipient' && (
-                  <div className="pt-1">
-                    <label className="block text-[11px] font-bold text-slate-600 mb-1">
-                      Optional Scheduled Delivery Date (e.g. Christmas Morning or Birthday)
+                <div className="pt-1 border-t border-slate-200/80">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <label className="block text-[11px] font-bold text-slate-700">
+                      📅 Send on a Specific Date? <span className="font-normal text-slate-500">(Optional — Birthdays / Christmas)</span>
                     </label>
-                    <input
-                      type="date"
-                      value={scheduledDate}
-                      onChange={(e) => setScheduledDate(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900"
-                    />
+                    {scheduledDate && (
+                      <button
+                        type="button"
+                        onClick={() => setScheduledDate('')}
+                        className="text-[10px] font-bold text-blue-700 hover:underline cursor-pointer"
+                      >
+                        Reset to Send Immediately
+                      </button>
+                    )}
                   </div>
-                )}
+                  <input
+                    type="date"
+                    min={todayIso()}
+                    value={scheduledDate}
+                    onChange={(e) => setScheduledDate(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    {scheduledDate
+                      ? `Scheduled for ${formatDateUk(scheduledDate)} — 12-month validity automatically runs until ${expiryPreview}.`
+                      : `Leave blank to send immediately — 12-month validity runs until ${expiryPreview}.`}
+                  </p>
+                </div>
               </div>
 
               {/* Terms & Conditions Acceptance */}
@@ -1727,7 +1788,7 @@ export default function VoucherDemoClient() {
                     onClick={() => setShowCompForm((prev) => !prev)}
                     className="px-4 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
                   >
-                    {showCompForm ? '✕ Close Free Voucher' : '🎟️ + Issue Free / Comp Voucher'}
+                    {showCompForm ? '✕ Close Bar Issue' : '➕ Issue / Sell Bar Voucher'}
                   </button>
                 </div>
               </div>
@@ -1783,38 +1844,46 @@ export default function VoucherDemoClient() {
               </div>
             )}
 
-            {/* Collapsible Free / Complimentary Voucher Creator */}
+            {/* Collapsible Walk-in Bar Sale & Free / Complimentary Voucher Creator */}
             {showCompForm && (
               <form
                 onSubmit={handleCreateCompVoucher}
-                className="bg-purple-50/70 border-2 border-purple-300 rounded-3xl p-5 shadow-xs space-y-4"
+                className="bg-slate-50 border-2 border-purple-300 rounded-3xl p-5 shadow-xs space-y-4"
               >
-                <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 block">
-                    Management Only • £0 Payment Required
-                  </span>
-                  <h3 className="text-base font-extrabold text-purple-950">
-                    Create Free / Complimentary Voucher (Raffle Prize, Goodwill or VIP)
-                  </h3>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-700 block">
+                      Single Unified Ledger • Walk-in Bar Sales &amp; Complimentary Vouchers
+                    </span>
+                    <h3 className="text-base font-extrabold text-slate-900">
+                      Issue Walk-in Bar Voucher (Card / Cash) or Free Comp Voucher
+                    </h3>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: 'bar_card' as const, label: '💳 Paid at Bar (PDQ Card)', activeCls: 'bg-emerald-700 text-white' },
+                      { id: 'bar_cash' as const, label: '💷 Paid at Bar (Cash)', activeCls: 'bg-emerald-700 text-white' },
+                      { id: 'complimentary' as const, label: '🎟️ Free / Comp (£0)', activeCls: 'bg-purple-700 text-white' }
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setBarIssueMode(m.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                          barIssueMode === m.id
+                            ? m.activeCls
+                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Reason / Category</label>
-                    <select
-                      value={compReason}
-                      onChange={(e) => setCompReason(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs font-bold text-slate-900"
-                    >
-                      {COMP_REASONS.map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Voucher Value (£)</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Voucher Value (£) *</label>
                     <input
                       type="number"
                       min={5}
@@ -1822,25 +1891,52 @@ export default function VoucherDemoClient() {
                       step={5}
                       value={compAmount}
                       onChange={(e) => setCompAmount(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs font-bold text-slate-900"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Recipient / Event Name</label>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Recipient Name</label>
                     <input
                       type="text"
                       value={compRecipient}
                       onChange={(e) => setCompRecipient(e.target.value)}
-                      placeholder="e.g. Porlock School Raffle"
-                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs text-slate-900"
+                      placeholder={barIssueMode === 'complimentary' ? 'e.g. Porlock School Raffle' : 'e.g. John & Mary'}
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900"
                     />
                   </div>
+                  {barIssueMode === 'complimentary' ? (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Reason / Category</label>
+                      <select
+                        value={compReason}
+                        onChange={(e) => setCompReason(e.target.value)}
+                        className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs font-bold text-slate-900"
+                      >
+                        {COMP_REASONS.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">Purchaser Name (Walk-in)</label>
+                      <input
+                        type="text"
+                        value={barPurchaserName}
+                        onChange={(e) => setBarPurchaserName(e.target.value)}
+                        placeholder="e.g. Local Guest / Mr Smith"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900"
+                      />
+                    </div>
+                  )}
                   <div>
                     <label className="block text-[11px] font-bold text-slate-700 mb-1">Design Style</label>
                     <select
                       value={compTheme}
                       onChange={(e) => setCompTheme(e.target.value as VoucherTheme)}
-                      className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs font-bold text-slate-900"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
                     >
                       <option value="banknote">💷 Classic Banknote</option>
                       <option value="christmas">🎄 Christmas Gift</option>
@@ -1849,21 +1945,55 @@ export default function VoucherDemoClient() {
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">Message Printed on Voucher</label>
-                  <input
-                    type="text"
-                    value={compMessage}
-                    onChange={(e) => setCompMessage(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-purple-300 rounded-xl text-xs text-slate-900"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Guest Email <span className="font-normal text-slate-400">(optional — for lost PDF backup)</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={barPurchaserEmail}
+                      onChange={(e) => setBarPurchaserEmail(e.target.value)}
+                      placeholder="guest@example.co.uk"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Pre-Printed Card Stock Serial # <span className="font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={barCardStockCode}
+                      onChange={(e) => setBarCardStockCode(e.target.value)}
+                      placeholder="Leave blank to auto-generate (or e.g. CARD-0142)"
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono text-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">Message Printed on Voucher</label>
+                    <input
+                      type="text"
+                      value={compMessage}
+                      onChange={(e) => setCompMessage(e.target.value)}
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900"
+                    />
+                  </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-extrabold transition cursor-pointer"
+                  className={`px-5 py-2.5 rounded-xl text-white text-xs font-extrabold transition cursor-pointer ${
+                    barIssueMode === 'complimentary'
+                      ? 'bg-purple-700 hover:bg-purple-800'
+                      : 'bg-emerald-700 hover:bg-emerald-800'
+                  }`}
                 >
-                  ✨ Generate Free Voucher &amp; Printable PDF
+                  {barIssueMode === 'complimentary'
+                    ? '✨ Generate Free Voucher & Printable PDF'
+                    : barIssueMode === 'bar_cash'
+                      ? '💷 Record Bar Cash Sale & Generate Voucher PDF'
+                      : '💳 Record Bar Card Sale & Generate Voucher PDF'}
                 </button>
               </form>
             )}
@@ -1985,6 +2115,14 @@ export default function VoucherDemoClient() {
                             <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-100 text-purple-900 border border-purple-300">
                               🎟️ FREE / COMP — {activeVoucher.compReason}
                             </span>
+                          ) : activeVoucher.source === 'bar_card' ? (
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-100 text-teal-900 border border-teal-300">
+                              💳 PAID AT BAR (PDQ CARD)
+                            </span>
+                          ) : activeVoucher.source === 'bar_cash' ? (
+                            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-teal-100 text-teal-900 border border-teal-300">
+                              💷 PAID AT BAR (CASH)
+                            </span>
                           ) : (
                             <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
                               💳 PAID VIA STRIPE
@@ -2095,9 +2233,30 @@ export default function VoucherDemoClient() {
                             </div>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <div>
-                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                  New Expiry Date *
-                                </label>
+                                <div className="flex items-center justify-between gap-2 mb-1">
+                                  <label className="block text-[11px] font-bold text-slate-700">
+                                    New Expiry Date *
+                                  </label>
+                                  <div className="flex items-center gap-1">
+                                    {[
+                                      { label: '+30 Days', days: 30 },
+                                      { label: '+3 Mos', days: 90 }
+                                    ].map((p) => (
+                                      <button
+                                        key={p.label}
+                                        type="button"
+                                        onClick={() => {
+                                          const d = new Date()
+                                          d.setDate(d.getDate() + p.days)
+                                          setExtendNewDate(d.toISOString().slice(0, 10))
+                                        }}
+                                        className="px-2 py-0.5 rounded-md bg-amber-100 hover:bg-amber-200 text-amber-950 text-[10px] font-extrabold transition cursor-pointer"
+                                      >
+                                        {p.label}
+                                      </button>
+                                    ))}
+                                  </div>
+                                </div>
                                 <input
                                   type="date"
                                   required
@@ -2236,9 +2395,44 @@ export default function VoucherDemoClient() {
                               >
                                 📄 Print / View PDF ↗
                               </a>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setResendEmail(activeVoucher.purchaserEmail || '')
+                                  setShowResendBox((prev) => !prev)
+                                }}
+                                className="px-4 py-2.5 rounded-xl bg-white hover:bg-blue-50 text-blue-800 border border-blue-300 text-xs font-bold transition cursor-pointer"
+                              >
+                                📧 Resend Lost Voucher
+                              </button>
                             </>
                           )}
                         </div>
+                        {showResendBox && activeVoucher.source !== 'promo' && (
+                          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200">
+                            <input
+                              type="email"
+                              value={resendEmail}
+                              onChange={(e) => setResendEmail(e.target.value)}
+                              placeholder="Confirm guest email address..."
+                              className="flex-1 min-w-[200px] px-3 py-2 bg-white border border-blue-300 rounded-xl text-xs font-semibold text-slate-900"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targetEmail = resendEmail.trim() || activeVoucher.purchaserEmail
+                                setShowResendBox(false)
+                                setAdminToast({
+                                  type: 'success',
+                                  text: `📧 Lost voucher PDF & QR (${activeVoucher.code}) queued to resend to ${targetEmail} via Resend (Demo).`
+                                })
+                              }}
+                              className="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-extrabold transition cursor-pointer"
+                            >
+                              Send PDF Copy Now
+                            </button>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <div className="bg-slate-100 border border-slate-200 rounded-2xl p-4 text-xs font-semibold text-slate-600">
@@ -2420,7 +2614,8 @@ export default function VoucherDemoClient() {
                     className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-900"
                   >
                     <option value="ALL">All Vouchers (Paid, Free &amp; Promos)</option>
-                    <option value="stripe">💳 Paid (Stripe) Only</option>
+                    <option value="stripe">💳 Paid Online (Stripe) Only</option>
+                    <option value="bar">💷 Paid at Bar (Cash / Card) Only</option>
                     <option value="complimentary">🎟️ Free / Comp Only</option>
                     <option value="promo">📣 Email Campaign Promos Only</option>
                     <option value="expired">⛔ Expired Unused Only</option>
@@ -2464,12 +2659,23 @@ export default function VoucherDemoClient() {
                     </tr>
                     <tr>
                       <td className="px-5 py-2.5 font-bold text-slate-900">
-                        💳 Paid Vouchers Purchased (Stripe)
+                        💳 Paid Online (Stripe)
                       </td>
                       <td className="px-5 py-2.5 text-right font-extrabold text-slate-950">
-                        £{reportData.periodSummary.period.paidSold.toFixed(2)}{' '}
+                        £{reportData.periodSummary.period.stripeSold.toFixed(2)}{' '}
                         <span className="text-[10px] font-semibold text-slate-400">
-                          ({reportData.periodSummary.period.paidCount})
+                          ({reportData.periodSummary.period.stripeCount})
+                        </span>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-2 font-bold text-teal-900">
+                        💷 Paid at Bar (Walk-in Cash / Card)
+                      </td>
+                      <td className="px-5 py-2 text-right font-extrabold text-teal-900">
+                        £{reportData.periodSummary.period.barSold.toFixed(2)}{' '}
+                        <span className="text-[10px] font-semibold text-teal-600">
+                          ({reportData.periodSummary.period.barCount})
                         </span>
                       </td>
                     </tr>
