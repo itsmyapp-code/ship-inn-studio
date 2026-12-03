@@ -916,6 +916,28 @@ export default function VoucherDemoClient() {
       .filter((v) => v.source === 'promo' && !isVoucherExpired(v))
       .reduce((s, v) => s + Math.max(0, (v.maxRedemptions || 1) - (v.redemptionsCount || 0)) * v.amount, 0)
 
+    // Quick cash-up redemption totals: Today, This Week (Mon–Today), This Month (1st–Today)
+    const now = new Date()
+    const todayStr = now.toISOString().slice(0, 10)
+    const dayOfWeek = now.getDay() // 0=Sun..6=Sat
+    const mondayOffset = dayOfWeek === 0 ? 6 : dayOfWeek - 1
+    const mondayDate = new Date(now)
+    mondayDate.setDate(now.getDate() - mondayOffset)
+    const weekStartStr = mondayDate.toISOString().slice(0, 10)
+    const monthStartStr = `${todayStr.slice(0, 7)}-01`
+
+    let redeemedToday = 0
+    let redeemedThisWeek = 0
+    let redeemedThisMonth = 0
+    for (const v of vouchers) {
+      for (const h of v.history) {
+        if (reportDept !== 'ALL' && h.department !== reportDept) continue
+        if (h.dateIso === todayStr) redeemedToday += h.amount
+        if (h.dateIso >= weekStartStr && h.dateIso <= todayStr) redeemedThisWeek += h.amount
+        if (h.dateIso >= monthStartStr && h.dateIso <= todayStr) redeemedThisMonth += h.amount
+      }
+    }
+
     return {
       matchingVouchers,
       deptTotals,
@@ -926,7 +948,13 @@ export default function VoucherDemoClient() {
       totalExpiredInReport,
       totalPromoSpentInReport,
       totalPromoScansLeft,
-      totalPromoCapValueLeft
+      totalPromoCapValueLeft,
+      todayStr,
+      weekStartStr,
+      monthStartStr,
+      redeemedToday,
+      redeemedThisWeek,
+      redeemedThisMonth
     }
   }, [vouchers, reportFrom, reportTo, reportDept, reportSource])
 
@@ -1227,8 +1255,8 @@ export default function VoucherDemoClient() {
                       type="button"
                       onClick={() => setTheme(t)}
                       className={`py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${theme === t
-                          ? 'bg-slate-900 text-amber-300 border-slate-900'
-                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
+                        ? 'bg-slate-900 text-amber-300 border-slate-900'
+                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
                         }`}
                     >
                       {THEMES[t].label}
@@ -1252,8 +1280,8 @@ export default function VoucherDemoClient() {
                           setCustomAmount('')
                         }}
                         className={`p-2.5 rounded-xl border-2 text-left transition cursor-pointer ${selected
-                            ? 'bg-amber-50 border-amber-500 text-slate-950'
-                            : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400'
+                          ? 'bg-amber-50 border-amber-500 text-slate-950'
+                          : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-slate-400'
                           }`}
                       >
                         <div className="text-lg font-extrabold">{p.label}</div>
@@ -1331,8 +1359,8 @@ export default function VoucherDemoClient() {
                     type="button"
                     onClick={() => setDeliveryMode('buyer')}
                     className={`p-2.5 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${deliveryMode === 'buyer'
-                        ? 'bg-white border-blue-600 text-blue-950 shadow-2xs'
-                        : 'bg-transparent border-slate-200 text-slate-600'
+                      ? 'bg-white border-blue-600 text-blue-950 shadow-2xs'
+                      : 'bg-transparent border-slate-200 text-slate-600'
                       }`}
                   >
                     🖨️ Email to Me (to print / give in card)
@@ -1341,8 +1369,8 @@ export default function VoucherDemoClient() {
                     type="button"
                     onClick={() => setDeliveryMode('recipient')}
                     className={`p-2.5 rounded-xl border text-left text-xs font-semibold transition cursor-pointer ${deliveryMode === 'recipient'
-                        ? 'bg-white border-blue-600 text-blue-950 shadow-2xs'
-                        : 'bg-transparent border-slate-200 text-slate-600'
+                      ? 'bg-white border-blue-600 text-blue-950 shadow-2xs'
+                      : 'bg-transparent border-slate-200 text-slate-600'
                       }`}
                   >
                     📧 Email Directly to Recipient
@@ -1747,8 +1775,8 @@ export default function VoucherDemoClient() {
             {adminToast && (
               <div
                 className={`rounded-2xl px-4 py-3 text-xs sm:text-sm font-bold flex items-center justify-between gap-2 border ${adminToast.type === 'error'
-                    ? 'bg-red-50 border-red-300 text-red-900'
-                    : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                  ? 'bg-red-50 border-red-300 text-red-900'
+                  : 'bg-emerald-50 border-emerald-300 text-emerald-950'
                   }`}
               >
                 <span>{adminToast.text}</span>
@@ -1789,8 +1817,8 @@ export default function VoucherDemoClient() {
                         type="button"
                         onClick={() => setSelectedCode(v.code)}
                         className={`w-full text-left p-3 rounded-2xl border transition cursor-pointer ${activeVoucher?.code === v.code
-                            ? 'bg-blue-50/70 border-blue-500 shadow-2xs'
-                            : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                          ? 'bg-blue-50/70 border-blue-500 shadow-2xs'
+                          : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                           }`}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -2019,8 +2047,8 @@ export default function VoucherDemoClient() {
                               type="button"
                               onClick={() => setDeductDept(d.value)}
                               className={`py-2.5 px-2 rounded-xl border-2 text-xs font-extrabold transition cursor-pointer ${deductDept === d.value
-                                  ? 'bg-slate-900 text-amber-300 border-slate-900'
-                                  : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+                                ? 'bg-slate-900 text-amber-300 border-slate-900'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
                                 }`}
                             >
                               {d.icon} {d.value}
@@ -2198,6 +2226,115 @@ export default function VoucherDemoClient() {
                   className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer"
                 >
                   ⬇️ Export Filtered Report (.CSV for Excel)
+                </button>
+              </div>
+
+              {/* Quick Cash-Up Period Strip: Redeemed Today, This Week, This Month & All Time */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportFrom(reportData.todayStr)
+                    setReportTo(reportData.todayStr)
+                  }}
+                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
+                    reportFrom === reportData.todayStr && reportTo === reportData.todayStr
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
+                  }`}
+                >
+                  <div
+                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                      reportFrom === reportData.todayStr && reportTo === reportData.todayStr
+                        ? 'text-amber-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    📅 Redeemed Today
+                  </div>
+                  <div className="text-xl font-extrabold mt-0.5">£{reportData.redeemedToday.toFixed(2)}</div>
+                  <div className="text-[10px] opacity-75">{formatDateUk(reportData.todayStr)} (Tap to filter)</div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportFrom(reportData.weekStartStr)
+                    setReportTo(reportData.todayStr)
+                  }}
+                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
+                    reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
+                  }`}
+                >
+                  <div
+                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                      reportFrom === reportData.weekStartStr && reportTo === reportData.todayStr
+                        ? 'text-amber-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    📆 Redeemed This Week
+                  </div>
+                  <div className="text-xl font-extrabold mt-0.5">£{reportData.redeemedThisWeek.toFixed(2)}</div>
+                  <div className="text-[10px] opacity-75">
+                    From {formatDateUk(reportData.weekStartStr)} (Tap to filter)
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportFrom(reportData.monthStartStr)
+                    setReportTo(reportData.todayStr)
+                  }}
+                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
+                    reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
+                  }`}
+                >
+                  <div
+                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                      reportFrom === reportData.monthStartStr && reportTo === reportData.todayStr
+                        ? 'text-amber-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    🗓️ Redeemed This Month
+                  </div>
+                  <div className="text-xl font-extrabold mt-0.5">£{reportData.redeemedThisMonth.toFixed(2)}</div>
+                  <div className="text-[10px] opacity-75">
+                    From {formatDateUk(reportData.monthStartStr)} (Tap to filter)
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReportFrom('2025-01-01')
+                    setReportTo('2027-12-31')
+                  }}
+                  className={`p-3 rounded-2xl border-2 text-left transition cursor-pointer ${
+                    reportFrom === '2025-01-01' && reportTo === '2027-12-31'
+                      ? 'bg-slate-900 text-white border-slate-900'
+                      : 'bg-slate-50 hover:bg-blue-50/60 border-slate-200 text-slate-900'
+                  }`}
+                >
+                  <div
+                    className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                      reportFrom === '2025-01-01' && reportTo === '2027-12-31'
+                        ? 'text-amber-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    📊 Custom / All Time
+                  </div>
+                  <div className="text-xl font-extrabold mt-0.5">£{reportData.totalSpentInReport.toFixed(2)}</div>
+                  <div className="text-[10px] opacity-75">
+                    {formatDateUk(reportFrom)} – {formatDateUk(reportTo)}
+                  </div>
                 </button>
               </div>
 
@@ -2379,12 +2516,12 @@ export default function VoucherDemoClient() {
                           <td className="px-3 py-3 whitespace-nowrap">
                             <span
                               className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${st === 'EXPIRED'
-                                  ? 'bg-red-100 text-red-800'
-                                  : st === 'REDEEMED'
-                                    ? 'bg-slate-200 text-slate-700'
-                                    : st === 'PARTIAL'
-                                      ? 'bg-amber-100 text-amber-900'
-                                      : 'bg-emerald-100 text-emerald-900'
+                                ? 'bg-red-100 text-red-800'
+                                : st === 'REDEEMED'
+                                  ? 'bg-slate-200 text-slate-700'
+                                  : st === 'PARTIAL'
+                                    ? 'bg-amber-100 text-amber-900'
+                                    : 'bg-emerald-100 text-emerald-900'
                                 }`}
                             >
                               {st}
@@ -2545,12 +2682,12 @@ export default function VoucherDemoClient() {
                       <div className="text-right">
                         <span
                           className={`inline-block text-[10px] font-extrabold px-2.5 py-1 rounded-full mb-1 ${st === 'EXPIRED'
-                              ? 'bg-red-100 text-red-800'
-                              : st === 'REDEEMED'
-                                ? 'bg-slate-200 text-slate-700'
-                                : st === 'PARTIAL'
-                                  ? 'bg-amber-100 text-amber-900'
-                                  : 'bg-emerald-100 text-emerald-900'
+                            ? 'bg-red-100 text-red-800'
+                            : st === 'REDEEMED'
+                              ? 'bg-slate-200 text-slate-700'
+                              : st === 'PARTIAL'
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-emerald-100 text-emerald-900'
                             }`}
                         >
                           {st === 'EXPIRED'
