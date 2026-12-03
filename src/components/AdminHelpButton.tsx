@@ -266,24 +266,24 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       'Interactive preview of The Ship Inn’s Online Gift Voucher system: 3 vintage banknote designs, real scannable QR PDFs, 2D handheld bar scanner, Department accounting, auto-expiry, and Guest Balance Check.',
     steps: [
       {
-        heading: 'Tab 1 — Guest Storefront',
+        heading: 'Tab 1 — Guest Storefront & Scheduled Delivery',
         detail:
-          'Test Classic Banknote, Christmas, and Birthday designs, pick £25–£150 or a custom amount, accept Terms & Conditions, and click Simulate Stripe Checkout to download a real printable A5 PDF with scannable QR.'
+          'Test Classic Banknote, Christmas, and Birthday designs, pick £25–£150 or a custom amount, optionally choose a Scheduled Delivery Date for birthdays or Christmas (12-month validity shifts automatically to start from that date), accept Terms & Conditions, and click Simulate Stripe Checkout to download a printable A5 PDF with scannable QR.'
       },
       {
-        heading: 'Tab 2 — Bar Scan & Redeem (2D Handheld + Camera)',
+        heading: 'Tab 2 — Bar Scan, Walk-in Bar Sales & Lost Voucher Recovery',
         detail:
-          'Starts completely blank for bar staff until a QR code is scanned (USB/Bluetooth 2D handheld scanner or 📷 Phone Camera Scan) or looked up in the search and clicked. Choose the Department (Food & Drink, Drink Only, or Accommodation) and deduct a partial or full amount. Use "🎟️ + Issue Free / Comp Voucher" for raffle prizes or goodwill.'
+          'Starts completely blank until a QR code is scanned (USB/Bluetooth 2D handheld scanner or 📷 Phone Camera Scan) or searched by code, Stripe Payment ID (pi_...), recipient, or purchaser and clicked. Tap "✕ Close" to clear the screen between guests. Use "➕ Issue / Sell Bar Voucher" to record walk-in Bar Card/Cash sales (including optional Pre-Printed Card Stock Serial #) or Free/Comp vouchers in one unified ledger, and tap "📧 Resend Lost Voucher" to email a replacement PDF/QR copy without opening Stripe.'
       },
       {
-        heading: 'Automatic Expiry & Audited Manager Override',
+        heading: 'Automatic Expiry & Audited Manager Override (+30 Days)',
         detail:
-          'Vouchers past 12 months auto-lock as ⛔ EXPIRED (try sample SHIP-EXP1-2025). Managers can reactivate an expired voucher for a genuine reason by entering their Name, Reason, and New Expiry Date (permanently logged).'
+          'Vouchers past 12 months auto-lock as ⛔ EXPIRED (try sample SHIP-EXP1-2025). Managers can reactivate an expired voucher using the 1-click "+30 Days" or "+3 Mos" buttons (or any custom date) with their Name and Reason — permanently logged in the audit trail.'
       },
       {
-        heading: 'Tab 3 — Financial Reports, Printable PDF & Excel CSV (UK DD/MM/YYYY)',
+        heading: 'Tab 3 — Financial Reports, Stripe Net Payout, A4 Portrait PDF & CSV',
         detail:
-          'View Paid Online (Stripe), Paid at Bar (Cash/Card), Free/Comp Issued, and Redemptions by Department for Today, This Week, This Month or any Custom Date Range, alongside the always-open Live Balance Sheet ("We Owe Customers"). Click "🖨️ Print / Save PDF Report" for an A4 portrait printout (Live Balance Sheet + All Periods + Filtered Master Ledger) or "⬇️ Export CSV" for Excel.'
+          'Pick Today, This Week, This Month, All Time, or a Custom Date Range to see Paid Online (Stripe Gross & Est. Net Payout after 1.5% + 20p fee), Paid at Bar (Cash/Card), Paid Vouchers Redeemed by Department, and Free/Comp & Email Campaign Promos shown separately with full department detail — alongside the always-open Live Balance Sheet ("We Owe Customers"). Tap "🖨️ Print / Save PDF Report" for an A4 Portrait printout of your chosen period, Live Balance Sheet & Filtered Master Ledger, or "⬇️ Export CSV" for Excel.'
       },
       {
         heading: 'UK HMRC VAT Rules for Ship Inn Gift Vouchers (20% Standard Rate)',
