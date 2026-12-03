@@ -1999,27 +1999,42 @@ export default function VoucherDemoClient() {
                           </strong>
                         </p>
                       </div>
-                      <div
-                        className={`text-right rounded-2xl px-4 py-2.5 text-white ${activeStatus === 'EXPIRED' || activeStatus === 'CAP REACHED' ? 'bg-red-800' : 'bg-slate-900'
-                          }`}
-                      >
-                        <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
-                          {activeVoucher.source === 'promo'
-                            ? 'Campaign Scans Cap'
-                            : activeStatus === 'EXPIRED'
-                              ? 'Expired Unused'
-                              : 'Remaining Balance'}
+                      <div className="flex items-start gap-2.5">
+                        <div
+                          className={`text-right rounded-2xl px-4 py-2.5 text-white ${activeStatus === 'EXPIRED' || activeStatus === 'CAP REACHED' ? 'bg-red-800' : 'bg-slate-900'
+                            }`}
+                        >
+                          <div className="text-[10px] uppercase tracking-wider text-amber-300 font-bold">
+                            {activeVoucher.source === 'promo'
+                              ? 'Campaign Scans Cap'
+                              : activeStatus === 'EXPIRED'
+                                ? 'Expired Unused'
+                                : 'Remaining Balance'}
+                          </div>
+                          <div className="text-2xl font-extrabold">
+                            {activeVoucher.source === 'promo'
+                              ? `${activeVoucher.redemptionsCount || 0} / ${activeVoucher.maxRedemptions || 50}`
+                              : `£${activeVoucher.remaining.toFixed(2)}`}
+                          </div>
+                          <div className="text-[10px] text-slate-300">
+                            {activeVoucher.source === 'promo'
+                              ? `£${activeVoucher.amount.toFixed(2)} off per scan`
+                              : `Original £${activeVoucher.amount.toFixed(2)}`}
+                          </div>
                         </div>
-                        <div className="text-2xl font-extrabold">
-                          {activeVoucher.source === 'promo'
-                            ? `${activeVoucher.redemptionsCount || 0} / ${activeVoucher.maxRedemptions || 50}`
-                            : `£${activeVoucher.remaining.toFixed(2)}`}
-                        </div>
-                        <div className="text-[10px] text-slate-300">
-                          {activeVoucher.source === 'promo'
-                            ? `£${activeVoucher.amount.toFixed(2)} off per scan`
-                            : `Original £${activeVoucher.amount.toFixed(2)}`}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCode('')
+                            setHandheldInput('')
+                            setShowExtendForm(false)
+                            setAdminToast(null)
+                          }}
+                          title="Close selected voucher"
+                          className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-extrabold transition cursor-pointer shrink-0"
+                        >
+                          ✕ Close
+                        </button>
                       </div>
                     </div>
 
@@ -2351,11 +2366,10 @@ export default function VoucherDemoClient() {
                         setReportFrom(preset.from)
                         setReportTo(preset.to)
                       }}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                        isActive
+                      className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition cursor-pointer ${isActive
                           ? 'bg-slate-900 text-white'
                           : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                      }`}
+                        }`}
                     >
                       {preset.label}
                     </button>
