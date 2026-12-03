@@ -273,7 +273,7 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       {
         heading: 'Tab 2 — Bar Scan & Redeem (2D Handheld + Camera)',
         detail:
-          'Pull the trigger on any USB/Bluetooth 2D handheld scanner (or tap 📷 Phone Camera Scan), choose the Department (Food & Drink, Drink Only, or Accommodation), and deduct a partial or full amount. Use "🎟️ + Issue Free / Comp Voucher" for raffle prizes or goodwill.'
+          'Starts completely blank for bar staff until a QR code is scanned (USB/Bluetooth 2D handheld scanner or 📷 Phone Camera Scan) or looked up in the search and clicked. Choose the Department (Food & Drink, Drink Only, or Accommodation) and deduct a partial or full amount. Use "🎟️ + Issue Free / Comp Voucher" for raffle prizes or goodwill.'
       },
       {
         heading: 'Automatic Expiry & Audited Manager Override',
@@ -281,9 +281,14 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
           'Vouchers past 12 months auto-lock as ⛔ EXPIRED (try sample SHIP-EXP1-2025). Managers can reactivate an expired voucher for a genuine reason by entering their Name, Reason, and New Expiry Date (permanently logged).'
       },
       {
-        heading: 'Tab 3 — Financial Reports & Excel CSV (UK DD/MM/YYYY)',
+        heading: 'Tab 3 — Financial Reconciliation Table & Excel CSV (UK DD/MM/YYYY)',
         detail:
-          'Filter Paid, Free, Campaign Promo, Active Outstanding & Expired vouchers by Date Range and Department, then click Export CSV for Excel (includes Grand Totals & grouped Email Campaign Breakdown).'
+          'View Paid Vouchers Purchased, Free/Comp Issued, and Redemptions by Department side-by-side for Today, This Week, This Month & any Selected Period, plus the Live Balance Sheet showing exact Outstanding Debt ("We Owe Customers") and Expired Breakage. Click Export CSV for Excel (includes the Financial & VAT Summary, Grand Totals & grouped Email Campaign Breakdown).'
+      },
+      {
+        heading: 'UK HMRC VAT Rules for Gift Vouchers (SPV vs MPV)',
+        detail:
+          'Single-Purpose Voucher (SPV — standard for most UK pubs/inns where dine-in food, drinks & rooms are all 20% VAT): VAT (20% = Gross ÷ 6) is due at Point of Sale on Stripe. When the guest dines later, ring the voucher up as a voucher tender/payment (no second VAT charge); expired vouchers already had VAT paid. Multi-Purpose Voucher (MPV — only if redeemable on mixed VAT rates such as 0% zero-rated cold takeaway/retail): £0 VAT at sale, VAT is charged at the till on redemption, and expired unused breakage is 100% pure income with £0 VAT. Free/Comp vouchers & Email Campaign Promo discounts carry £0 VAT at issue. Both SPV & MPV figures are shown on Tab 3 and in the CSV for your accountant.'
       },
       {
         heading: 'Tab 4 — Guest Balance Checker',
