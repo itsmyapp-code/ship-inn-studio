@@ -1577,32 +1577,8 @@ export default function VoucherDemoClient() {
         )}
 
         {activeTab === 'admin' && (
-          /* TAB 2: BAR QR SCANNER, DEPARTMENT REDEMPTION, AUTO-EXPIRY & FREE COMP VOUCHERS */
+          /* TAB 2: BAR QR SCANNER, DEPARTMENT REDEMPTION & AUTO-EXPIRY (Financial totals kept strictly in Tab 3 Reports) */
           <div className="space-y-5">
-            {/* Accounting Summary Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Paid Stripe Sales</div>
-                <div className="text-xl font-extrabold text-slate-900 mt-1">£{totals.paidSold.toFixed(2)}</div>
-              </div>
-              <div className="bg-white rounded-2xl border border-purple-200 p-3.5 shadow-2xs">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-purple-700">Free / Comp Issued</div>
-                <div className="text-xl font-extrabold text-purple-800 mt-1">£{totals.compIssued.toFixed(2)}</div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">Redeemed at Bar</div>
-                <div className="text-xl font-extrabold text-emerald-700 mt-1">£{totals.redeemed.toFixed(2)}</div>
-              </div>
-              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-2xs">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-amber-700">Active Outstanding</div>
-                <div className="text-xl font-extrabold text-amber-700 mt-1">£{totals.activeOutstanding.toFixed(2)}</div>
-              </div>
-              <div className="bg-white rounded-2xl border border-red-200 p-3.5 shadow-2xs">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-red-700">⛔ Expired Unused</div>
-                <div className="text-xl font-extrabold text-red-700 mt-1">£{totals.expiredUnused.toFixed(2)}</div>
-              </div>
-            </div>
-
             {/* Action Bar: 2D Handheld USB/Bluetooth Scanner + Phone Camera + Free Comp Voucher */}
             <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
