@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
+import AdminHelpButton from '@/components/AdminHelpButton'
 
 interface MenuOption {
   slug: string
@@ -125,6 +126,7 @@ export default function AdminMenusPage() {
             <p className="text-sm text-gray-600 mt-0.5">Upload and update downloadable PDF menus for The Ship Inn website</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <AdminHelpButton topic="menus" compact />
             <Link
               href="/admin"
               className="inline-flex items-center px-3.5 py-2 border border-slate-900 text-xs font-bold rounded-lg text-white bg-slate-900 hover:bg-blue-900 shadow-xs transition-colors"
@@ -208,16 +210,18 @@ export default function AdminMenusPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Season / Subtitle
+                  Subtitle / Serving Times (Optional)
                 </label>
                 <input
                   type="text"
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
-                  placeholder="e.g. Sept 2026 or Autumn 2026"
+                  placeholder="e.g. Seasonal Classics, Served 12–2:30pm, or Festive Menu"
                   className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-ship-blue-500 focus:border-ship-blue-500 text-sm"
                 />
-                <span className="text-xs text-gray-500 mt-1 block">Displays beneath the menu title (e.g. &quot;Sept 2026 • PDF Menu&quot;)</span>
+                <span className="text-xs text-gray-500 mt-1 block">
+                  Displays beneath the menu title (avoid month/year dates so menus never look outdated — e.g. &quot;Seasonal Classics • PDF Menu&quot;)
+                </span>
               </div>
 
               <div>

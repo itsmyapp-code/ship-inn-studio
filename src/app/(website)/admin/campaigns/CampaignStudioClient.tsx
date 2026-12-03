@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
+import AdminHelpButton from '@/components/AdminHelpButton'
 import {
   CAMPAIGN_PRESETS,
   renderBrandedEmailHtml,
@@ -428,6 +429,7 @@ export default function CampaignStudioClient() {
             >
               📁 Saved Drafts ({savedDrafts.length})
             </button>
+            <AdminHelpButton topic="campaigns" />
             <Link
               href="/admin"
               className="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-white text-xs font-bold transition flex items-center gap-1"

@@ -1,0 +1,423 @@
+'use client'
+
+import React, { useState, useEffect } from 'react'
+
+export type AdminHelpTopic =
+  | 'hub'
+  | 'menus'
+  | 'gallery'
+  | 'staff'
+  | 'testimonials'
+  | 'shipwreck'
+  | 'campaigns'
+  | 'vouchers'
+
+interface HelpGuide {
+  title: string
+  badge: string
+  isDemo: boolean
+  summary: string
+  steps: Array<{ heading: string; detail: string }>
+  tips: string[]
+}
+
+const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
+  hub: {
+    title: 'Admin Hub — Quick Start Guide',
+    badge: 'LIVE HUB',
+    isDemo: false,
+    summary:
+      'The Admin Hub (/admin) is your single starting point for every Ship Inn website tool. Signing in here once automatically unlocks Menus, Gallery, Create Post, Testimonials, Email Campaigns & Vouchers for 30 days.',
+    steps: [
+      {
+        heading: 'Live Website Tools (Green Section)',
+        detail:
+          'Menus Manager, Gallery Manager, and Outstatic CMS publish directly to your live public website (www.theshipinnporlockweir.co.uk). Allow ~60 seconds after saving for live updates to appear.'
+      },
+      {
+        heading: 'Staged Previews & Upgrades (Amber DEMO ONLY Section)',
+        detail:
+          'Create Post, Guest Testimonials, ShipWreck 2027, Email Campaigns, and Gift Vouchers are safe private sandboxes — nothing you edit inside a DEMO ONLY tool changes the public website until you ask us to switch it live.'
+      },
+      {
+        heading: 'Install "Ship Admin" on Your Phone',
+        detail:
+          'Android Chrome: tap ⋮ → Add to Home screen → Install. iPhone Safari: tap Share (square with arrow) → Add to Home Screen → Add.'
+      },
+      {
+        heading: 'Lock on Shared Devices',
+        detail:
+          'If using a shared pub tablet or bar PC, tap the green "🔓 Lock" button in the top right corner when finished.'
+      }
+    ],
+    tips: [
+      'Every tool has a dark navy "← Admin Home" button in the top bar to bring you straight back here.',
+      'Need to reset the Admin Passcode or switch a DEMO ONLY feature live? Contact Martin at itsmyapp.co.uk.'
+    ]
+  },
+  menus: {
+    title: 'Menus Manager — Staff Help Guide',
+    badge: 'LIVE SITE',
+    isDemo: false,
+    summary:
+      'Use the Menus Manager (/admin/menus) to upload or replace your live Food, Sunday Lunch, Children’s, and Drinks PDF menus on the public Galley & Saloon page.',
+    steps: [
+      {
+        heading: '1. Choose Your Menu Slot',
+        detail:
+          'Pick which menu you are updating (e.g. Main Menu, Sunday Lunch, Drinks) and check the Menu Title.'
+      },
+      {
+        heading: '2. Use an Evergreen Subtitle (No Dates!)',
+        detail:
+          'Enter a timeless subtitle such as "Seasonal Classics", "Served 12–2:30pm", or "Winter Menu". Avoid putting specific months/years like "Sept 2026" so your menu never looks outdated.'
+      },
+      {
+        heading: '3. Select Your PDF File & Upload',
+        detail:
+          'Tap Choose File, select the new .pdf menu from your computer or phone, and tap Upload.'
+      },
+      {
+        heading: '4. Allow ~60 Seconds to Publish',
+        detail:
+          'The updated PDF commits automatically and refreshes on www.theshipinnporlockweir.co.uk/food-drink within about one minute.'
+      }
+    ],
+    tips: [
+      'Export menus from Word or Canva as standard PDF (under 10MB) so they open instantaneously on guests’ phones.',
+      'Refresh the live /food-drink page after ~60 seconds to confirm your new menu is showing.'
+    ]
+  },
+  gallery: {
+    title: 'Gallery Manager — Staff Help Guide',
+    badge: 'LIVE SITE',
+    isDemo: false,
+    summary:
+      'Upload fresh pub, food, harbour, or room photographs straight to the live /gallery page — or remove outdated photos in one tap.',
+    steps: [
+      {
+        heading: '1. Pick a Photo from Phone or PC',
+        detail:
+          'Choose any JPG, PNG, or WebP photo. The system automatically resizes and converts every upload into ultra-fast AVIF & WebP formats for mobile visitors.'
+      },
+      {
+        heading: '2. Give It a Clear Title & Category',
+        detail:
+          'Enter a descriptive title (e.g. "Sunset over Porlock Weir Harbour") and select the matching category (The Pub, Food & Drink, Harbour, Rooms, etc.).'
+      },
+      {
+        heading: '3. Upload & Publish',
+        detail:
+          'Tap Upload. Your new photograph will appear on the live /gallery page within ~60 seconds.'
+      },
+      {
+        heading: '4. Delete Outdated Photos',
+        detail:
+          'Scroll to the existing gallery grid below and tap Delete on any photo you wish to remove.'
+      }
+    ],
+    tips: [
+      'Landscape (horizontal) photos look best in the gallery grid.',
+      'Wait ~60 seconds after uploading or deleting for Vercel to rebuild the live gallery.'
+    ]
+  },
+  staff: {
+    title: 'Create Post (POSH Mobile Publisher) — Help Guide',
+    badge: 'DEMO ONLY',
+    isDemo: true,
+    summary:
+      'Designed for busy bar staff on a phone: publish live music nights, blackboard specials, or Facebook/Instagram Reels in under 60 seconds. Currently publishes ONLY to the private preview feed (/demo-posh-7924).',
+    steps: [
+      {
+        heading: '1. Write Your Headline & Short Update',
+        detail:
+          'Enter a punchy title (e.g. "Live Acoustic Music This Saturday!") and a short description.'
+      },
+      {
+        heading: '2. Attach Media (Photo, Video, or Social Reel)',
+        detail:
+          'Paste a Facebook Reel, Instagram Reel, or YouTube Short link — OR upload a photo/video straight from your phone camera roll (with optional Silent Video Mode & background music).'
+      },
+      {
+        heading: '3. Choose Event or Pub News',
+        detail:
+          'Pick "Scheduled Event" (with date & time — past events automatically archive themselves once finished!) or "Pub News / Special".'
+      },
+      {
+        heading: '4. Publish & Share to Facebook',
+        detail:
+          'Tap Publish, then use the 1-tap "Copy Share Link" button to paste a rich preview card straight onto The Ship Inn Facebook page.'
+      }
+    ],
+    tips: [
+      'DEMO ONLY: Posts here only appear on /demo-posh-7924 and do not change the live /news-events page yet.',
+      'Install /staff onto bar phones as "Ship Staff" for 1-tap access.'
+    ]
+  },
+  testimonials: {
+    title: 'Guest Testimonials Manager — Help Guide',
+    badge: 'DEMO ONLY',
+    isDemo: true,
+    summary:
+      'Moderate guest reviews submitted via your table-side QR code (/review) and add standout quotes from Google or TripAdvisor. Nothing ever goes public without your approval.',
+    steps: [
+      {
+        heading: '1. Check Pending Submissions',
+        detail:
+          'When guests scan your A5 Table QR Card (/review) and submit a 1–5 star rating with photos, it lands here as "Pending Review" (hidden until approved).'
+      },
+      {
+        heading: '2. Approve, Edit, or Delete',
+        detail:
+          'Read each submission, fix any minor typos with Edit if needed, and click Approve to publish it to the demo reviews page (/demo-testimonials-7924).'
+      },
+      {
+        heading: '3. Add Google / TripAdvisor Quotes Manually',
+        detail:
+          'Tap "+ Add Review" to copy across glowing 5-star quotes from Google Reviews or TripAdvisor.'
+      },
+      {
+        heading: '4. Preview the Guest View',
+        detail:
+          'Tap "View Demo Page ↗" in the amber top banner to see how approved reviews and photos look.'
+      }
+    ],
+    tips: [
+      'DEMO ONLY: Changes here only update /demo-testimonials-7924 until you ask us to switch Testimonials live.',
+      'Guest photos uploaded via /review are automatically compressed to fast WebP on the guest’s phone.'
+    ]
+  },
+  shipwreck: {
+    title: 'ShipWreck Music Festival 2027 Hub — Help Guide',
+    badge: 'DEMO ONLY',
+    isDemo: true,
+    summary:
+      'Manage the dedicated ShipWreck Music Festival 2027 (4th–6th June 2027) lineup, band posters, audio previews, and live printable A4 pocket timetable PDF.',
+    steps: [
+      {
+        heading: '1. Compare Branded Intro Videos',
+        detail:
+          'Use the "Standard Logo" vs "⛵ Sailing Boat" switcher on the hero video to preview both Ship Inn intro animations.'
+      },
+      {
+        heading: '2. Add a Confirmed or TBC Band',
+        detail:
+          'Click "+ Create Band Post", enter the Band Name, Genre, Stage, and Photo. If set times aren’t finalised yet, tick "⏳ Date & Time TBC" — you can easily update it later.'
+      },
+      {
+        heading: '3. Optional Audio Clips & Social Links',
+        detail:
+          'Attach an optional MP3 preview clip (leave blank if none — the audio player hides automatically) and paste Spotify, Facebook, Instagram, or YouTube links.'
+      },
+      {
+        heading: '4. Download Live Printable A4 Timetable PDF',
+        detail:
+          'Click "Download PDF Guide" anytime to generate a crisp, white-background printer-friendly A4 timetable directly from your live band lineup.'
+      }
+    ],
+    tips: [
+      'DEMO ONLY: Editing or deleting bands here only affects /demo-shipwreck-7924 and its PDF.',
+      'Every band card has "✏️ Edit" and "🗑️ Delete" buttons in the top-right corner.'
+    ]
+  },
+  campaigns: {
+    title: 'Email Campaign Studio (Resend) — Help Guide',
+    badge: 'DEMO ONLY',
+    isDemo: true,
+    summary:
+      'Create, save, test, and schedule branded Ship Inn emails from hello@theshipinnporlockweir.co.uk in 60 seconds — with up to 1,000 subscribers & unlimited broadcasts free on Resend (£0/month).',
+    steps: [
+      {
+        heading: '1. Pick a Branded Template',
+        detail:
+          'Start with "📄 Blank Clean" (matches your website), "📅 What’s On", "⚓ Pub News", or choose from 8 Seasonal & Special Event templates in the dropdown (Christmas, Valentine’s, Mother’s Day, Easter, Father’s Day, ShipWreck, Sunday Roasts).'
+      },
+      {
+        heading: '2. Add a Photo from Phone or PC',
+        detail:
+          'Tap "📷 Choose Photo from Phone or PC" (automatically rotated, resized & converted to Outlook-safe JPEG), and edit or clear the Photo Caption & Click Link underneath.'
+      },
+      {
+        heading: '3. Save, Copy & Reuse Drafts',
+        detail:
+          'Use "💾 Save Draft" and "📁 Saved Drafts" in the top bar to save work-in-progress emails across PC & phone, or duplicate a past campaign in 1 click.'
+      },
+      {
+        heading: '4. Optional Capped Promo Voucher QR',
+        detail:
+          'Tick "🎟️ Attach Capped Promo Voucher" to embed either a Strictly 1-Use Per Subscriber Claim Link (emails each subscriber a unique personal QR!) or a Shared Capped QR code.'
+      },
+      {
+        heading: '5. Send Test Email → Broadcast or Schedule',
+        detail:
+          'Always send a Test Email to yourself first. Once commissioned, live broadcasts can be sent immediately or scheduled for any future date & time — with Open/Click tracking via links.theshipinnporlockweir.co.uk.'
+      }
+    ],
+    tips: [
+      'DEMO ONLY: Test Emails work freely right now; live broadcasting to all subscribers stays safely locked until commissioned.',
+      'All Ship Inn website links automatically include UTM tags for Google Analytics tracking.'
+    ]
+  },
+  vouchers: {
+    title: 'Gift Vouchers & Bar QR Redemption — Help Guide',
+    badge: 'DEMO ONLY',
+    isDemo: true,
+    summary:
+      'Interactive preview of The Ship Inn’s Online Gift Voucher system: 3 vintage banknote designs, real scannable QR PDFs, 2D handheld bar scanner, Department accounting, auto-expiry, and Guest Balance Check.',
+    steps: [
+      {
+        heading: 'Tab 1 — Guest Storefront',
+        detail:
+          'Test Classic Banknote, Christmas, and Birthday designs, pick £25–£150 or a custom amount, accept Terms & Conditions, and click Simulate Stripe Checkout to download a real printable A5 PDF with scannable QR.'
+      },
+      {
+        heading: 'Tab 2 — Bar Scan & Redeem (2D Handheld + Camera)',
+        detail:
+          'Pull the trigger on any USB/Bluetooth 2D handheld scanner (or tap 📷 Phone Camera Scan), choose the Department (Food & Drink, Drink Only, or Accommodation), and deduct a partial or full amount. Use "🎟️ + Issue Free / Comp Voucher" for raffle prizes or goodwill.'
+      },
+      {
+        heading: 'Automatic Expiry & Audited Manager Override',
+        detail:
+          'Vouchers past 12 months auto-lock as ⛔ EXPIRED (try sample SHIP-EXP1-2025). Managers can reactivate an expired voucher for a genuine reason by entering their Name, Reason, and New Expiry Date (permanently logged).'
+      },
+      {
+        heading: 'Tab 3 — Financial Reports & Excel CSV (UK DD/MM/YYYY)',
+        detail:
+          'Filter Paid, Free, Campaign Promo, Active Outstanding & Expired vouchers by Date Range and Department, then click Export CSV for Excel (includes Grand Totals & grouped Email Campaign Breakdown).'
+      },
+      {
+        heading: 'Tab 4 — Guest Balance Checker',
+        detail:
+          'Guests scan their QR code or type their code to check remaining credit & expiry date without seeing private purchaser details.'
+      }
+    ],
+    tips: [
+      'DEMO ONLY: Simulated checkout charges £0. In live production, Stripe deposits funds directly into The Ship Inn’s bank account (1.5% + 20p per UK card sale, £0/month fixed).',
+      'Works with any £35–£45 plug-and-play USB/Bluetooth 2D scanner, phone camera, or PC webcam.'
+    ]
+  }
+}
+
+export default function AdminHelpButton({
+  topic,
+  compact = false
+}: {
+  topic: AdminHelpTopic
+  compact?: boolean
+}) {
+  const [open, setOpen] = useState(false)
+  const guide = HELP_GUIDES[topic]
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className={`${
+          compact ? 'min-h-[36px] px-3 py-1.5 text-xs' : 'min-h-[40px] px-3.5 py-1.5 text-xs'
+        } rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0`}
+        title={`Open ${guide.title}`}
+      >
+        <span>❓</span>
+        <span>Help</span>
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            className="bg-white rounded-3xl border-2 border-slate-200 max-w-2xl w-full max-h-[88vh] overflow-hidden shadow-2xl flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="bg-[#0a192f] text-white px-5 sm:px-6 py-4 border-b-4 border-amber-500 flex items-start justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap items-center gap-2 mb-1">
+                  <span
+                    className={`text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                      guide.isDemo
+                        ? 'bg-amber-400 text-slate-950'
+                        : 'bg-emerald-400 text-slate-950'
+                    }`}
+                  >
+                    {guide.badge}
+                  </span>
+                  <span className="text-[11px] text-amber-300 font-bold uppercase tracking-wider">
+                    Staff User Manual • 2026 Edition
+                  </span>
+                </div>
+                <h2 className="text-lg sm:text-xl font-serif font-bold leading-snug">{guide.title}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-sm flex items-center justify-center cursor-pointer shrink-0"
+                aria-label="Close Help"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-slate-700 font-sans">
+              <p className="text-xs sm:text-sm leading-relaxed text-slate-600 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+                {guide.summary}
+              </p>
+
+              <div className="space-y-3">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                  Step-by-Step Instructions
+                </h3>
+                {guide.steps.map((s, idx) => (
+                  <div
+                    key={idx}
+                    className="bg-white border border-slate-200 rounded-2xl p-3.5 shadow-2xs space-y-1"
+                  >
+                    <div className="text-xs sm:text-sm font-extrabold text-slate-900">{s.heading}</div>
+                    <p className="text-xs text-slate-600 leading-relaxed">{s.detail}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-1.5">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-amber-900">
+                  💡 Quick Tips &amp; Support
+                </div>
+                <ul className="list-disc pl-4 space-y-1 text-xs text-amber-950 leading-relaxed">
+                  {guide.tips.map((tip, i) => (
+                    <li key={i}>{tip}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="px-5 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+              <span className="text-slate-500">
+                Support: <strong>itsmyapp.co.uk</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-blue-900 text-white font-bold cursor-pointer"
+              >
+                Got It — Close Help
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}

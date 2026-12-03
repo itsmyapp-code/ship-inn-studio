@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import AdminHelpButton from '@/components/AdminHelpButton'
 import SmartImage from '@/components/SmartImage'
 import { compressImage } from '@/lib/imageCompressor'
 import { upload } from '@vercel/blob/client'
@@ -804,6 +805,7 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <AdminHelpButton topic="staff" />
             <Link
               href="/admin"
               className="min-h-[44px] px-3 py-2 text-xs font-bold text-white bg-slate-900 hover:bg-blue-900 rounded-xl transition flex items-center gap-1"

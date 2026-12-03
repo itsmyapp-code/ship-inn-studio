@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import AdminHelpButton from '@/components/AdminHelpButton'
 import QRCode from 'qrcode'
 import jsQR from 'jsqr'
 
@@ -1184,6 +1185,7 @@ export default function VoucherDemoClient() {
               </button>
             </div>
 
+            <AdminHelpButton topic="vouchers" compact />
             <Link
               href="/admin"
               className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-white text-xs font-bold transition flex items-center gap-1"

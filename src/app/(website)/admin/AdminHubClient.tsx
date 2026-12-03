@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import SmartImage from '@/components/SmartImage'
+import AdminHelpButton from '@/components/AdminHelpButton'
 
 interface ToolCard {
   title: string
@@ -271,6 +272,7 @@ export default function AdminHubClient() {
               </span>
             )}
 
+            <AdminHelpButton topic="hub" />
             <Link
               href="/"
               target="_blank"

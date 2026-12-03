@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
+import AdminHelpButton from '@/components/AdminHelpButton'
 import { Testimonial } from '@/lib/testimonials'
 
 export default function AdminTestimonialsPage() {
@@ -405,6 +406,7 @@ export default function AdminTestimonialsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            <AdminHelpButton topic="testimonials" />
             <Link
               href="/admin"
               className="min-h-[40px] px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-white font-bold transition flex items-center gap-1"

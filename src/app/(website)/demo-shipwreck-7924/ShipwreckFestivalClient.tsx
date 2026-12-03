@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import AdminHelpButton from '@/components/AdminHelpButton'
 import SmartImage from '@/components/SmartImage'
 import { compressImage } from '@/lib/imageCompressor'
 
@@ -476,6 +477,7 @@ export default function ShipwreckFestivalClient() {
               <span>Download PDF Guide</span>
             </a>
 
+            <AdminHelpButton topic="shipwreck" compact />
             <Link
               href="/admin"
               className="bg-slate-950 hover:bg-slate-800 text-white font-bold px-3 py-1.5 rounded-lg transition text-xs"

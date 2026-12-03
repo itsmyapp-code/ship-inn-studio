@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
+import AdminHelpButton from '@/components/AdminHelpButton'
 import SmartImage from '@/components/SmartImage'
 
 interface GalleryItem {
@@ -267,6 +268,7 @@ export default function AdminGalleryPage() {
 
             {/* Quick Admin Navigation */}
             <div className="flex flex-wrap items-center gap-2">
+              <AdminHelpButton topic="gallery" compact />
               <Link
                 href="/admin"
                 className="inline-flex items-center px-3.5 py-2 border border-slate-900 text-xs font-bold rounded-lg text-white bg-slate-900 hover:bg-blue-900 shadow-xs transition-colors"
