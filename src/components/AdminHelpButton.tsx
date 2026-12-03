@@ -281,14 +281,14 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
           'Vouchers past 12 months auto-lock as ⛔ EXPIRED (try sample SHIP-EXP1-2025). Managers can reactivate an expired voucher for a genuine reason by entering their Name, Reason, and New Expiry Date (permanently logged).'
       },
       {
-        heading: 'Tab 3 — Financial Reconciliation Table & Excel CSV (UK DD/MM/YYYY)',
+        heading: 'Tab 3 — Financial Reports, Printable PDF & Excel CSV (UK DD/MM/YYYY)',
         detail:
-          'View Paid Vouchers Purchased, Free/Comp Issued, and Redemptions by Department side-by-side for Today, This Week, This Month & any Selected Period, plus the Live Balance Sheet showing exact Outstanding Debt ("We Owe Customers") and Expired Breakage. Click Export CSV for Excel (includes the Financial & VAT Summary, Grand Totals & grouped Email Campaign Breakdown).'
+          'View Paid Online (Stripe), Paid at Bar (Cash/Card), Free/Comp Issued, and Redemptions by Department for Today, This Week, This Month or any Custom Date Range, alongside the always-open Live Balance Sheet ("We Owe Customers"). Click "🖨️ Print / Save PDF Report" for an A4 landscape printout (Live Balance Sheet + All Periods + Filtered Master Ledger) or "⬇️ Export CSV" for Excel.'
       },
       {
-        heading: 'UK HMRC VAT Rules for Gift Vouchers (SPV vs MPV)',
+        heading: 'UK HMRC VAT Rules for Ship Inn Gift Vouchers (20% Standard Rate)',
         detail:
-          'Single-Purpose Voucher (SPV — standard for most UK pubs/inns where dine-in food, drinks & rooms are all 20% VAT): VAT (20% = Gross ÷ 6) is due at Point of Sale on Stripe. When the guest dines later, ring the voucher up as a voucher tender/payment (no second VAT charge); expired vouchers already had VAT paid. Multi-Purpose Voucher (MPV — only if redeemable on mixed VAT rates such as 0% zero-rated cold takeaway/retail): £0 VAT at sale, VAT is charged at the till on redemption, and expired unused breakage is 100% pure income with £0 VAT. Free/Comp vouchers & Email Campaign Promo discounts carry £0 VAT at issue. Both SPV & MPV figures are shown on Tab 3 and in the CSV for your accountant.'
+          'Because all dine-in food, drinks & rooms at The Ship Inn are 20% standard-rated VAT, gift vouchers are Single-Purpose Vouchers (SPV). VAT (20% = Gross ÷ 6) is accounted for at Point of Sale (when purchased online via Stripe or at the bar till). When the guest later redeems the voucher, ring it up as a voucher tender/payment — there is NO second VAT charge. Expired unused vouchers already had VAT paid at purchase, and Free/Comp or Email Promo vouchers carry £0 VAT at issue.'
       },
       {
         heading: 'Tab 4 — Guest Balance Checker',

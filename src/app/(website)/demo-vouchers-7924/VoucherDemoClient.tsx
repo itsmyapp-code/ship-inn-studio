@@ -1258,18 +1258,19 @@ export default function VoucherDemoClient() {
       ['Metric', 'Today', 'This Week', 'This Month', `Selected Period (${formatDateUk(reportFrom)} - ${formatDateUk(reportTo)})`]
         .map(csvCell)
         .join(','),
-      ['Paid Vouchers Purchased (Stripe)', ps.today.paidSold.toFixed(2), ps.week.paidSold.toFixed(2), ps.month.paidSold.toFixed(2), ps.period.paidSold.toFixed(2)].map(csvCell).join(','),
+      ['Paid Online (Stripe)', ps.today.stripeSold.toFixed(2), ps.week.stripeSold.toFixed(2), ps.month.stripeSold.toFixed(2), ps.period.stripeSold.toFixed(2)].map(csvCell).join(','),
+      ['Paid at Bar (Walk-in Cash / Card)', ps.today.barSold.toFixed(2), ps.week.barSold.toFixed(2), ps.month.barSold.toFixed(2), ps.period.barSold.toFixed(2)].map(csvCell).join(','),
+      ['Total Paid Vouchers Purchased', ps.today.paidSold.toFixed(2), ps.week.paidSold.toFixed(2), ps.month.paidSold.toFixed(2), ps.period.paidSold.toFixed(2)].map(csvCell).join(','),
       ['Free / Comp Vouchers Issued', ps.today.freeIssued.toFixed(2), ps.week.freeIssued.toFixed(2), ps.month.freeIssued.toFixed(2), ps.period.freeIssued.toFixed(2)].map(csvCell).join(','),
       ['Redeemed - Food & Drink', ps.today.food.toFixed(2), ps.week.food.toFixed(2), ps.month.food.toFixed(2), ps.period.food.toFixed(2)].map(csvCell).join(','),
       ['Redeemed - Drink Only', ps.today.drink.toFixed(2), ps.week.drink.toFixed(2), ps.month.drink.toFixed(2), ps.period.drink.toFixed(2)].map(csvCell).join(','),
       ['Redeemed - Accommodation', ps.today.acc.toFixed(2), ps.week.acc.toFixed(2), ps.month.acc.toFixed(2), ps.period.acc.toFixed(2)].map(csvCell).join(','),
       ['Total Redeemed (All Methods)', ps.today.totalRedeemed.toFixed(2), ps.week.totalRedeemed.toFixed(2), ps.month.totalRedeemed.toFixed(2), ps.period.totalRedeemed.toFixed(2)].map(csvCell).join(','),
       ['Campaign Promo Discounts Redeemed', ps.today.promoRedeemed.toFixed(2), ps.week.promoRedeemed.toFixed(2), ps.month.promoRedeemed.toFixed(2), ps.period.promoRedeemed.toFixed(2)].map(csvCell).join(','),
-      ['Est. UK VAT @ 20% on Paid Sales (SPV - 1/6th)', ps.today.vatOnPaidSalesSpv.toFixed(2), ps.week.vatOnPaidSalesSpv.toFixed(2), ps.month.vatOnPaidSalesSpv.toFixed(2), ps.period.vatOnPaidSalesSpv.toFixed(2)].map(csvCell).join(','),
-      ['Est. UK VAT @ 20% on Gift Redemptions (MPV - 1/6th)', ps.today.vatOnGiftRedemptionsMpv.toFixed(2), ps.week.vatOnGiftRedemptionsMpv.toFixed(2), ps.month.vatOnGiftRedemptionsMpv.toFixed(2), ps.period.vatOnGiftRedemptionsMpv.toFixed(2)].map(csvCell).join(','),
+      ['UK VAT @ 20% on Paid Sales (1/6th of Gross — SPV)', ps.today.vatOnPaidSalesSpv.toFixed(2), ps.week.vatOnPaidSalesSpv.toFixed(2), ps.month.vatOnPaidSalesSpv.toFixed(2), ps.period.vatOnPaidSalesSpv.toFixed(2)].map(csvCell).join(','),
       '',
       csvCell('LIVE BALANCE SHEET - OUTSTANDING LIABILITY (WE OWE CUSTOMERS)'),
-      ['Paid Customer Debt (Unspent Valid Stripe Vouchers)', reportData.paidOutstandingAll.toFixed(2)].map(csvCell).join(','),
+      ['Paid Customer Debt (Unspent Valid Paid Vouchers)', reportData.paidOutstandingAll.toFixed(2)].map(csvCell).join(','),
       ['Free / Comp Unspent Valid Vouchers', reportData.freeOutstandingAll.toFixed(2)].map(csvCell).join(','),
       ['Total Active Voucher Liability', reportData.totalOutstandingAll.toFixed(2)].map(csvCell).join(','),
       ['Expired Unused (Breakage)', reportData.expiredUnusedAll.toFixed(2)].map(csvCell).join(',')
@@ -1283,6 +1284,215 @@ export default function VoucherDemoClient() {
     a.download = `The-Ship-Inn-Voucher-Report-${reportFrom}-to-${reportTo}.csv`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  const printReportPdf = () => {
+    const esc = (s: unknown) =>
+      String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+
+    const ps = reportData.periodSummary
+    const sourceLabelMap: Record<string, string> = {
+      ALL: 'All Vouchers',
+      stripe: 'Paid Online (Stripe) Only',
+      bar: 'Paid at Bar (Cash / Card) Only',
+      complimentary: 'Free / Comp Only',
+      promo: 'Email Campaign Promos Only',
+      expired: 'Expired Unused Only'
+    }
+
+    const ledgerRowsHtml = reportData.matchingVouchers
+      .map((v) => {
+        const st = getVoucherStatus(v)
+        const isPromo = v.source === 'promo'
+        const spent = isPromo ? (v.redemptionsCount || 0) * v.amount : v.amount - v.remaining
+        const activeRem = isPromo || st === 'EXPIRED' ? 0 : v.remaining
+        const typeTxt =
+          v.source === 'stripe'
+            ? 'Paid (Stripe)'
+            : v.source === 'bar_card'
+              ? 'Paid Bar (Card)'
+              : v.source === 'bar_cash'
+                ? 'Paid Bar (Cash)'
+                : isPromo
+                  ? `Promo (${v.campaignName || 'Email'})`
+                  : `Free (${v.compReason || 'Comp'})`
+        const depts = Array.from(new Set(v.history.map((h) => h.department))).join(', ') || '—'
+        return `
+          <tr>
+            <td style="font-family:monospace;font-weight:700;">${esc(v.code)}</td>
+            <td>${esc(typeTxt)}</td>
+            <td><strong>${esc(v.purchaserName)}</strong><br/><span style="color:#64748b;font-size:10px;">For: ${esc(v.recipient)}</span></td>
+            <td>${esc(formatDateUk(v.issuedDateIso))}</td>
+            <td>${esc(formatDateUk(v.expiresDateIso))}</td>
+            <td><strong>${esc(isPromo ? `${st} (${v.redemptionsCount || 0}/${v.maxRedemptions || 1})` : st)}</strong></td>
+            <td class="num">£${v.amount.toFixed(2)}</td>
+            <td class="num">£${spent.toFixed(2)}</td>
+            <td class="num" style="font-weight:700;">£${activeRem.toFixed(2)}</td>
+            <td>${esc(depts)}</td>
+          </tr>`
+      })
+      .join('')
+
+    const html = `<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <title>The Ship Inn — Gift Voucher Financial &amp; Ledger Report (${formatDateUk(reportFrom)} to ${formatDateUk(reportTo)})</title>
+  <style>
+    @page { size: A4 landscape; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #0f172a; margin: 0; padding: 18px; font-size: 11px; line-height: 1.4; }
+    .no-print { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; margin-bottom: 16px; }
+    .no-print button { background: #f59e0b; color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 800; cursor: pointer; font-size: 12px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px; }
+    .header h1 { margin: 0; font-size: 18px; letter-spacing: -0.01em; }
+    .header p { margin: 3px 0 0; color: #475569; font-size: 11px; }
+    .meta { text-align: right; font-size: 10.5px; color: #334155; }
+    h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #0f172a; margin: 14px 0 6px; border-left: 4px solid #f59e0b; padding-left: 8px; }
+    .balance-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+    .b-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; background: #f8fafc; }
+    .b-box.highlight { background: #1e1b4b; color: #fff; border-color: #1e1b4b; }
+    .b-lbl { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+    .b-box.highlight .b-lbl { color: #fcd34d; }
+    .b-val { font-size: 16px; font-weight: 800; margin-top: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+    thead { display: table-header-group; }
+    th { background: #0f172a; color: #fff; text-align: left; padding: 6px 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+    td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+    tr.sec td { background: #f1f5f9; font-weight: 800; font-size: 9.5px; text-transform: uppercase; color: #475569; letter-spacing: 0.05em; }
+    tr.tot td { background: #ecfdf5; font-weight: 800; border-top: 1.5px solid #10b981; }
+    th.num, td.num { text-align: right; white-space: nowrap; }
+    .vat-note { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; font-size: 10px; color: #1e3a8a; margin-bottom: 14px; }
+    .page-break { page-break-before: always; }
+    @media print {
+      body { padding: 0; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <div><strong>🖨️ Printable A4 PDF Report Ready</strong> — Choose <em>"Save as PDF"</em> or your office printer.</div>
+    <button onclick="window.print()">🖨️ Print / Save as PDF</button>
+  </div>
+
+  <div class="header">
+    <div>
+      <h1>The Ship Inn, Porlock Weir — Gift Voucher Financial Report</h1>
+      <p>Live Balance Sheet, All-Period Sales &amp; Redemptions (Stripe, Bar Cash/Card, Free &amp; Promos), UK VAT &amp; Filtered Master Ledger</p>
+    </div>
+    <div class="meta">
+      <div><strong>Generated:</strong> ${esc(formatNowUk())}</div>
+      <div><strong>Selected Period:</strong> ${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))}</div>
+      <div><strong>Filters:</strong> Dept: ${esc(reportDept)} • Type: ${esc(sourceLabelMap[reportSource] || reportSource)}</div>
+    </div>
+  </div>
+
+  <h2>1. Live Balance Sheet — Outstanding Debt (&ldquo;We Owe Customers&rdquo; • All Dates)</h2>
+  <div class="balance-grid">
+    <div class="b-box highlight">
+      <div class="b-lbl">Paid Customer Debt (Owed)</div>
+      <div class="b-val">£${reportData.paidOutstandingAll.toFixed(2)}</div>
+    </div>
+    <div class="b-box">
+      <div class="b-lbl">Free / Comp Unspent</div>
+      <div class="b-val">£${reportData.freeOutstandingAll.toFixed(2)}</div>
+    </div>
+    <div class="b-box">
+      <div class="b-lbl">Total Active Liability</div>
+      <div class="b-val">£${reportData.totalOutstandingAll.toFixed(2)}</div>
+    </div>
+    <div class="b-box">
+      <div class="b-lbl">Expired Unused (Breakage)</div>
+      <div class="b-val" style="color:#b91c1c;">£${reportData.expiredUnusedAll.toFixed(2)}</div>
+    </div>
+    <div class="b-box">
+      <div class="b-lbl">Open Promo Cap</div>
+      <div class="b-val" style="color:#c2410c;">£${reportData.promoCapValueLeftAll.toFixed(0)} (${reportData.promoScansLeftAll} left)</div>
+    </div>
+  </div>
+
+  <h2>2. All-Period Financial, Department &amp; UK VAT Reconciliation (GBP)</h2>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:40%;">Financial Metric</th>
+        <th class="num">Today<br/><span style="font-weight:400;font-size:9px;">${esc(formatDateUk(reportData.todayStr))}</span></th>
+        <th class="num">This Week<br/><span style="font-weight:400;font-size:9px;">From ${esc(formatDateUk(reportData.weekStartStr))}</span></th>
+        <th class="num">This Month<br/><span style="font-weight:400;font-size:9px;">From ${esc(formatDateUk(reportData.monthStartStr))}</span></th>
+        <th class="num">Selected Period<br/><span style="font-weight:400;font-size:9px;">${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))}</span></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="sec"><td colspan="5">Purchased &amp; Issued</td></tr>
+      <tr><td>Paid Online (Stripe)</td><td class="num">£${ps.today.stripeSold.toFixed(2)} (${ps.today.stripeCount})</td><td class="num">£${ps.week.stripeSold.toFixed(2)} (${ps.week.stripeCount})</td><td class="num">£${ps.month.stripeSold.toFixed(2)} (${ps.month.stripeCount})</td><td class="num"><strong>£${ps.period.stripeSold.toFixed(2)} (${ps.period.stripeCount})</strong></td></tr>
+      <tr><td>Paid at Bar (Walk-in Cash / Card)</td><td class="num">£${ps.today.barSold.toFixed(2)} (${ps.today.barCount})</td><td class="num">£${ps.week.barSold.toFixed(2)} (${ps.week.barCount})</td><td class="num">£${ps.month.barSold.toFixed(2)} (${ps.month.barCount})</td><td class="num"><strong>£${ps.period.barSold.toFixed(2)} (${ps.period.barCount})</strong></td></tr>
+      <tr class="tot"><td>Total Paid Vouchers Purchased</td><td class="num">£${ps.today.paidSold.toFixed(2)}</td><td class="num">£${ps.week.paidSold.toFixed(2)}</td><td class="num">£${ps.month.paidSold.toFixed(2)}</td><td class="num">£${ps.period.paidSold.toFixed(2)}</td></tr>
+      <tr><td>Free / Complimentary Vouchers Issued</td><td class="num">£${ps.today.freeIssued.toFixed(2)}</td><td class="num">£${ps.week.freeIssued.toFixed(2)}</td><td class="num">£${ps.month.freeIssued.toFixed(2)}</td><td class="num">£${ps.period.freeIssued.toFixed(2)}</td></tr>
+
+      <tr class="sec"><td colspan="5">Redeemed by Department / Method</td></tr>
+      <tr><td>Food &amp; Drink</td><td class="num">£${ps.today.food.toFixed(2)}</td><td class="num">£${ps.week.food.toFixed(2)}</td><td class="num">£${ps.month.food.toFixed(2)}</td><td class="num">£${ps.period.food.toFixed(2)}</td></tr>
+      <tr><td>Drink Only</td><td class="num">£${ps.today.drink.toFixed(2)}</td><td class="num">£${ps.week.drink.toFixed(2)}</td><td class="num">£${ps.month.drink.toFixed(2)}</td><td class="num">£${ps.period.drink.toFixed(2)}</td></tr>
+      <tr><td>Accommodation</td><td class="num">£${ps.today.acc.toFixed(2)}</td><td class="num">£${ps.week.acc.toFixed(2)}</td><td class="num">£${ps.month.acc.toFixed(2)}</td><td class="num">£${ps.period.acc.toFixed(2)}</td></tr>
+      <tr class="tot"><td>Total Redeemed (All Departments)</td><td class="num">£${ps.today.totalRedeemed.toFixed(2)}</td><td class="num">£${ps.week.totalRedeemed.toFixed(2)}</td><td class="num">£${ps.month.totalRedeemed.toFixed(2)}</td><td class="num">£${ps.period.totalRedeemed.toFixed(2)}</td></tr>
+      <tr><td style="color:#9a3412;">↳ includes Email Campaign Promo Discounts</td><td class="num">£${ps.today.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.week.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.month.promoRedeemed.toFixed(2)}</td><td class="num">£${ps.period.promoRedeemed.toFixed(2)}</td></tr>
+
+      <tr class="sec"><td colspan="5">UK HMRC VAT @ 20% (1/6th of Gross Paid Sales)</td></tr>
+      <tr><td><strong>UK VAT @ 20% on Paid Sales (Point of Sale — SPV)</strong></td><td class="num">£${ps.today.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.week.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num">£${ps.month.vatOnPaidSalesSpv.toFixed(2)}</td><td class="num"><strong>£${ps.period.vatOnPaidSalesSpv.toFixed(2)}</strong></td></tr>
+    </tbody>
+  </table>
+
+  <div class="vat-note">
+    <strong>UK HMRC VAT Note:</strong> All Ship Inn dine-in food, drinks &amp; rooms are 20% standard-rated VAT (Single-Purpose Vouchers). VAT (1/6th of gross) is accounted for at point of sale on Stripe/Bar Till; bar redemption is rung up as voucher tender with no second VAT charge. Free/Comp &amp; Email Promo vouchers carry £0 VAT at issue.
+  </div>
+
+  <div class="page-break"></div>
+  <h2>3. Filtered Master Voucher Ledger (${reportData.matchingVouchers.length} Vouchers • ${esc(formatDateUk(reportFrom))} – ${esc(formatDateUk(reportTo))})</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Code</th>
+        <th>Type</th>
+        <th>Purchaser / Recipient</th>
+        <th>Purchased</th>
+        <th>Expires</th>
+        <th>Status</th>
+        <th class="num">Value</th>
+        <th class="num">Spent</th>
+        <th class="num">Outstanding</th>
+        <th>Departments</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${ledgerRowsHtml || '<tr><td colspan="10" style="text-align:center;color:#64748b;padding:14px;">No vouchers match the selected filters.</td></tr>'}
+      <tr class="tot">
+        <td colspan="6">FILTERED LEDGER TOTALS (${reportData.matchingVouchers.length} Vouchers • Paid: £${reportData.totalSoldInReport.toFixed(2)} • Free: £${reportData.totalFreeInReport.toFixed(2)})</td>
+        <td class="num">£${reportData.matchingVouchers.filter((v) => v.source !== 'promo').reduce((s, v) => s + v.amount, 0).toFixed(2)}</td>
+        <td class="num">£${reportData.totalSpentInReport.toFixed(2)}</td>
+        <td class="num">£${reportData.totalOutstandingInReport.toFixed(2)}</td>
+        <td>Expired: £${reportData.totalExpiredInReport.toFixed(2)}</td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>`
+
+    const win = window.open('', '_blank', 'width=1120,height=800')
+    if (!win) {
+      alert('Please allow pop-ups for this site to print or save the PDF report.')
+      return
+    }
+    win.document.open()
+    win.document.write(html)
+    win.document.close()
+    win.focus()
+    setTimeout(() => {
+      win.print()
+    }, 350)
   }
 
   return (
@@ -2531,13 +2741,22 @@ export default function VoucherDemoClient() {
                     Filter every Paid, Free, Redeemed, Outstanding &amp; Expired voucher by Date Range and Department.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={exportReportCsv}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer"
-                >
-                  ⬇️ Export Filtered Report (.CSV for Excel)
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={printReportPdf}
+                    className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-amber-300 text-xs font-extrabold transition cursor-pointer"
+                  >
+                    🖨️ Print / Save PDF Report
+                  </button>
+                  <button
+                    type="button"
+                    onClick={exportReportCsv}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition cursor-pointer"
+                  >
+                    ⬇️ Export CSV (Excel)
+                  </button>
+                </div>
               </div>
 
               {/* Quick Date Preset Pills + Filter Controls */}
@@ -2726,23 +2945,15 @@ export default function VoucherDemoClient() {
 
                     <tr className="bg-slate-50">
                       <td colSpan={2} className="px-5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                        UK HMRC VAT @ 20% (1/6th of Gross)
+                        UK HMRC VAT @ 20% (1/6th of Gross Paid Sales)
                       </td>
                     </tr>
                     <tr>
-                      <td className="px-5 py-2 font-semibold text-slate-800">
-                        🧾 VAT on Paid Sales <span className="text-blue-700">(SPV — Standard Pub Rule)</span>
+                      <td className="px-5 py-2.5 font-semibold text-slate-800">
+                        🧾 UK VAT @ 20% on Paid Sales <span className="text-blue-700">(Point of Sale)</span>
                       </td>
-                      <td className="px-5 py-2 text-right font-extrabold text-blue-900">
+                      <td className="px-5 py-2.5 text-right font-extrabold text-blue-900">
                         £{reportData.periodSummary.period.vatOnPaidSalesSpv.toFixed(2)}
-                      </td>
-                    </tr>
-                    <tr>
-                      <td className="px-5 py-2 text-slate-600">
-                        🧾 VAT on Gift Redemptions <span className="font-semibold text-slate-700">(MPV — Mixed-Rate Rule)</span>
-                      </td>
-                      <td className="px-5 py-2 text-right font-bold text-slate-700">
-                        £{reportData.periodSummary.period.vatOnGiftRedemptionsMpv.toFixed(2)}
                       </td>
                     </tr>
                   </tbody>
@@ -2806,7 +3017,7 @@ export default function VoucherDemoClient() {
                   </table>
 
                   <div className="bg-blue-50 border border-blue-200 rounded-xl p-3 text-[11px] text-slate-700 leading-relaxed">
-                    <strong>UK VAT Note:</strong> Standard pub dine-in/room vouchers are <strong>SPV</strong> (VAT due at point of sale; no second VAT on redemption). Tap <strong>❓ Help</strong> (top right) for full SPV vs MPV accountant guidance.
+                    <strong>UK VAT Note:</strong> All dine-in food, drinks &amp; rooms are 20% VAT — VAT (1/6th) is due at point of sale on Stripe/Bar Till, with no second VAT charge on redemption. Tap <strong>❓ Help</strong> for details.
                   </div>
                 </div>
               </div>
