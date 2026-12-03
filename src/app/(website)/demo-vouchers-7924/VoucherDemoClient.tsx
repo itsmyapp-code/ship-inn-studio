@@ -972,11 +972,15 @@ export default function VoucherDemoClient() {
       let barCount = 0
       let freeIssued = 0
       let freeCount = 0
-      let food = 0
-      let drink = 0
-      let acc = 0
-      let promoRedeemed = 0
-      let giftRedeemed = 0
+      let paidFood = 0
+      let paidDrink = 0
+      let paidAcc = 0
+      let freeFood = 0
+      let freeDrink = 0
+      let freeAcc = 0
+      let promoFood = 0
+      let promoDrink = 0
+      let promoAcc = 0
 
       for (const v of vouchers) {
         if (reportSource === 'stripe' && v.source !== 'stripe') continue
@@ -1003,14 +1007,19 @@ export default function VoucherDemoClient() {
           if (reportDept !== 'ALL' && h.department !== reportDept) continue
           const histMatch = (!fromIso || h.dateIso >= fromIso) && (!toIso || h.dateIso <= toIso)
           if (!histMatch) continue
-          if (h.department === 'Food & Drink') food += h.amount
-          else if (h.department === 'Drink Only') drink += h.amount
-          else if (h.department === 'Accommodation') acc += h.amount
 
           if (v.source === 'promo') {
-            promoRedeemed += h.amount
+            if (h.department === 'Food & Drink') promoFood += h.amount
+            else if (h.department === 'Drink Only') promoDrink += h.amount
+            else if (h.department === 'Accommodation') promoAcc += h.amount
+          } else if (v.source === 'complimentary') {
+            if (h.department === 'Food & Drink') freeFood += h.amount
+            else if (h.department === 'Drink Only') freeDrink += h.amount
+            else if (h.department === 'Accommodation') freeAcc += h.amount
           } else {
-            giftRedeemed += h.amount
+            if (h.department === 'Food & Drink') paidFood += h.amount
+            else if (h.department === 'Drink Only') paidDrink += h.amount
+            else if (h.department === 'Accommodation') paidAcc += h.amount
           }
         }
       }
@@ -1019,7 +1028,10 @@ export default function VoucherDemoClient() {
       const paidCount = stripeCount + barCount
       const stripeFees = stripeSold * 0.015 + stripeCount * 0.2
       const stripeNetPayout = Math.max(0, stripeSold - stripeFees)
-      const totalRedeemed = food + drink + acc
+      const paidRedeemedTotal = paidFood + paidDrink + paidAcc
+      const freeRedeemedTotal = freeFood + freeDrink + freeAcc
+      const promoRedeemedTotal = promoFood + promoDrink + promoAcc
+      const totalRedeemed = paidRedeemedTotal + freeRedeemedTotal + promoRedeemedTotal
       return {
         stripeSold,
         stripeCount,
@@ -1031,14 +1043,20 @@ export default function VoucherDemoClient() {
         paidCount,
         freeIssued,
         freeCount,
-        food,
-        drink,
-        acc,
-        promoRedeemed,
-        giftRedeemed,
+        paidFood,
+        paidDrink,
+        paidAcc,
+        paidRedeemedTotal,
+        freeFood,
+        freeDrink,
+        freeAcc,
+        freeRedeemedTotal,
+        promoFood,
+        promoDrink,
+        promoAcc,
+        promoRedeemedTotal,
         totalRedeemed,
-        vatOnPaidSalesSpv: paidSold / 6,
-        vatOnGiftRedemptionsMpv: giftRedeemed / 6
+        vatOnPaidSalesSpv: paidSold / 6
       }
     }
 
@@ -1305,11 +1323,14 @@ export default function VoucherDemoClient() {
       ['Paid at Bar (Walk-in Cash / Card)', p.barSold.toFixed(2)].map(csvCell).join(','),
       ['Total Paid Vouchers Purchased', p.paidSold.toFixed(2)].map(csvCell).join(','),
       ['Free / Comp Vouchers Issued', p.freeIssued.toFixed(2)].map(csvCell).join(','),
-      ['Redeemed - Food & Drink', p.food.toFixed(2)].map(csvCell).join(','),
-      ['Redeemed - Drink Only', p.drink.toFixed(2)].map(csvCell).join(','),
-      ['Redeemed - Accommodation', p.acc.toFixed(2)].map(csvCell).join(','),
-      ['Total Redeemed (All Methods)', p.totalRedeemed.toFixed(2)].map(csvCell).join(','),
-      ['Campaign Promo Discounts Redeemed', p.promoRedeemed.toFixed(2)].map(csvCell).join(','),
+      ['Paid Vouchers Redeemed - Food & Drink', p.paidFood.toFixed(2)].map(csvCell).join(','),
+      ['Paid Vouchers Redeemed - Drink Only', p.paidDrink.toFixed(2)].map(csvCell).join(','),
+      ['Paid Vouchers Redeemed - Accommodation', p.paidAcc.toFixed(2)].map(csvCell).join(','),
+      ['Total Paid Vouchers Redeemed', p.paidRedeemedTotal.toFixed(2)].map(csvCell).join(','),
+      ['Free / Comp Redeemed (Total)', p.freeRedeemedTotal.toFixed(2)].map(csvCell).join(','),
+      ['Free / Comp Redeemed - Food & Drink / Drink / Rooms', `Food: GBP ${p.freeFood.toFixed(2)} | Drink: GBP ${p.freeDrink.toFixed(2)} | Rooms: GBP ${p.freeAcc.toFixed(2)}`].map(csvCell).join(','),
+      ['Email Campaign Promos Redeemed (Total)', p.promoRedeemedTotal.toFixed(2)].map(csvCell).join(','),
+      ['Email Campaign Promos - Food & Drink / Drink / Rooms', `Food: GBP ${p.promoFood.toFixed(2)} | Drink: GBP ${p.promoDrink.toFixed(2)} | Rooms: GBP ${p.promoAcc.toFixed(2)}`].map(csvCell).join(','),
       ['UK VAT @ 20% on Paid Sales (1/6th of Gross — SPV)', p.vatOnPaidSalesSpv.toFixed(2)].map(csvCell).join(','),
       '',
       csvCell('LIVE BALANCE SHEET - OUTSTANDING LIABILITY (WE OWE CUSTOMERS)'),
@@ -1484,12 +1505,21 @@ export default function VoucherDemoClient() {
       <tr class="tot"><td>Total Paid Vouchers Purchased</td><td class="num">£${ps.period.paidSold.toFixed(2)}</td></tr>
       <tr><td>Free / Complimentary Vouchers Issued</td><td class="num">£${ps.period.freeIssued.toFixed(2)}</td></tr>
 
-      <tr class="sec"><td colspan="2">Redeemed by Department / Method</td></tr>
-      <tr><td style="padding-left:14px;">Food &amp; Drink</td><td class="num">£${ps.period.food.toFixed(2)}</td></tr>
-      <tr><td style="padding-left:14px;">Drink Only</td><td class="num">£${ps.period.drink.toFixed(2)}</td></tr>
-      <tr><td style="padding-left:14px;">Accommodation</td><td class="num">£${ps.period.acc.toFixed(2)}</td></tr>
-      <tr class="tot"><td>Total Redeemed (All Departments)</td><td class="num">£${ps.period.totalRedeemed.toFixed(2)}</td></tr>
-      <tr><td style="color:#9a3412;padding-left:14px;">↳ includes Email Campaign Promo Discounts</td><td class="num">£${ps.period.promoRedeemed.toFixed(2)}</td></tr>
+      <tr class="sec"><td colspan="2">Paid Vouchers Redeemed by Department (Stripe &amp; Bar Sales)</td></tr>
+      <tr><td style="padding-left:14px;">Food &amp; Drink</td><td class="num">£${ps.period.paidFood.toFixed(2)}</td></tr>
+      <tr><td style="padding-left:14px;">Drink Only</td><td class="num">£${ps.period.paidDrink.toFixed(2)}</td></tr>
+      <tr><td style="padding-left:14px;">Accommodation</td><td class="num">£${ps.period.paidAcc.toFixed(2)}</td></tr>
+      <tr class="tot"><td>Total Paid Vouchers Redeemed</td><td class="num">£${ps.period.paidRedeemedTotal.toFixed(2)}</td></tr>
+
+      <tr class="sec"><td colspan="2">Free / Comp &amp; Email Campaign Promos Redeemed (Separate from Paid)</td></tr>
+      <tr>
+        <td style="color:#6b21a8;"><strong>Free / Comp Vouchers Redeemed</strong><br/><span style="font-size:8px;color:#7e22ce;">Food &amp; Drink: £${ps.period.freeFood.toFixed(2)} • Drink Only: £${ps.period.freeDrink.toFixed(2)} • Accommodation: £${ps.period.freeAcc.toFixed(2)}</span></td>
+        <td class="num" style="color:#6b21a8;font-weight:700;">£${ps.period.freeRedeemedTotal.toFixed(2)}</td>
+      </tr>
+      <tr>
+        <td style="color:#9a3412;"><strong>Email Campaign Promos Redeemed</strong><br/><span style="font-size:8px;color:#c2410c;">Food &amp; Drink: £${ps.period.promoFood.toFixed(2)} • Drink Only: £${ps.period.promoDrink.toFixed(2)} • Accommodation: £${ps.period.promoAcc.toFixed(2)}</span></td>
+        <td class="num" style="color:#9a3412;font-weight:700;">£${ps.period.promoRedeemedTotal.toFixed(2)}</td>
+      </tr>
 
       <tr class="sec"><td colspan="2">UK HMRC VAT @ 20% (1/6th of Gross Paid Sales)</td></tr>
       <tr><td><strong>UK VAT @ 20% on Paid Sales (Point of Sale)</strong></td><td class="num"><strong>£${ps.period.vatOnPaidSalesSpv.toFixed(2)}</strong></td></tr>
@@ -2967,39 +2997,59 @@ export default function VoucherDemoClient() {
 
                     <tr className="bg-slate-50">
                       <td colSpan={2} className="px-5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                        Redeemed by Department
+                        Paid Vouchers Redeemed by Department (Stripe &amp; Bar)
                       </td>
                     </tr>
                     <tr>
                       <td className="px-5 py-2 text-slate-700 pl-7">🍽️ Food &amp; Drink</td>
                       <td className="px-5 py-2 text-right font-bold text-slate-900">
-                        £{reportData.periodSummary.period.food.toFixed(2)}
+                        £{reportData.periodSummary.period.paidFood.toFixed(2)}
                       </td>
                     </tr>
                     <tr>
                       <td className="px-5 py-2 text-slate-700 pl-7">🍺 Drink Only</td>
                       <td className="px-5 py-2 text-right font-bold text-slate-900">
-                        £{reportData.periodSummary.period.drink.toFixed(2)}
+                        £{reportData.periodSummary.period.paidDrink.toFixed(2)}
                       </td>
                     </tr>
                     <tr>
                       <td className="px-5 py-2 text-slate-700 pl-7">🛏️ Accommodation</td>
                       <td className="px-5 py-2 text-right font-bold text-slate-900">
-                        £{reportData.periodSummary.period.acc.toFixed(2)}
+                        £{reportData.periodSummary.period.paidAcc.toFixed(2)}
                       </td>
                     </tr>
                     <tr className="bg-emerald-50/70 border-t border-emerald-200">
-                      <td className="px-5 py-2.5 font-extrabold text-emerald-950">✅ Total Redeemed</td>
+                      <td className="px-5 py-2.5 font-extrabold text-emerald-950">✅ Total Paid Vouchers Redeemed</td>
                       <td className="px-5 py-2.5 text-right font-extrabold text-emerald-950 text-sm">
-                        £{reportData.periodSummary.period.totalRedeemed.toFixed(2)}
+                        £{reportData.periodSummary.period.paidRedeemedTotal.toFixed(2)}
+                      </td>
+                    </tr>
+
+                    <tr className="bg-slate-50">
+                      <td colSpan={2} className="px-5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        Free / Comp &amp; Email Campaigns Redeemed (Separate from Paid)
                       </td>
                     </tr>
                     <tr>
-                      <td className="px-5 py-1.5 text-[11px] text-orange-800 pl-7">
-                        ↳ includes 📣 Email Campaign Promo Discounts
+                      <td className="px-5 py-2 text-purple-900">
+                        <div className="font-bold">🎟️ Free / Comp Vouchers Redeemed</div>
+                        <div className="text-[10px] text-purple-700">
+                          Food &amp; Drink: £{reportData.periodSummary.period.freeFood.toFixed(2)} • Drink Only: £{reportData.periodSummary.period.freeDrink.toFixed(2)} • Accommodation: £{reportData.periodSummary.period.freeAcc.toFixed(2)}
+                        </div>
                       </td>
-                      <td className="px-5 py-1.5 text-right text-[11px] font-bold text-orange-900">
-                        £{reportData.periodSummary.period.promoRedeemed.toFixed(2)}
+                      <td className="px-5 py-2 text-right font-extrabold text-purple-900 align-top">
+                        £{reportData.periodSummary.period.freeRedeemedTotal.toFixed(2)}
+                      </td>
+                    </tr>
+                    <tr>
+                      <td className="px-5 py-2 text-orange-900">
+                        <div className="font-bold">📣 Email Campaign Promos Redeemed</div>
+                        <div className="text-[10px] text-orange-700">
+                          Food &amp; Drink: £{reportData.periodSummary.period.promoFood.toFixed(2)} • Drink Only: £{reportData.periodSummary.period.promoDrink.toFixed(2)} • Accommodation: £{reportData.periodSummary.period.promoAcc.toFixed(2)}
+                        </div>
+                      </td>
+                      <td className="px-5 py-2 text-right font-extrabold text-orange-900 align-top">
+                        £{reportData.periodSummary.period.promoRedeemedTotal.toFixed(2)}
                       </td>
                     </tr>
 
