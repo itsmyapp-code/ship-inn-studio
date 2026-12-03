@@ -38,6 +38,7 @@ interface DemoVoucher {
   purchaserName: string
   purchaserEmail: string
   source: VoucherSource
+  stripePaymentId?: string
   compReason?: string
   campaignName?: string
   maxRedemptions?: number
@@ -197,6 +198,7 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     purchaserName: 'Martin Cozens',
     purchaserEmail: 'martin@example.co.uk',
     source: 'stripe',
+    stripePaymentId: 'pi_3ShipDemo7924A1bC',
     message: 'Wishing you a cosy evening of roaring log fires, Exmoor ales & harbourside dining at The Ship Inn!',
     theme: 'banknote',
     issuedAt: '02/12/2026 15:00',
@@ -215,6 +217,7 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     purchaserName: 'Margaret Henderson',
     purchaserEmail: 'margaret.henderson@example.co.uk',
     source: 'stripe',
+    stripePaymentId: 'pi_3Ship7X4K9M2PdE',
     message: 'Happy Anniversary! Enjoy a lovely seafood supper by the harbour.',
     theme: 'banknote',
     issuedAt: '01/12/2026 11:24',
@@ -233,6 +236,7 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     purchaserName: 'Claire Collins',
     purchaserEmail: 'claire.c@example.co.uk',
     source: 'stripe',
+    stripePaymentId: 'pi_3ShipXmas2026Fg',
     message: 'Merry Christmas! Treat yourself to Sunday roasts & Exmoor Gold.',
     theme: 'christmas',
     issuedAt: '28/11/2026 16:10',
@@ -273,6 +277,7 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     purchaserName: 'James Patel',
     purchaserEmail: 'j.patel@example.co.uk',
     source: 'stripe',
+    stripePaymentId: 'pi_3ShipWeir150BhJ',
     message: 'Congratulations on the new home — enjoy a relaxing weekend break!',
     theme: 'birthday',
     issuedAt: '15/11/2026 09:32',
@@ -293,6 +298,7 @@ const INITIAL_VOUCHERS: DemoVoucher[] = [
     purchaserName: 'Sophie Grant',
     purchaserEmail: 'sophie.g@example.co.uk',
     source: 'stripe',
+    stripePaymentId: 'pi_3ShipExp12025Km',
     message: 'Enjoy a cosy afternoon pint & lunch at Porlock Weir!',
     theme: 'banknote',
     issuedAt: '10/11/2025 15:05',
@@ -687,6 +693,7 @@ export default function VoucherDemoClient() {
         purchaserName: sender.trim() || 'Online Guest',
         purchaserEmail: buyerEmail.trim() || 'guest@example.co.uk',
         source: 'stripe',
+        stripePaymentId: `pi_3Ship${Math.random().toString(36).slice(2, 12).toUpperCase()}`,
         message: message.trim() || 'Enjoy a wonderful visit to The Ship Inn, Porlock Weir!',
         theme,
         issuedAt: nowLabel,
@@ -780,7 +787,8 @@ export default function VoucherDemoClient() {
         v.code.toLowerCase().includes(q) ||
         v.recipient.toLowerCase().includes(q) ||
         v.purchaserName.toLowerCase().includes(q) ||
-        v.purchaserEmail.toLowerCase().includes(q)
+        v.purchaserEmail.toLowerCase().includes(q) ||
+        (v.stripePaymentId || '').toLowerCase().includes(q)
     )
   }, [vouchers, searchCode])
 
@@ -1009,10 +1017,14 @@ export default function VoucherDemoClient() {
 
       const paidSold = stripeSold + barSold
       const paidCount = stripeCount + barCount
+      const stripeFees = stripeSold * 0.015 + stripeCount * 0.2
+      const stripeNetPayout = Math.max(0, stripeSold - stripeFees)
       const totalRedeemed = food + drink + acc
       return {
         stripeSold,
         stripeCount,
+        stripeFees,
+        stripeNetPayout,
         barSold,
         barCount,
         paidSold,
@@ -1276,7 +1288,9 @@ export default function VoucherDemoClient() {
       ['Metric', 'Today', 'This Week', 'This Month', `Selected Period (${formatDateUk(reportFrom)} - ${formatDateUk(reportTo)})`]
         .map(csvCell)
         .join(','),
-      ['Paid Online (Stripe)', ps.today.stripeSold.toFixed(2), ps.week.stripeSold.toFixed(2), ps.month.stripeSold.toFixed(2), ps.period.stripeSold.toFixed(2)].map(csvCell).join(','),
+      ['Paid Online (Stripe - Gross)', ps.today.stripeSold.toFixed(2), ps.week.stripeSold.toFixed(2), ps.month.stripeSold.toFixed(2), ps.period.stripeSold.toFixed(2)].map(csvCell).join(','),
+      ['Est. Stripe Fees (1.5% + 20p/sale)', ps.today.stripeFees.toFixed(2), ps.week.stripeFees.toFixed(2), ps.month.stripeFees.toFixed(2), ps.period.stripeFees.toFixed(2)].map(csvCell).join(','),
+      ['Est. Net Paid to Stripe Bank Account', ps.today.stripeNetPayout.toFixed(2), ps.week.stripeNetPayout.toFixed(2), ps.month.stripeNetPayout.toFixed(2), ps.period.stripeNetPayout.toFixed(2)].map(csvCell).join(','),
       ['Paid at Bar (Walk-in Cash / Card)', ps.today.barSold.toFixed(2), ps.week.barSold.toFixed(2), ps.month.barSold.toFixed(2), ps.period.barSold.toFixed(2)].map(csvCell).join(','),
       ['Total Paid Vouchers Purchased', ps.today.paidSold.toFixed(2), ps.week.paidSold.toFixed(2), ps.month.paidSold.toFixed(2), ps.period.paidSold.toFixed(2)].map(csvCell).join(','),
       ['Free / Comp Vouchers Issued', ps.today.freeIssued.toFixed(2), ps.week.freeIssued.toFixed(2), ps.month.freeIssued.toFixed(2), ps.period.freeIssued.toFixed(2)].map(csvCell).join(','),
@@ -1352,7 +1366,7 @@ export default function VoucherDemoClient() {
         const depts = Array.from(new Set(v.history.map((h) => h.department))).join(', ') || '—'
         return `
           <tr>
-            <td><strong style="font-family:monospace;font-size:9px;">${esc(v.code)}</strong><br/><span style="color:#64748b;font-size:8px;">${esc(typeTxt)}</span></td>
+            <td><strong style="font-family:monospace;font-size:9px;">${esc(v.code)}</strong><br/><span style="color:#64748b;font-size:8px;">${esc(typeTxt)}</span>${v.stripePaymentId ? `<br/><span style="font-family:monospace;color:#0369a1;font-size:7.5px;">${esc(v.stripePaymentId)}</span>` : ''}</td>
             <td><strong>${esc(v.purchaserName)}</strong><br/><span style="color:#64748b;font-size:8px;">For: ${esc(v.recipient)}</span></td>
             <td style="white-space:nowrap;font-size:8.5px;">Iss: ${esc(formatDateUk(v.issuedDateIso))}<br/><span style="color:#64748b;">Exp: ${esc(formatDateUk(v.expiresDateIso))}</span></td>
             <td style="font-size:8.5px;"><strong>${esc(isPromo ? `${st} (${v.redemptionsCount || 0}/${v.maxRedemptions || 1})` : st)}</strong></td>
@@ -1456,7 +1470,8 @@ export default function VoucherDemoClient() {
     </thead>
     <tbody>
       <tr class="sec"><td colspan="5">Purchased &amp; Issued</td></tr>
-      <tr><td>Paid Online (Stripe)</td><td class="num">£${ps.today.stripeSold.toFixed(2)} (${ps.today.stripeCount})</td><td class="num">£${ps.week.stripeSold.toFixed(2)} (${ps.week.stripeCount})</td><td class="num">£${ps.month.stripeSold.toFixed(2)} (${ps.month.stripeCount})</td><td class="num"><strong>£${ps.period.stripeSold.toFixed(2)} (${ps.period.stripeCount})</strong></td></tr>
+      <tr><td>Paid Online (Stripe — Gross)</td><td class="num">£${ps.today.stripeSold.toFixed(2)} (${ps.today.stripeCount})</td><td class="num">£${ps.week.stripeSold.toFixed(2)} (${ps.week.stripeCount})</td><td class="num">£${ps.month.stripeSold.toFixed(2)} (${ps.month.stripeCount})</td><td class="num"><strong>£${ps.period.stripeSold.toFixed(2)} (${ps.period.stripeCount})</strong></td></tr>
+      <tr><td style="color:#0369a1;">↳ Est. Net to Stripe Bank (after 1.5% + 20p)</td><td class="num" style="color:#0369a1;font-weight:700;">£${ps.today.stripeNetPayout.toFixed(2)}</td><td class="num" style="color:#0369a1;font-weight:700;">£${ps.week.stripeNetPayout.toFixed(2)}</td><td class="num" style="color:#0369a1;font-weight:700;">£${ps.month.stripeNetPayout.toFixed(2)}</td><td class="num" style="color:#0369a1;font-weight:800;">£${ps.period.stripeNetPayout.toFixed(2)}</td></tr>
       <tr><td>Paid at Bar (Walk-in Cash / Card)</td><td class="num">£${ps.today.barSold.toFixed(2)} (${ps.today.barCount})</td><td class="num">£${ps.week.barSold.toFixed(2)} (${ps.week.barCount})</td><td class="num">£${ps.month.barSold.toFixed(2)} (${ps.month.barCount})</td><td class="num"><strong>£${ps.period.barSold.toFixed(2)} (${ps.period.barCount})</strong></td></tr>
       <tr class="tot"><td>Total Paid Vouchers Purchased</td><td class="num">£${ps.today.paidSold.toFixed(2)}</td><td class="num">£${ps.week.paidSold.toFixed(2)}</td><td class="num">£${ps.month.paidSold.toFixed(2)}</td><td class="num">£${ps.period.paidSold.toFixed(2)}</td></tr>
       <tr><td>Free / Complimentary Vouchers Issued</td><td class="num">£${ps.today.freeIssued.toFixed(2)}</td><td class="num">£${ps.week.freeIssued.toFixed(2)}</td><td class="num">£${ps.month.freeIssued.toFixed(2)}</td><td class="num">£${ps.period.freeIssued.toFixed(2)}</td></tr>
@@ -2105,8 +2120,8 @@ export default function VoucherDemoClient() {
                         type="button"
                         onClick={() => setBarIssueMode(m.id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer ${barIssueMode === m.id
-                            ? m.activeCls
-                            : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                          ? m.activeCls
+                          : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
                           }`}
                       >
                         {m.label}
@@ -2218,8 +2233,8 @@ export default function VoucherDemoClient() {
                 <button
                   type="submit"
                   className={`px-5 py-2.5 rounded-xl text-white text-xs font-extrabold transition cursor-pointer ${barIssueMode === 'complimentary'
-                      ? 'bg-purple-700 hover:bg-purple-800'
-                      : 'bg-emerald-700 hover:bg-emerald-800'
+                    ? 'bg-purple-700 hover:bg-purple-800'
+                    : 'bg-emerald-700 hover:bg-emerald-800'
                     }`}
                 >
                   {barIssueMode === 'complimentary'
@@ -2256,7 +2271,7 @@ export default function VoucherDemoClient() {
                   type="text"
                   value={searchCode}
                   onChange={(e) => setSearchCode(e.target.value)}
-                  placeholder="Search code, recipient, or purchaser..."
+                  placeholder="Search code, Stripe ID, recipient, or purchaser..."
                   className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
                 />
 
@@ -2320,6 +2335,9 @@ export default function VoucherDemoClient() {
                         </div>
                         <div className="text-[10px] text-slate-500 mt-0.5 truncate">
                           Purchased: {formatDateUk(v.issuedDateIso)} • Expires: {formatDateUk(v.expiresDateIso)}
+                          {v.stripePaymentId && (
+                            <span className="ml-1.5 font-mono text-sky-700">• {v.stripePaymentId}</span>
+                          )}
                         </div>
                       </button>
                     )
@@ -2358,7 +2376,7 @@ export default function VoucherDemoClient() {
                             </span>
                           ) : (
                             <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
-                              💳 PAID VIA STRIPE
+                              💳 PAID VIA STRIPE{activeVoucher.stripePaymentId ? ` • ${activeVoucher.stripePaymentId}` : ''}
                             </span>
                           )}
                         </div>
@@ -2901,13 +2919,24 @@ export default function VoucherDemoClient() {
                     </tr>
                     <tr>
                       <td className="px-5 py-2.5 font-bold text-slate-900">
-                        💳 Paid Online (Stripe)
+                        💳 Paid Online (Stripe — Gross)
                       </td>
                       <td className="px-5 py-2.5 text-right font-extrabold text-slate-950">
                         £{reportData.periodSummary.period.stripeSold.toFixed(2)}{' '}
                         <span className="text-[10px] font-semibold text-slate-400">
                           ({reportData.periodSummary.period.stripeCount})
                         </span>
+                      </td>
+                    </tr>
+                    <tr className="bg-sky-50/60">
+                      <td className="px-5 py-2 text-[11px] font-bold text-sky-900 pl-7">
+                        🏦 Est. Net to Stripe Account{' '}
+                        <span className="font-normal text-sky-700">
+                          (after £{reportData.periodSummary.period.stripeFees.toFixed(2)} fees @ 1.5% + 20p)
+                        </span>
+                      </td>
+                      <td className="px-5 py-2 text-right font-extrabold text-sky-950">
+                        £{reportData.periodSummary.period.stripeNetPayout.toFixed(2)}
                       </td>
                     </tr>
                     <tr>
