@@ -33,6 +33,10 @@ export interface PromoVoucherAttachment {
   conditionText?: string
 }
 
+export type EmailFontSize = 'sm' | 'md' | 'lg' | 'xl'
+export type EmailFontFamily = 'auto' | 'sans' | 'serif' | 'nautical'
+export type EmailTextAlign = 'left' | 'center'
+
 export interface CampaignDraft {
   templateId: CampaignTemplateId
   subject: string
@@ -46,6 +50,9 @@ export interface CampaignDraft {
   galleryLayout?: EmailGalleryLayout
   galleryImages?: EmailGalleryImage[]
   bodyParagraphs: string
+  bodyFontSize?: EmailFontSize
+  bodyFontFamily?: EmailFontFamily
+  bodyAlign?: EmailTextAlign
   primaryCtaText: string
   primaryCtaUrl: string
   secondaryCtaText?: string
@@ -304,17 +311,57 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;')
 }
 
+function formatInlineRichText(rawLine: string): string {
+  // Escape HTML first for safety, then apply simple **bold**, __underline__, and *italic*
+  let safe = escapeHtml(rawLine)
+  safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+  safe = safe.replace(/__(.+?)__/g, '<u>$1</u>')
+  safe = safe.replace(/(^|[^*])\*([^*]+?)\*(?!\*)/g, '$1<em>$2</em>')
+  return safe
+}
+
 export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false): string {
   const isShipsLogTpl = draft.templateId === 'shipslog'
+
+  const fontSizeMap: Record<EmailFontSize, number> = {
+    sm: 13,
+    md: isShipsLogTpl ? 15.5 : 14.5,
+    lg: 17,
+    xl: 19
+  }
+  const resolvedFontSize = fontSizeMap[draft.bodyFontSize || 'md']
+  const resolvedAlign: EmailTextAlign = draft.bodyAlign || 'left'
+
+  const fontStyleChoice: EmailFontFamily = draft.bodyFontFamily || 'auto'
+  const isNauticalFont =
+    fontStyleChoice === 'nautical' || (fontStyleChoice === 'auto' && isShipsLogTpl)
+  const isSerifFont = fontStyleChoice === 'serif' || isNauticalFont
+  const bodyFontCss = isSerifFont
+    ? "Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif"
+    : 'Arial, Helvetica, sans-serif'
+  const bodyColor = isShipsLogTpl ? '#1e293b' : '#334155'
+
   const paragraphs = (draft.bodyParagraphs || '')
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean)
-    .map((line, idx) =>
-      isShipsLogTpl
-        ? `<p style="margin:0 0 15px 0; font-family:Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif; font-size:15.5px; line-height:1.75; color:#1e293b;${idx === 0 ? ' font-style:italic; color:#0a192f; border-left:3px solid #b89f72; padding-left:12px;' : ''}">${escapeHtml(line)}</p>`
-        : `<p style="margin:0 0 14px 0; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.65; color:#334155;">${escapeHtml(line)}</p>`
-    )
+    .map((line, idx) => {
+      if (line.startsWith('## ')) {
+        const headingText = formatInlineRichText(line.slice(3).trim())
+        return `<h3 style="margin:18px 0 8px 0; font-family:Georgia, 'Times New Roman', serif; font-size:${resolvedFontSize + 4}px; line-height:1.3; color:#0a192f; font-weight:bold; text-align:${resolvedAlign};">${headingText}</h3>`
+      }
+      if (line.startsWith('- ') || line.startsWith('• ')) {
+        const bulletText = formatInlineRichText(line.slice(2).trim())
+        return `<p style="margin:0 0 8px 0; padding-left:14px; font-family:${bodyFontCss}; font-size:${resolvedFontSize}px; line-height:1.65; color:${bodyColor}; text-align:${resolvedAlign};">&bull;&nbsp; ${bulletText}</p>`
+      }
+      const formatted = formatInlineRichText(line)
+      const firstLogEntryCss =
+        isShipsLogTpl && idx === 0
+          ? ' font-style:italic; color:#0a192f; border-left:3px solid #b89f72; padding-left:12px;'
+          : ''
+      const nauticalItalicCss = fontStyleChoice === 'nautical' ? ' font-style:italic;' : ''
+      return `<p style="margin:0 0 14px 0; font-family:${bodyFontCss}; font-size:${resolvedFontSize}px; line-height:${isSerifFont ? '1.75' : '1.65'}; color:${bodyColor}; text-align:${resolvedAlign};${firstLogEntryCss}${nauticalItalicCss}">${formatted}</p>`
+    })
     .join('\n')
 
   const themeStyles: Record<

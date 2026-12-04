@@ -66,6 +66,49 @@ export default function CampaignStudioClient() {
   const [uploadingGallery, setUploadingGallery] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const galleryFileInputRef = useRef<HTMLInputElement | null>(null)
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null)
+
+  const applyTextFormat = (mode: 'bold' | 'italic' | 'underline' | 'heading' | 'bullet') => {
+    const el = bodyTextareaRef.current
+    const current = draft.bodyParagraphs || ''
+    if (!el) return
+    const start = el.selectionStart ?? current.length
+    const end = el.selectionEnd ?? current.length
+    const selected = current.slice(start, end)
+    let replacement = ''
+    let cursorOffset = 0
+
+    if (mode === 'bold') {
+      const inner = selected || 'bold text'
+      replacement = `**${inner}**`
+      cursorOffset = replacement.length
+    } else if (mode === 'italic') {
+      const inner = selected || 'italic text'
+      replacement = `*${inner}*`
+      cursorOffset = replacement.length
+    } else if (mode === 'underline') {
+      const inner = selected || 'underlined text'
+      replacement = `__${inner}__`
+      cursorOffset = replacement.length
+    } else if (mode === 'heading') {
+      const inner = selected || 'Section Heading'
+      const prefix = start > 0 && current[start - 1] !== '\n' ? '\n\n## ' : '## '
+      replacement = `${prefix}${inner}`
+      cursorOffset = replacement.length
+    } else if (mode === 'bullet') {
+      const lines = (selected || 'Bullet point').split('\n').map((l) => (l.startsWith('- ') ? l : `- ${l}`))
+      const prefix = start > 0 && current[start - 1] !== '\n' ? '\n' : ''
+      replacement = `${prefix}${lines.join('\n')}`
+      cursorOffset = replacement.length
+    }
+
+    const updated = current.slice(0, start) + replacement + current.slice(end)
+    setDraft((prev) => ({ ...prev, bodyParagraphs: updated }))
+    setTimeout(() => {
+      el.focus()
+      el.setSelectionRange(start + cursorOffset, start + cursorOffset)
+    }, 20)
+  }
   const [useSchedule, setUseSchedule] = useState(false)
   const [scheduledAt, setScheduledAt] = useState('')
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -485,8 +528,8 @@ export default function CampaignStudioClient() {
               type="button"
               onClick={() => setShowDraftsPanel((prev) => !prev)}
               className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${showDraftsPanel
-                  ? 'bg-blue-900 text-white border-blue-900'
-                  : 'bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300'
+                ? 'bg-blue-900 text-white border-blue-900'
+                : 'bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300'
                 }`}
             >
               📁 Saved Drafts ({savedDrafts.length})
@@ -566,8 +609,8 @@ export default function CampaignStudioClient() {
                   <div
                     key={item.id}
                     className={`p-3.5 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${activeDraftId === item.id
-                        ? 'bg-blue-50/70 border-blue-500'
-                        : 'bg-slate-50 border-slate-200'
+                      ? 'bg-blue-50/70 border-blue-500'
+                      : 'bg-slate-50 border-slate-200'
                       }`}
                   >
                     <div>
@@ -879,8 +922,8 @@ export default function CampaignStudioClient() {
                       type="button"
                       onClick={() => setDraft((prev) => ({ ...prev, galleryLayout: opt.id }))}
                       className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${active
-                          ? 'bg-slate-900 text-amber-300 border-slate-900'
-                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                        ? 'bg-slate-900 text-amber-300 border-slate-900'
+                        : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
                         }`}
                     >
                       {opt.label}
@@ -1009,13 +1052,130 @@ export default function CampaignStudioClient() {
               )}
             </div>
 
-            {/* Body Copy */}
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Email Message <span className="text-slate-400 font-normal">(blank line = new paragraph)</span>
-              </label>
+            {/* Body Copy + Rich Formatting Toolbar */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <label className="block text-xs font-bold text-slate-700">
+                  Email Message <span className="text-slate-400 font-normal">(select text &amp; click format)</span>
+                </label>
+              </div>
+
+              {/* Formatting Bar: B, I, U, Subheading, Bullet + Font Size, Font Style, Align */}
+              <div className="bg-slate-100 border border-slate-300 rounded-xl p-2 flex flex-wrap items-center gap-1.5">
+                <div className="flex items-center gap-1 pr-2 border-r border-slate-300">
+                  <button
+                    type="button"
+                    onClick={() => applyTextFormat('bold')}
+                    title="Bold (**text**)"
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-slate-900 hover:text-white border border-slate-300 text-xs font-black text-slate-900 cursor-pointer transition"
+                  >
+                    B
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTextFormat('italic')}
+                    title="Italic (*text*)"
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-slate-900 hover:text-white border border-slate-300 text-xs italic font-serif font-bold text-slate-900 cursor-pointer transition"
+                  >
+                    I
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTextFormat('underline')}
+                    title="Underline (__text__)"
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-slate-900 hover:text-white border border-slate-300 text-xs underline font-bold text-slate-900 cursor-pointer transition"
+                  >
+                    U
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTextFormat('heading')}
+                    title="Insert Section Subheading (## Heading)"
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-slate-900 hover:text-white border border-slate-300 text-[11px] font-extrabold text-slate-800 cursor-pointer transition"
+                  >
+                    H2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applyTextFormat('bullet')}
+                    title="Insert Bullet Point (- item)"
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-slate-900 hover:text-white border border-slate-300 text-[11px] font-bold text-slate-800 cursor-pointer transition"
+                  >
+                    • List
+                  </button>
+                </div>
+
+                {/* Font Size */}
+                <div className="flex items-center gap-1 pr-2 border-r border-slate-300">
+                  <span className="text-[10px] font-bold text-slate-500">Size:</span>
+                  {(
+                    [
+                      { id: 'sm', label: 'S' },
+                      { id: 'md', label: 'M' },
+                      { id: 'lg', label: 'L' },
+                      { id: 'xl', label: 'XL' }
+                    ] as const
+                  ).map((sz) => (
+                    <button
+                      key={sz.id}
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, bodyFontSize: sz.id }))}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer transition ${
+                        (draft.bodyFontSize || 'md') === sz.id
+                          ? 'bg-slate-900 text-amber-300 border-slate-900'
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-200'
+                      }`}
+                    >
+                      {sz.label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Font Style */}
+                <select
+                  value={draft.bodyFontFamily || 'auto'}
+                  onChange={(e) =>
+                    setDraft((prev) => ({
+                      ...prev,
+                      bodyFontFamily: e.target.value as CampaignDraft['bodyFontFamily']
+                    }))
+                  }
+                  title="Email Body Font Style"
+                  className="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-800 cursor-pointer"
+                >
+                  <option value="auto">Font: Template Default</option>
+                  <option value="sans">Font: Clean Modern (Arial)</option>
+                  <option value="serif">Font: Classic Book (Georgia)</option>
+                  <option value="nautical">Font: Old Ship&apos;s Log (Italic Serif)</option>
+                </select>
+
+                {/* Alignment */}
+                <div className="flex items-center gap-1 ml-auto">
+                  {(
+                    [
+                      { id: 'left', label: '⬅ Left' },
+                      { id: 'center', label: '⬌ Center' }
+                    ] as const
+                  ).map((al) => (
+                    <button
+                      key={al.id}
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, bodyAlign: al.id }))}
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition ${
+                        (draft.bodyAlign || 'left') === al.id
+                          ? 'bg-slate-900 text-amber-300 border-slate-900'
+                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-200'
+                      }`}
+                    >
+                      {al.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               <textarea
-                rows={5}
+                ref={bodyTextareaRef}
+                rows={6}
                 value={draft.bodyParagraphs}
                 onChange={(e) => setDraft({ ...draft, bodyParagraphs: e.target.value })}
                 className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600 leading-relaxed"
