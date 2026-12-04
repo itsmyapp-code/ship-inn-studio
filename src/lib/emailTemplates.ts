@@ -73,21 +73,21 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
   },
   shipslog: {
     templateId: 'shipslog',
-    subject: "The Ship's Log — Tales & Updates from Porlock Weir",
-    preheader: 'Stories from the harbour, seasonal kitchen notes, and life at The Ship Inn, Porlock Weir.',
-    eyebrow: "THE SHIP'S LOG  •  PORLOCK WEIR HARBOUR",
-    headline: "Notes from The Ship's Log",
-    subheadline: 'Harbourside Stories, Seasonal Ales & News from the Inn',
+    subject: "The Ship's Log — Dispatches from Porlock Weir Harbour",
+    preheader: 'Tides on the Bristol Channel, roaring hearth fires, fresh Exmoor ales & dispatches from The Ship Inn.',
+    eyebrow: "THE SHIP'S LOG  •  PORLOCK WEIR HARBOUR  •  EST. 15TH CENTURY",
+    headline: "Entries from The Ship's Log",
+    subheadline: 'Dispatches from the Quayside, the Galley & the Saloon Bar',
     heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/icons/the-ships-log.jpg',
     heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/news-events',
-    heroCaption: "The Ship's Log — Chronicles from our 15th-century harbourside inn",
+    heroCaption: 'Logged by the Harbour Hearth — Porlock Weir, Somerset',
     galleryLayout: 'side_by_side',
     galleryImages: [],
     bodyParagraphs:
-      'Welcome aboard the latest entry in The Ship’s Log.\n\nDown here at Porlock Weir Harbour, the tide has been rolling in, the log fire is crackling in the Saloon Bar, and our kitchen team has been busy preparing fresh West Country specials for the week ahead.\n\nUse this journal-style template to share longer stories, local Exmoor walks, behind-the-scenes kitchen notes, or add extra photos below with text right next to or underneath each image.',
-    primaryCtaText: 'Read More on Our Website →',
+      'Log Entry — Porlock Weir Harbour. Tide rising steady along the Weir, salt air blowing fresh off the Bristol Channel, and a grand fire roaring in the 15th-century hearth.\n\nAhoy, friends ashore & travellers of the Exmoor coast — all hands in the Galley have been hard at work charting our latest seasonal fare, with fresh West Country dishes, Porlock Bay catch, and proper Exmoor ales poured straight from the cellar.\n\nWhether you are dropping anchor after a blustery march along the South West Coast Path or seeking safe harbour for a cosy fireside supper, our lantern is lit and a warm welcome awaits below deck.\n\nFair winds, calm seas & warm fires,\nThe Captain & Crew of The Ship Inn, Porlock Weir',
+    primaryCtaText: 'Read the Full Log on Our Website →',
     primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/news-events',
-    secondaryCtaText: 'Book a Table by the Fire',
+    secondaryCtaText: 'Drop Anchor — Book a Table',
     secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact'
   },
   gallery: {
@@ -305,13 +305,15 @@ function escapeHtml(str: string): string {
 }
 
 export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false): string {
+  const isShipsLogTpl = draft.templateId === 'shipslog'
   const paragraphs = (draft.bodyParagraphs || '')
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean)
-    .map(
-      (line) =>
-        `<p style="margin:0 0 14px 0; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.65; color:#334155;">${escapeHtml(line)}</p>`
+    .map((line, idx) =>
+      isShipsLogTpl
+        ? `<p style="margin:0 0 15px 0; font-family:Georgia, 'Palatino Linotype', 'Book Antiqua', 'Times New Roman', serif; font-size:15.5px; line-height:1.75; color:#1e293b;${idx === 0 ? ' font-style:italic; color:#0a192f; border-left:3px solid #b89f72; padding-left:12px;' : ''}">${escapeHtml(line)}</p>`
+        : `<p style="margin:0 0 14px 0; font-family:Arial, Helvetica, sans-serif; font-size:14px; line-height:1.65; color:#334155;">${escapeHtml(line)}</p>`
     )
     .join('\n')
 
@@ -671,12 +673,12 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
           ${draft.heroImageUrl
       ? `<!-- Hero Image -->
           <tr>
-            <td align="center" style="${isShipsLog ? paperBgCss : `background-color:${isBlank ? '#ffffff' : '#0f172a'};`} padding:20px 22px;">
-              <a href="${escapeHtml(trackedHeroUrl)}" target="_blank" style="text-decoration:none; display:block;">
-                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="552" style="display:block; width:100%; max-width:552px; height:auto; border-radius:10px; border:${isShipsLog ? '2px solid #b89f72' : isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
+            <td align="center" style="${isShipsLog ? paperBgCss : `background-color:${isBlank ? '#ffffff' : '#0f172a'};`} padding:16px 22px;">
+              <a href="${escapeHtml(trackedHeroUrl)}" target="_blank" style="text-decoration:none; display:inline-block;">
+                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="${isShipsLog ? '340' : '420'}" style="display:block; margin:0 auto; width:100%; max-width:${isShipsLog ? '340px' : '420px'}; height:auto; border-radius:10px; border:${isShipsLog ? '2px solid #b89f72' : isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
               </a>
               ${draft.heroCaption
-        ? `<p style="margin:10px 0 0 0; font-family:${isShipsLog ? "Georgia, 'Times New Roman', serif; font-style:italic" : 'Arial, Helvetica, sans-serif; font-weight:bold'}; font-size:12px; color:${isLightHeader ? '#475569' : '#fcd34d'};">${escapeHtml(draft.heroCaption)}</p>`
+        ? `<p style="margin:9px 0 0 0; font-family:${isShipsLog ? "Georgia, 'Times New Roman', serif; font-style:italic" : 'Arial, Helvetica, sans-serif; font-weight:bold'}; font-size:12px; color:${isLightHeader ? '#475569' : '#fcd34d'};">${escapeHtml(draft.heroCaption)}</p>`
         : ''
       }
             </td>
