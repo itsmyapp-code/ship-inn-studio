@@ -1023,24 +1023,51 @@ export default function CampaignStudioClient() {
             </div>
 
             {/* CTA Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Main Button Text</label>
-                <input
-                  type="text"
-                  value={draft.primaryCtaText}
-                  onChange={(e) => setDraft({ ...draft, primaryCtaText: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
-                />
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Main Button Text</label>
+                  <input
+                    type="text"
+                    value={draft.primaryCtaText}
+                    onChange={(e) => setDraft({ ...draft, primaryCtaText: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Main Button Link</label>
+                  <input
+                    type="url"
+                    value={draft.primaryCtaUrl}
+                    onChange={(e) => setDraft({ ...draft, primaryCtaUrl: e.target.value })}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Main Button Link</label>
-                <input
-                  type="url"
-                  value={draft.primaryCtaUrl}
-                  onChange={(e) => setDraft({ ...draft, primaryCtaUrl: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Second Button Text <span className="text-slate-400 font-normal">(blank = hide)</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={draft.secondaryCtaText || ''}
+                    onChange={(e) => setDraft({ ...draft, secondaryCtaText: e.target.value })}
+                    placeholder="Optional second button..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Second Button Link</label>
+                  <input
+                    type="url"
+                    value={draft.secondaryCtaUrl || ''}
+                    onChange={(e) => setDraft({ ...draft, secondaryCtaUrl: e.target.value })}
+                    placeholder="https://www.theshipinnporlockweir.co.uk/..."
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-900"
+                  />
+                </div>
               </div>
             </div>
 
