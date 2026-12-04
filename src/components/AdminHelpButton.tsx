@@ -122,36 +122,52 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
     ]
   },
   staff: {
-    title: 'Create Post (POSH Mobile Publisher) — Help Guide',
+    title: 'Create Post (POSH Mobile Publisher) — Full Help Guide',
     badge: 'DEMO ONLY',
     isDemo: true,
     summary:
-      'Designed for busy bar staff on a phone: publish live music nights, blackboard specials, or Facebook/Instagram Reels in under 60 seconds. Currently publishes ONLY to the private preview feed (/demo-posh-7924).',
+      'POSH ("Publish Own Site, Syndicate Here") lets busy bar staff post news, events, photos, videos, reels, and optional menu PDFs from a phone or PC in under 60 seconds — then share straight to Facebook. Currently publishes ONLY to the private preview feed (/demo-posh-7924).',
     steps: [
       {
-        heading: '1. Write Your Headline & Short Update',
+        heading: '1. Pick Your Post Type: 📰 Pub News vs 📅 Calendar Event',
         detail:
-          'Enter a punchy title (e.g. "Live Acoustic Music This Saturday!") and a short description.'
+          'Choose "📰 Pub News" for general updates, daily specials, or harbour photos. Choose "📅 Calendar Event" for dated nights (live music, quiz nights, festive dinners) — this reveals Event Date, Event Time, Location & a "Booking Required" tickbox, and automatically archives the event once the date has passed.'
       },
       {
-        heading: '2. Attach Media (Photo, Video, or Social Reel)',
+        heading: '2. Write Your Main Update & Optional Extra Notes',
         detail:
-          'Paste a Facebook Reel, Instagram Reel, or YouTube Short link — OR upload a photo/video straight from your phone camera roll (with optional Silent Video Mode & background music).'
+          'Type your main post in the "What’s on at The Ship Inn today?" box. Need more detail (e.g. set menu prices, band bio, or booking instructions)? Tap "Extra Notes" in the toolbar below to open the secondary description box.'
       },
       {
-        heading: '3. Choose Event or Pub News',
+        heading: '3. Add Photos / Flyer (Up to 10 Photos)',
         detail:
-          'Pick "Scheduled Event" (with date & time — past events automatically archive themselves once finished!) or "Pub News / Special".'
+          'Tap "Photos / Flyer" (or drag-and-drop images into the box) to attach up to 10 photos from your phone or PC. Every image is automatically compressed to ultra-fast WebP, with Photo 1 marked as the Cover image.'
       },
       {
-        heading: '4. Publish & Share to Facebook',
+        heading: '4. Upload a Video / Reel + Built-in Music Studio',
         detail:
-          'Tap Publish, then use the 1-tap "Copy Share Link" button to paste a rich preview card straight onto The Ship Inn Facebook page.'
+          'Tap "Video / Reel" to upload an MP4, MOV, or WebM clip directly from your phone camera roll. You can mute background pub chatter with "Silent Video Mode" and open the Music Studio to attach a royalty-free acoustic/pub soundtrack (or upload your own MP3) with volume control.'
+      },
+      {
+        heading: '5. Embed a Social Link (Facebook / Instagram / YouTube)',
+        detail:
+          'Already posted a Reel on Facebook, Instagram, or YouTube Shorts? Tap "Social Link", press "Paste", and the video embeds straight into your website post.'
+      },
+      {
+        heading: '6. Optional: Attach a Menu or Wine List PDF',
+        detail:
+          'Tap "Menu PDF" in the toolbar to attach a downloadable PDF (e.g. a Christmas Dinner Menu, Sunday Special, or Wine List) to EITHER a Pub News post OR a Calendar Event.'
+      },
+      {
+        heading: '7. Publish, Share to Facebook, Edit or Delete',
+        detail:
+          'Tap "Publish" to send your post live to the feed. Then tap "Copy Share Link" to paste a rich preview card directly onto The Ship Inn Facebook page (bringing Facebook followers back to your own website). Scroll down to Edit or Delete any published post anytime.'
       }
     ],
     tips: [
-      'DEMO ONLY: Posts here only appear on /demo-posh-7924 and do not change the live /news-events page yet.',
-      'Install /staff onto bar phones as "Ship Staff" for 1-tap access.'
+      'DEMO ONLY: Posts created here only appear on /demo-posh-7924 and do not change the live /news-events page until commissioned.',
+      'Install /staff onto bar phones ("Add to Home Screen") as the "Ship Staff" app for 1-tap access behind the bar.',
+      'POSH means your website is always the master source of truth — update once here, then share to Facebook in 1 tap.'
     ]
   },
   testimonials: {

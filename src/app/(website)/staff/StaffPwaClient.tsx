@@ -876,40 +876,32 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
         <main className="space-y-6">
           <div className="bg-white border border-slate-200 rounded-3xl shadow-sm overflow-hidden">
             <div className="p-4 sm:p-6 space-y-4">
-              {/* Top Facebook-Style Pill Bar (Post Type) */}
+              {/* Top Post Type Selector (Pub News vs Calendar Event) */}
               <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">
+                  Post Type:
+                </span>
                 <button
                   type="button"
                   onClick={() => setPostType('news')}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
                     postType === 'news'
-                      ? 'bg-blue-50 border-blue-300 text-blue-700'
+                      ? 'bg-blue-50 border-blue-400 text-blue-800 shadow-2xs'
                       : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
                   }`}
                 >
-                  <span>Pub News</span>
+                  <span>📰 Pub News</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPostType('event')}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
                     postType === 'event'
-                      ? 'bg-blue-50 border-blue-300 text-blue-700'
+                      ? 'bg-blue-50 border-blue-400 text-blue-800 shadow-2xs'
                       : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
                   }`}
                 >
-                  <span>Calendar Event</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowPdfDrawer(!showPdfDrawer)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
-                    pdfFileName || showPdfDrawer
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
-                      : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                  }`}
-                >
-                  <span>{pdfFileName ? 'PDF Attached ✓' : 'Attach Menu PDF'}</span>
+                  <span>📅 Calendar Event</span>
                 </button>
               </div>
 
@@ -1376,8 +1368,8 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 </div>
               )}
 
-              {/* Facebook-Style 4-Tile Quick Action Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {/* Facebook-Style 5-Tile Quick Attachment & Options Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                 <button
                   type="button"
                   onClick={() => photoOnlyInputRef.current?.click()}
@@ -1431,6 +1423,24 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                     <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
                   </svg>
                   <span>Social Link</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowPdfDrawer(!showPdfDrawer)}
+                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
+                    pdfFileName || showPdfDrawer
+                      ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
+                      : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <svg className="w-4.5 h-4.5 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 2v6h6" />
+                    <path d="M16 13H8" />
+                    <path d="M16 17H8" />
+                  </svg>
+                  <span>{pdfFileName ? 'PDF Attached ✓' : 'Menu PDF'}</span>
                 </button>
 
                 <button
