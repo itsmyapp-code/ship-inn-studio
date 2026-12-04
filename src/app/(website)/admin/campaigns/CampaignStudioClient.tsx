@@ -707,6 +707,19 @@ export default function CampaignStudioClient() {
               </div>
 
               <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Top Eyebrow Line <span className="text-slate-400 font-normal">(small uppercase line above headline — leave blank to hide)</span>
+                </label>
+                <input
+                  type="text"
+                  value={draft.eyebrow}
+                  onChange={(e) => setDraft({ ...draft, eyebrow: e.target.value })}
+                  placeholder="e.g. THE SHIP INN • PORLOCK WEIR"
+                  className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">Main Banner Headline</label>
                 <input
                   type="text"
