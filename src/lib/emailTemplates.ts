@@ -12,9 +12,12 @@ export type CampaignTemplateId =
   | 'shipwreck'
   | 'sundayroast'
 
+export type EmailGalleryLayout = 'grid' | 'side_by_side' | 'stacked'
+
 export interface EmailGalleryImage {
   url: string
   caption?: string
+  description?: string
   linkUrl?: string
 }
 
@@ -39,6 +42,7 @@ export interface CampaignDraft {
   heroImageUrl: string
   heroLinkUrl: string
   heroCaption: string
+  galleryLayout?: EmailGalleryLayout
   galleryImages?: EmailGalleryImage[]
   bodyParagraphs: string
   primaryCtaText: string
@@ -76,15 +80,18 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/images/Ship%20-new-thatch.webp',
     heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk',
     heroCaption: 'Our historic 15th-century inn beside Porlock Weir Harbour',
+    galleryLayout: 'side_by_side',
     galleryImages: [
       {
         url: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
-        caption: 'Roaring 15th-Century Hearth & Local Exmoor Ales',
+        caption: 'Roaring 15th-Century Hearth & Exmoor Ales',
+        description: 'Warm up by our open log fire with local real ales, West Country ciders, and hearty harbourside suppers.',
         linkUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink'
       },
       {
         url: 'https://www.theshipinnporlockweir.co.uk/videos/santa-poster.jpg',
         caption: 'Festive & Seasonal Dining by the Sea',
+        description: 'Fresh Porlock Bay seafood, locally sourced roasts, and cosy tables overlooking the historic weir.',
         linkUrl: 'https://www.theshipinnporlockweir.co.uk/christmas'
       }
     ],
@@ -503,41 +510,88 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
       : ''
 
   const galleryList = (draft.galleryImages || []).filter((img) => img && img.url && img.url.trim())
+  const galleryLayout: EmailGalleryLayout = draft.galleryLayout || 'grid'
   let galleryBlockHtml = ''
   if (galleryList.length > 0) {
     const rowsHtml: string[] = []
-    for (let i = 0; i < galleryList.length; i += 2) {
-      const left = galleryList[i]
-      const right = galleryList[i + 1]
-      const leftHref = left.linkUrl ? withUtm(left.linkUrl, `gallery_${i + 1}`) : trackedHeroUrl
-      const rightHref = right ? (right.linkUrl ? withUtm(right.linkUrl, `gallery_${i + 2}`) : trackedHeroUrl) : ''
+    if (galleryLayout === 'side_by_side') {
+      // Horizontal Magazine Rows: Photo Left + Heading & Description Right
+      for (let i = 0; i < galleryList.length; i++) {
+        const item = galleryList[i]
+        const href = item.linkUrl ? withUtm(item.linkUrl, `gallery_${i + 1}`) : trackedHeroUrl
+        rowsHtml.push(`
+          <tr>
+            <td colspan="2" style="padding:0 0 14px 0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+                <tr>
+                  <td width="44%" valign="top" style="padding:10px;">
+                    <a href="${escapeHtml(href)}" target="_blank" style="text-decoration:none; display:block;">
+                      <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption || draft.headline)}" width="220" style="display:block; width:100%; max-width:220px; height:auto; border-radius:8px;" />
+                    </a>
+                  </td>
+                  <td width="56%" valign="middle" style="padding:10px 14px 10px 4px;">
+                    ${item.caption ? `<p style="margin:0 0 6px 0; font-family:Georgia, serif; font-size:15px; line-height:1.3; color:#0a192f; font-weight:bold;">${escapeHtml(item.caption)}</p>` : ''}
+                    ${item.description ? `<p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:12.5px; line-height:1.55; color:#475569;">${escapeHtml(item.description)}</p>` : ''}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>`)
+      }
+    } else if (galleryLayout === 'stacked') {
+      // Full-Width Photos with Text Directly Underneath
+      for (let i = 0; i < galleryList.length; i++) {
+        const item = galleryList[i]
+        const href = item.linkUrl ? withUtm(item.linkUrl, `gallery_${i + 1}`) : trackedHeroUrl
+        rowsHtml.push(`
+          <tr>
+            <td colspan="2" align="center" valign="top" style="padding:0 0 18px 0;">
+              <a href="${escapeHtml(href)}" target="_blank" style="text-decoration:none; display:block;">
+                <img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption || draft.headline)}" width="536" style="display:block; width:100%; max-width:536px; height:auto; border-radius:10px; border:1px solid #e2e8f0;" />
+              </a>
+              ${item.caption ? `<p style="margin:8px 0 3px 0; font-family:Georgia, serif; font-size:15px; line-height:1.3; color:#0a192f; font-weight:bold; text-align:left;">${escapeHtml(item.caption)}</p>` : ''}
+              ${item.description ? `<p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:12.5px; line-height:1.55; color:#475569; text-align:left;">${escapeHtml(item.description)}</p>` : ''}
+            </td>
+          </tr>`)
+      }
+    } else {
+      // 2-Column Grid with Text Directly Underneath Each Photo
+      for (let i = 0; i < galleryList.length; i += 2) {
+        const left = galleryList[i]
+        const right = galleryList[i + 1]
+        const leftHref = left.linkUrl ? withUtm(left.linkUrl, `gallery_${i + 1}`) : trackedHeroUrl
+        const rightHref = right ? (right.linkUrl ? withUtm(right.linkUrl, `gallery_${i + 2}`) : trackedHeroUrl) : ''
 
-      if (right) {
-        rowsHtml.push(`
-          <tr>
-            <td width="50%" valign="top" style="padding:0 6px 14px 0;">
-              <a href="${escapeHtml(leftHref)}" target="_blank" style="text-decoration:none; display:block;">
-                <img src="${escapeHtml(left.url)}" alt="${escapeHtml(left.caption || draft.headline)}" width="262" style="display:block; width:100%; max-width:262px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
-              </a>
-              ${left.caption ? `<p style="margin:6px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.4; color:#475569; font-weight:bold; text-align:center;">${escapeHtml(left.caption)}</p>` : ''}
-            </td>
-            <td width="50%" valign="top" style="padding:0 0 14px 6px;">
-              <a href="${escapeHtml(rightHref)}" target="_blank" style="text-decoration:none; display:block;">
-                <img src="${escapeHtml(right.url)}" alt="${escapeHtml(right.caption || draft.headline)}" width="262" style="display:block; width:100%; max-width:262px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
-              </a>
-              ${right.caption ? `<p style="margin:6px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.4; color:#475569; font-weight:bold; text-align:center;">${escapeHtml(right.caption)}</p>` : ''}
-            </td>
-          </tr>`)
-      } else {
-        rowsHtml.push(`
-          <tr>
-            <td colspan="2" align="center" valign="top" style="padding:0 0 14px 0;">
-              <a href="${escapeHtml(leftHref)}" target="_blank" style="text-decoration:none; display:block;">
-                <img src="${escapeHtml(left.url)}" alt="${escapeHtml(left.caption || draft.headline)}" width="536" style="display:block; width:100%; max-width:536px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
-              </a>
-              ${left.caption ? `<p style="margin:6px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.4; color:#475569; font-weight:bold; text-align:center;">${escapeHtml(left.caption)}</p>` : ''}
-            </td>
-          </tr>`)
+        if (right) {
+          rowsHtml.push(`
+            <tr>
+              <td width="50%" valign="top" style="padding:0 6px 16px 0;">
+                <a href="${escapeHtml(leftHref)}" target="_blank" style="text-decoration:none; display:block;">
+                  <img src="${escapeHtml(left.url)}" alt="${escapeHtml(left.caption || draft.headline)}" width="262" style="display:block; width:100%; max-width:262px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
+                </a>
+                ${left.caption ? `<p style="margin:7px 0 3px 0; font-family:Georgia, serif; font-size:13px; line-height:1.3; color:#0a192f; font-weight:bold; text-align:center;">${escapeHtml(left.caption)}</p>` : ''}
+                ${left.description ? `<p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:11.5px; line-height:1.45; color:#475569; text-align:center;">${escapeHtml(left.description)}</p>` : ''}
+              </td>
+              <td width="50%" valign="top" style="padding:0 0 16px 6px;">
+                <a href="${escapeHtml(rightHref)}" target="_blank" style="text-decoration:none; display:block;">
+                  <img src="${escapeHtml(right.url)}" alt="${escapeHtml(right.caption || draft.headline)}" width="262" style="display:block; width:100%; max-width:262px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
+                </a>
+                ${right.caption ? `<p style="margin:7px 0 3px 0; font-family:Georgia, serif; font-size:13px; line-height:1.3; color:#0a192f; font-weight:bold; text-align:center;">${escapeHtml(right.caption)}</p>` : ''}
+                ${right.description ? `<p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:11.5px; line-height:1.45; color:#475569; text-align:center;">${escapeHtml(right.description)}</p>` : ''}
+              </td>
+            </tr>`)
+        } else {
+          rowsHtml.push(`
+            <tr>
+              <td colspan="2" align="center" valign="top" style="padding:0 0 16px 0;">
+                <a href="${escapeHtml(leftHref)}" target="_blank" style="text-decoration:none; display:block;">
+                  <img src="${escapeHtml(left.url)}" alt="${escapeHtml(left.caption || draft.headline)}" width="536" style="display:block; width:100%; max-width:536px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
+                </a>
+                ${left.caption ? `<p style="margin:7px 0 3px 0; font-family:Georgia, serif; font-size:14px; line-height:1.3; color:#0a192f; font-weight:bold; text-align:center;">${escapeHtml(left.caption)}</p>` : ''}
+                ${left.description ? `<p style="margin:0; font-family:Arial, Helvetica, sans-serif; font-size:12px; line-height:1.5; color:#475569; text-align:center;">${escapeHtml(left.description)}</p>` : ''}
+              </td>
+            </tr>`)
+        }
       }
     }
     galleryBlockHtml = `

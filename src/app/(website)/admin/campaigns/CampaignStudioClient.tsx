@@ -824,7 +824,7 @@ export default function CampaignStudioClient() {
               )}
             </div>
 
-            {/* Extra Multi-Photo Gallery Grid (Optional — up to 6 photos in 2-column Outlook-safe layout) */}
+            {/* Extra Multi-Photo Gallery Grid (Optional — up to 6 photos with Text Next to or Under each photo) */}
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -832,7 +832,7 @@ export default function CampaignStudioClient() {
                     🖼️ Extra Photo Gallery ({(draft.galleryImages || []).length}/6)
                   </label>
                   <p className="text-[10px] text-slate-500">
-                    Optional 2-column photo grid inside the email body (works with any template).
+                    Choose text next to each photo or directly under each image (works on any template).
                   </p>
                 </div>
                 {(draft.galleryImages || []).length > 0 && (
@@ -844,6 +844,33 @@ export default function CampaignStudioClient() {
                     Clear All
                   </button>
                 )}
+              </div>
+
+              {/* Layout Switcher: Text Next to Photo | 2-Col Under | Full-Width Under */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'side_by_side', label: '▤ Text Next to Photo' },
+                    { id: 'grid', label: '⊞ 2-Col (Text Under)' },
+                    { id: 'stacked', label: '▬ Full-Width (Under)' }
+                  ] as const
+                ).map((opt) => {
+                  const active = (draft.galleryLayout || 'grid') === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, galleryLayout: opt.id }))}
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 text-amber-300 border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  )
+                })}
               </div>
 
               <input
@@ -898,8 +925,22 @@ export default function CampaignStudioClient() {
                               return { ...prev, galleryImages: next }
                             })
                           }}
-                          placeholder={`Photo ${idx + 1} caption (optional)...`}
-                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500"
+                          placeholder={`Photo ${idx + 1} heading / title...`}
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500"
+                        />
+                        <textarea
+                          rows={2}
+                          value={img.description || ''}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setDraft((prev) => {
+                              const next = [...(prev.galleryImages || [])]
+                              next[idx] = { ...next[idx], description: val }
+                              return { ...prev, galleryImages: next }
+                            })
+                          }}
+                          placeholder="Optional text next to or under this photo..."
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500 resize-none"
                         />
                         <div className="flex items-center gap-1.5 text-[10px]">
                           {idx > 0 && (
@@ -1174,7 +1215,7 @@ export default function CampaignStudioClient() {
               )}
             </div>
 
-            {/* Extra Multi-Photo Gallery Grid (Optional — up to 6 photos in 2-column Outlook-safe layout) */}
+            {/* Extra Multi-Photo Gallery Grid (Optional — up to 6 photos with Text Next to or Under each photo) */}
             <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -1182,7 +1223,7 @@ export default function CampaignStudioClient() {
                     🖼️ Extra Photo Gallery ({(draft.galleryImages || []).length}/6)
                   </label>
                   <p className="text-[10px] text-slate-500">
-                    Optional 2-column photo grid inside the email body (works with any template).
+                    Choose text next to each photo or directly under each image (works on any template).
                   </p>
                 </div>
                 {(draft.galleryImages || []).length > 0 && (
@@ -1194,6 +1235,33 @@ export default function CampaignStudioClient() {
                     Clear All
                   </button>
                 )}
+              </div>
+
+              {/* Layout Switcher: Text Next to Photo | 2-Col Under | Full-Width Under */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'side_by_side', label: '▤ Text Next to Photo' },
+                    { id: 'grid', label: '⊞ 2-Col (Text Under)' },
+                    { id: 'stacked', label: '▬ Full-Width (Under)' }
+                  ] as const
+                ).map((opt) => {
+                  const active = (draft.galleryLayout || 'grid') === opt.id
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setDraft((prev) => ({ ...prev, galleryLayout: opt.id }))}
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 text-amber-300 border-slate-900'
+                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  )
+                })}
               </div>
 
               <input
@@ -1248,8 +1316,22 @@ export default function CampaignStudioClient() {
                               return { ...prev, galleryImages: next }
                             })
                           }}
-                          placeholder={`Photo ${idx + 1} caption (optional)...`}
-                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500"
+                          placeholder={`Photo ${idx + 1} heading / title...`}
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500"
+                        />
+                        <textarea
+                          rows={2}
+                          value={img.description || ''}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setDraft((prev) => {
+                              const next = [...(prev.galleryImages || [])]
+                              next[idx] = { ...next[idx], description: val }
+                              return { ...prev, galleryImages: next }
+                            })
+                          }}
+                          placeholder="Optional text next to or under this photo..."
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500 resize-none"
                         />
                         <div className="flex items-center gap-1.5 text-[10px]">
                           {idx > 0 && (
