@@ -40,6 +40,10 @@ const HERO_PRESETS = [
   {
     label: '🔥 Cosy Fireplace',
     url: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg'
+  },
+  {
+    label: "📜 The Ship's Log",
+    url: 'https://www.theshipinnporlockweir.co.uk/icons/the-ships-log.jpg'
   }
 ]
 
@@ -615,10 +619,11 @@ export default function CampaignStudioClient() {
               <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
                 1. Choose Branded Template
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2.5">
                 {(
                   [
                     { id: 'blank', label: '📄 Blank Clean' },
+                    { id: 'shipslog', label: "📜 Ship's Log" },
                     { id: 'gallery', label: '🖼️ Multi-Photo' },
                     { id: 'events', label: "📅 What's On" },
                     { id: 'general', label: '⚓ Pub News' }
@@ -645,6 +650,7 @@ export default function CampaignStudioClient() {
                 <select
                   value={
                     draft.templateId === 'blank' ||
+                      draft.templateId === 'shipslog' ||
                       draft.templateId === 'gallery' ||
                       draft.templateId === 'events' ||
                       draft.templateId === 'general'
@@ -656,7 +662,7 @@ export default function CampaignStudioClient() {
                       handleSelectTemplate(e.target.value as CampaignTemplateId)
                     }
                   }}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'blank' && draft.templateId !== 'gallery' && draft.templateId !== 'events' && draft.templateId !== 'general'
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'blank' && draft.templateId !== 'shipslog' && draft.templateId !== 'gallery' && draft.templateId !== 'events' && draft.templateId !== 'general'
                     ? 'bg-slate-900 text-amber-300 border-slate-900'
                     : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400'
                     }`}

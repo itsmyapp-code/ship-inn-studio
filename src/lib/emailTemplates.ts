@@ -1,5 +1,6 @@
 export type CampaignTemplateId =
   | 'blank'
+  | 'shipslog'
   | 'gallery'
   | 'events'
   | 'general'
@@ -69,6 +70,25 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk',
     secondaryCtaText: '',
     secondaryCtaUrl: ''
+  },
+  shipslog: {
+    templateId: 'shipslog',
+    subject: "The Ship's Log — Tales & Updates from Porlock Weir",
+    preheader: 'Stories from the harbour, seasonal kitchen notes, and life at The Ship Inn, Porlock Weir.',
+    eyebrow: "THE SHIP'S LOG  •  PORLOCK WEIR HARBOUR",
+    headline: "Notes from The Ship's Log",
+    subheadline: 'Harbourside Stories, Seasonal Ales & News from the Inn',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/icons/the-ships-log.jpg',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk/news-events',
+    heroCaption: "The Ship's Log — Chronicles from our 15th-century harbourside inn",
+    galleryLayout: 'side_by_side',
+    galleryImages: [],
+    bodyParagraphs:
+      'Welcome aboard the latest entry in The Ship’s Log.\n\nDown here at Porlock Weir Harbour, the tide has been rolling in, the log fire is crackling in the Saloon Bar, and our kitchen team has been busy preparing fresh West Country specials for the week ahead.\n\nUse this journal-style template to share longer stories, local Exmoor walks, behind-the-scenes kitchen notes, or add extra photos below with text right next to or underneath each image.',
+    primaryCtaText: 'Read More on Our Website →',
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/news-events',
+    secondaryCtaText: 'Book a Table by the Fire',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact'
   },
   gallery: {
     templateId: 'gallery',
@@ -314,6 +334,14 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
       borderCol: '#e2e8f0',
       subCol: '#64748b'
     },
+    shipslog: {
+      outerBg: '#e8dcc2',
+      headerBg: '#f5ecd8',
+      headerText: '#0a192f',
+      eyebrowCol: '#1e3a8a',
+      borderCol: '#b89f72',
+      subCol: '#475569'
+    },
     gallery: {
       outerBg: '#f1f5f9',
       headerBg: '#0a192f',
@@ -406,6 +434,12 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
   const { outerBg, headerBg, headerText, eyebrowCol, borderCol, subCol } =
     themeStyles[draft.templateId] || themeStyles.general
   const isBlank = draft.templateId === 'blank'
+  const isShipsLog = draft.templateId === 'shipslog'
+  const isLightHeader = isBlank || isShipsLog
+  const paperBgCss = isShipsLog
+    ? "background-color:#f5ecd8; background-image:url('https://www.theshipinnporlockweir.co.uk/icons/vintage-parchment-bg.jpg'); background-repeat:repeat;"
+    : 'background-color:#ffffff;'
+  const cardBgColor = isShipsLog ? '#f5ecd8' : '#ffffff'
   const unsubHref = isBroadcast ? '{{{RESEND_UNSUBSCRIBE_URL}}}' : 'https://www.theshipinnporlockweir.co.uk/contact'
 
   // Automatically tag Ship Inn links with UTM parameters for Vercel Analytics & GA4
@@ -522,7 +556,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
         rowsHtml.push(`
           <tr>
             <td colspan="2" style="padding:0 0 14px 0;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:10px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${isShipsLog ? '#efe3c6' : '#f8fafc'}; border:1px solid ${isShipsLog ? '#c9b48a' : '#e2e8f0'}; border-radius:10px;">
                 <tr>
                   <td width="44%" valign="top" style="padding:10px;">
                     <a href="${escapeHtml(href)}" target="_blank" style="text-decoration:none; display:block;">
@@ -614,11 +648,11 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:${outerBg}; padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; background-color:#ffffff; border-radius:16px; overflow:hidden; border:2px solid ${borderCol};">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; width:100%; ${paperBgCss} border-radius:16px; overflow:hidden; border:2px solid ${borderCol};">
           <!-- Header -->
           <tr>
-            <td align="center" style="background-color:${headerBg}; padding:30px 26px 24px 26px; border-bottom:${isBlank ? '2px solid #e2e8f0' : '4px solid #d97706'};">
-              <img src="https://www.theshipinnporlockweir.co.uk/icons/ship-inn-email-logo.png" alt="The Ship Inn" width="70" height="70" style="display:block; margin:0 auto 12px auto; background:#ffffff; border-radius:50%; padding:5px;" />
+            <td align="center" style="${isShipsLog ? paperBgCss : `background-color:${headerBg};`} padding:30px 26px 24px 26px; border-bottom:${isShipsLog ? '2px double #b89f72' : isBlank ? '2px solid #e2e8f0' : '4px solid #d97706'};">
+              <img src="https://www.theshipinnporlockweir.co.uk/icons/ship-inn-email-logo.png" alt="The Ship Inn" width="70" height="70" style="display:block; margin:0 auto 12px auto; background:#ffffff; border-radius:50%; padding:5px;${isShipsLog ? ' border:1px solid #cbb68d;' : ''}" />
               ${draft.eyebrow.trim()
       ? `<p style="margin:0 0 8px 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; font-weight:bold; letter-spacing:2px; text-transform:uppercase; color:${eyebrowCol};">
                 ${escapeHtml(draft.eyebrow)}
@@ -637,12 +671,12 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
           ${draft.heroImageUrl
       ? `<!-- Hero Image -->
           <tr>
-            <td align="center" style="background-color:${isBlank ? '#ffffff' : '#0f172a'}; padding:20px 22px;">
+            <td align="center" style="${isShipsLog ? paperBgCss : `background-color:${isBlank ? '#ffffff' : '#0f172a'};`} padding:20px 22px;">
               <a href="${escapeHtml(trackedHeroUrl)}" target="_blank" style="text-decoration:none; display:block;">
-                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="552" style="display:block; width:100%; max-width:552px; height:auto; border-radius:10px; border:${isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
+                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="552" style="display:block; width:100%; max-width:552px; height:auto; border-radius:10px; border:${isShipsLog ? '2px solid #b89f72' : isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
               </a>
               ${draft.heroCaption
-        ? `<p style="margin:10px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:12px; color:${isBlank ? '#475569' : '#fcd34d'}; font-weight:bold;">${escapeHtml(draft.heroCaption)}</p>`
+        ? `<p style="margin:10px 0 0 0; font-family:${isShipsLog ? "Georgia, 'Times New Roman', serif; font-style:italic" : 'Arial, Helvetica, sans-serif; font-weight:bold'}; font-size:12px; color:${isLightHeader ? '#475569' : '#fcd34d'};">${escapeHtml(draft.heroCaption)}</p>`
         : ''
       }
             </td>
@@ -652,7 +686,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
 
           <!-- Body Copy & CTAs -->
           <tr>
-            <td style="padding:28px 28px 24px 28px; background-color:#ffffff;">
+            <td style="padding:28px 28px 24px 28px; ${paperBgCss}">
               ${paragraphs}
               ${galleryBlockHtml}
               ${promoBlockHtml}
@@ -660,7 +694,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 10px 0;">
                 <tr>
                   <td align="center">
-                    <a href="${escapeHtml(trackedPrimaryUrl)}" target="_blank" style="display:inline-block; background-color:#d97706; color:#0a192f; font-family:Arial, Helvetica, sans-serif; font-size:15px; font-weight:bold; text-decoration:none; padding:13px 26px; border-radius:10px;">
+                    <a href="${escapeHtml(trackedPrimaryUrl)}" target="_blank" style="display:inline-block; background-color:${isShipsLog ? '#0a192f' : '#d97706'}; color:${isShipsLog ? '#fcd34d' : '#0a192f'}; font-family:Arial, Helvetica, sans-serif; font-size:15px; font-weight:bold; text-decoration:none; padding:13px 26px; border-radius:10px;">
                       ${escapeHtml(draft.primaryCtaText)}
                     </a>
                   </td>
@@ -671,7 +705,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
       ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 0 0;">
                 <tr>
                   <td align="center">
-                    <a href="${escapeHtml(trackedSecondaryUrl)}" target="_blank" style="display:inline-block; background-color:#0a192f; color:#fcd34d; font-family:Arial, Helvetica, sans-serif; font-size:13px; font-weight:bold; text-decoration:none; padding:11px 22px; border-radius:8px;">
+                    <a href="${escapeHtml(trackedSecondaryUrl)}" target="_blank" style="display:inline-block; background-color:${isShipsLog ? '#efe3c6' : '#0a192f'}; color:${isShipsLog ? '#0a192f' : '#fcd34d'};${isShipsLog ? ' border:1px solid #b89f72;' : ''} font-family:Arial, Helvetica, sans-serif; font-size:13px; font-weight:bold; text-decoration:none; padding:11px 22px; border-radius:8px;">
                       ${escapeHtml(draft.secondaryCtaText)}
                     </a>
                   </td>
@@ -684,17 +718,17 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
 
           <!-- Footer -->
           <tr>
-            <td align="center" style="background-color:${isBlank ? '#f8fafc' : '#0a192f'}; padding:20px 24px; border-top:${isBlank ? '1px solid #e2e8f0' : 'none'}; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.6; color:${isBlank ? '#475569' : '#94a3b8'};">
-              <p style="margin:0 0 6px 0; color:${isBlank ? '#0a192f' : '#e2e8f0'}; font-weight:bold;">
+            <td align="center" style="background-color:${isShipsLog ? '#ebe0c5' : isBlank ? '#f8fafc' : '#0a192f'}; padding:20px 24px; border-top:${isShipsLog ? '2px double #b89f72' : isBlank ? '1px solid #e2e8f0' : 'none'}; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.6; color:${isLightHeader ? '#475569' : '#94a3b8'};">
+              <p style="margin:0 0 6px 0; color:${isLightHeader ? '#0a192f' : '#e2e8f0'}; font-weight:bold;">
                 The Ship Inn, Porlock Weir, Minehead, Somerset, TA24 8PB
               </p>
               <p style="margin:0 0 10px 0;">
                 Tel: 01643 863288 &nbsp;|&nbsp;
-                <a href="${escapeHtml(trackedFooterUrl)}" style="color:${isBlank ? '#1e3a8a' : '#fcd34d'}; text-decoration:none; font-weight:bold;">www.theshipinnporlockweir.co.uk</a>
+                <a href="${escapeHtml(trackedFooterUrl)}" style="color:${isLightHeader ? '#1e3a8a' : '#fcd34d'}; text-decoration:none; font-weight:bold;">www.theshipinnporlockweir.co.uk</a>
               </p>
               <p style="margin:0; font-size:10px; color:#64748b;">
                 You received this email because you subscribed to updates from The Ship Inn, Porlock Weir.<br/>
-                <a href="${unsubHref}" style="color:${isBlank ? '#475569' : '#94a3b8'}; text-decoration:underline;">Unsubscribe from future emails</a>
+                <a href="${unsubHref}" style="color:${isLightHeader ? '#475569' : '#94a3b8'}; text-decoration:underline;">Unsubscribe from future emails</a>
               </p>
             </td>
           </tr>
