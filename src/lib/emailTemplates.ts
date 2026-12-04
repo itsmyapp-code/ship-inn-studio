@@ -1,5 +1,6 @@
 export type CampaignTemplateId =
   | 'blank'
+  | 'gallery'
   | 'events'
   | 'general'
   | 'christmas'
@@ -10,6 +11,12 @@ export type CampaignTemplateId =
   | 'fathersday'
   | 'shipwreck'
   | 'sundayroast'
+
+export interface EmailGalleryImage {
+  url: string
+  caption?: string
+  linkUrl?: string
+}
 
 export interface PromoVoucherAttachment {
   enabled: boolean
@@ -32,6 +39,7 @@ export interface CampaignDraft {
   heroImageUrl: string
   heroLinkUrl: string
   heroCaption: string
+  galleryImages?: EmailGalleryImage[]
   bodyParagraphs: string
   primaryCtaText: string
   primaryCtaUrl: string
@@ -57,6 +65,35 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk',
     secondaryCtaText: '',
     secondaryCtaUrl: ''
+  },
+  gallery: {
+    templateId: 'gallery',
+    subject: 'A Taste of The Ship Inn, Porlock Weir — Photo Highlights',
+    preheader: 'Roaring fires, harbourside dining, live music & cosy rooms at The Ship Inn, Porlock Weir.',
+    eyebrow: 'PHOTO SHOWCASE  •  THE SHIP INN, PORLOCK WEIR',
+    headline: 'Life by Porlock Weir Harbour',
+    subheadline: 'Seasonal Dishes, Fireside Ales & Coastal Stays',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/images/Ship%20-new-thatch.webp',
+    heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk',
+    heroCaption: 'Our historic 15th-century inn beside Porlock Weir Harbour',
+    galleryImages: [
+      {
+        url: 'https://www.theshipinnporlockweir.co.uk/videos/ship-inn-fireplace-thumb.jpg',
+        caption: 'Roaring 15th-Century Hearth & Local Exmoor Ales',
+        linkUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink'
+      },
+      {
+        url: 'https://www.theshipinnporlockweir.co.uk/videos/santa-poster.jpg',
+        caption: 'Festive & Seasonal Dining by the Sea',
+        linkUrl: 'https://www.theshipinnporlockweir.co.uk/christmas'
+      }
+    ],
+    bodyParagraphs:
+      'Here is a quick look at what has been happening down at Porlock Weir Harbour this week.\n\nSwap or add up to 6 photos below to showcase new dishes, Sunday roasts, live bands, or cosy rooms — every photo is automatically formatted in a clean 2-column grid for Outlook, Gmail & iPhone!',
+    primaryCtaText: 'Explore Menus & Book a Table →',
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink',
+    secondaryCtaText: 'View Our Rooms & Stays',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/accommodation'
   },
   christmas: {
     templateId: 'christmas',
@@ -270,6 +307,14 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
       borderCol: '#e2e8f0',
       subCol: '#64748b'
     },
+    gallery: {
+      outerBg: '#f1f5f9',
+      headerBg: '#0a192f',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#0f172a',
+      subCol: '#cbd5e1'
+    },
     christmas: {
       outerBg: '#2a0a10',
       headerBg: '#5b0f1b',
@@ -457,6 +502,50 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
               </table>`
       : ''
 
+  const galleryList = (draft.galleryImages || []).filter((img) => img && img.url && img.url.trim())
+  let galleryBlockHtml = ''
+  if (galleryList.length > 0) {
+    const rowsHtml: string[] = []
+    for (let i = 0; i < galleryList.length; i += 2) {
+      const left = galleryList[i]
+      const right = galleryList[i + 1]
+      const leftHref = left.linkUrl ? withUtm(left.linkUrl, `gallery_${i + 1}`) : trackedHeroUrl
+      const rightHref = right ? (right.linkUrl ? withUtm(right.linkUrl, `gallery_${i + 2}`) : trackedHeroUrl) : ''
+
+      if (right) {
+        rowsHtml.push(`
+          <tr>
+            <td width="50%" valign="top" style="padding:0 6px 14px 0;">
+              <a href="${escapeHtml(leftHref)}" target="_blank" style="text-decoration:none; display:block;">
+                <img src="${escapeHtml(left.url)}" alt="${escapeHtml(left.caption || draft.headline)}" width="262" style="display:block; width:100%; max-width:262px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
+              </a>
+              ${left.caption ? `<p style="margin:6px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.4; color:#475569; font-weight:bold; text-align:center;">${escapeHtml(left.caption)}</p>` : ''}
+            </td>
+            <td width="50%" valign="top" style="padding:0 0 14px 6px;">
+              <a href="${escapeHtml(rightHref)}" target="_blank" style="text-decoration:none; display:block;">
+                <img src="${escapeHtml(right.url)}" alt="${escapeHtml(right.caption || draft.headline)}" width="262" style="display:block; width:100%; max-width:262px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
+              </a>
+              ${right.caption ? `<p style="margin:6px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.4; color:#475569; font-weight:bold; text-align:center;">${escapeHtml(right.caption)}</p>` : ''}
+            </td>
+          </tr>`)
+      } else {
+        rowsHtml.push(`
+          <tr>
+            <td colspan="2" align="center" valign="top" style="padding:0 0 14px 0;">
+              <a href="${escapeHtml(leftHref)}" target="_blank" style="text-decoration:none; display:block;">
+                <img src="${escapeHtml(left.url)}" alt="${escapeHtml(left.caption || draft.headline)}" width="536" style="display:block; width:100%; max-width:536px; height:auto; border-radius:8px; border:1px solid #e2e8f0;" />
+              </a>
+              ${left.caption ? `<p style="margin:6px 0 0 0; font-family:Arial, Helvetica, sans-serif; font-size:11px; line-height:1.4; color:#475569; font-weight:bold; text-align:center;">${escapeHtml(left.caption)}</p>` : ''}
+            </td>
+          </tr>`)
+      }
+    }
+    galleryBlockHtml = `
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:18px 0 6px 0;">
+        ${rowsHtml.join('\n')}
+      </table>`
+  }
+
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -508,6 +597,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
           <tr>
             <td style="padding:28px 28px 24px 28px; background-color:#ffffff;">
               ${paragraphs}
+              ${galleryBlockHtml}
               ${promoBlockHtml}
 
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 10px 0;">

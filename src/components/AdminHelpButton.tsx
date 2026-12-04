@@ -244,14 +244,14 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       'Create, save, test, and schedule branded Ship Inn emails from hello@theshipinnporlockweir.co.uk in 60 seconds — with up to 1,000 subscribers & unlimited broadcasts free on Resend (£0/month).',
     steps: [
       {
-        heading: '1. Pick a Branded Template',
+        heading: '1. Pick a Branded Template (Including Multi-Photo Gallery)',
         detail:
-          'Start with "📄 Blank Clean" (matches your website), "📅 What’s On", "⚓ Pub News", or choose from 8 Seasonal & Special Event templates in the dropdown (Christmas, Valentine’s, Mother’s Day, Easter, Father’s Day, ShipWreck, Sunday Roasts).'
+          'Start with "📄 Blank Clean" (matches your website), "🖼️ Multi-Photo" (2-column photo showcase), "📅 What’s On", "⚓ Pub News", or choose from 8 Seasonal & Special Event templates in the dropdown (Christmas, Valentine’s, Mother’s Day, Easter, Father’s Day, ShipWreck, Sunday Roasts).'
       },
       {
-        heading: '2. Add a Photo from Phone or PC',
+        heading: '2. Add Banner Photo + Up to 6 Extra Gallery Photos',
         detail:
-          'Tap "📷 Choose Photo from Phone or PC" (automatically rotated, resized & converted to Outlook-safe JPEG), and edit or clear the Photo Caption & Click Link underneath.'
+          'Tap "📷 Choose Photo from Phone or PC" for the main banner (auto-rotated, resized & converted to Outlook-safe JPEG), and use "🖼️ Extra Photo Gallery" below to upload up to 6 additional photos in a clean 2-column grid — with optional captions and Up/Down reordering.'
       },
       {
         heading: '3. Save, Copy & Reuse Drafts',

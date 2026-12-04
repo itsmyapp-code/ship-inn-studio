@@ -59,7 +59,9 @@ export default function CampaignStudioClient() {
   const [sendingBroadcast, setSendingBroadcast] = useState(false)
   const [syncingContacts, setSyncingContacts] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadingGallery, setUploadingGallery] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const galleryFileInputRef = useRef<HTMLInputElement | null>(null)
   const [useSchedule, setUseSchedule] = useState(false)
   const [scheduledAt, setScheduledAt] = useState('')
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -134,6 +136,63 @@ export default function CampaignStudioClient() {
     } finally {
       setUploadingImage(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const handleUploadGalleryPhotos = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || [])
+    if (files.length === 0) return
+
+    const existing = draft.galleryImages || []
+    const slotsLeft = Math.max(0, 6 - existing.length)
+    const toUpload = files.slice(0, slotsLeft)
+    if (toUpload.length === 0) {
+      setFeedback({ type: 'error', text: 'Maximum 6 extra gallery photos per email (remove one to add more).' })
+      if (galleryFileInputRef.current) galleryFileInputRef.current.value = ''
+      return
+    }
+
+    setUploadingGallery(true)
+    setFeedback(null)
+    const uploaded: Array<{ url: string; caption?: string; linkUrl?: string }> = []
+
+    try {
+      for (const file of toUpload) {
+        const optimizedBlob = await compressImageForEmail(file)
+        const formData = new FormData()
+        const cleanName = file.name.replace(/\.[^/.]+$/, '') + '.jpg'
+        formData.append('file', optimizedBlob, cleanName)
+        const res = await fetch('/api/admin/campaigns/upload-image', {
+          method: 'POST',
+          body: formData
+        })
+        const data = await res.json()
+        if (res.ok && data.success && data.url) {
+          uploaded.push({
+            url: data.url,
+            caption: '',
+            linkUrl: draft.primaryCtaUrl || 'https://www.theshipinnporlockweir.co.uk'
+          })
+        }
+      }
+
+      if (uploaded.length > 0) {
+        setDraft((prev) => ({
+          ...prev,
+          galleryImages: [...(prev.galleryImages || []), ...uploaded].slice(0, 6)
+        }))
+        setFeedback({
+          type: 'success',
+          text: `Added ${uploaded.length} gallery photo${uploaded.length === 1 ? '' : 's'} in an Outlook-safe 2-column grid!`
+        })
+      } else {
+        setFeedback({ type: 'error', text: 'Could not upload gallery photo(s).' })
+      }
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error uploading gallery photos.' })
+    } finally {
+      setUploadingGallery(false)
+      if (galleryFileInputRef.current) galleryFileInputRef.current.value = ''
     }
   }
 
@@ -558,10 +617,11 @@ export default function CampaignStudioClient() {
               <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2">
                 1. Choose Branded Template
               </label>
-              <div className="grid grid-cols-3 gap-2 mb-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2.5">
                 {(
                   [
                     { id: 'blank', label: '📄 Blank Clean' },
+                    { id: 'gallery', label: '🖼️ Multi-Photo' },
                     { id: 'events', label: "📅 What's On" },
                     { id: 'general', label: '⚓ Pub News' }
                   ] as Array<{ id: CampaignTemplateId; label: string }>
@@ -586,7 +646,10 @@ export default function CampaignStudioClient() {
                 </label>
                 <select
                   value={
-                    draft.templateId === 'blank' || draft.templateId === 'events' || draft.templateId === 'general'
+                    draft.templateId === 'blank' ||
+                    draft.templateId === 'gallery' ||
+                    draft.templateId === 'events' ||
+                    draft.templateId === 'general'
                       ? ''
                       : draft.templateId
                   }
@@ -595,7 +658,7 @@ export default function CampaignStudioClient() {
                       handleSelectTemplate(e.target.value as CampaignTemplateId)
                     }
                   }}
-                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'blank' && draft.templateId !== 'events' && draft.templateId !== 'general'
+                  className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'blank' && draft.templateId !== 'gallery' && draft.templateId !== 'events' && draft.templateId !== 'general'
                       ? 'bg-slate-900 text-amber-300 border-slate-900'
                       : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400'
                     }`}
@@ -757,6 +820,134 @@ export default function CampaignStudioClient() {
                       className="w-full px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-blue-600"
                     />
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* Extra Multi-Photo Gallery Grid (Optional — up to 6 photos in 2-column Outlook-safe layout) */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-800">
+                    🖼️ Extra Photo Gallery ({(draft.galleryImages || []).length}/6)
+                  </label>
+                  <p className="text-[10px] text-slate-500">
+                    Optional 2-column photo grid inside the email body (works with any template).
+                  </p>
+                </div>
+                {(draft.galleryImages || []).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDraft((prev) => ({ ...prev, galleryImages: [] }))}
+                    className="text-[11px] font-bold text-slate-400 hover:text-red-600 transition cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                )}
+              </div>
+
+              <input
+                ref={galleryFileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleUploadGalleryPhotos}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                disabled={uploadingGallery || (draft.galleryImages || []).length >= 6}
+                onClick={() => galleryFileInputRef.current?.click()}
+                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+              >
+                {uploadingGallery ? (
+                  <>
+                    <span className="inline-block w-3.5 h-3.5 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin" />
+                    <span>Optimising &amp; Uploading Photos…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>➕</span>
+                    <span>Add Gallery Photos from Phone or PC (Select Multiple)</span>
+                  </>
+                )}
+              </button>
+
+              {(draft.galleryImages || []).length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {(draft.galleryImages || []).map((img, idx) => (
+                    <div
+                      key={`${img.url}-${idx}`}
+                      className="flex items-start gap-2.5 bg-white border border-slate-200 rounded-xl p-2"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.caption || `Gallery ${idx + 1}`}
+                        className="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <input
+                          type="text"
+                          value={img.caption || ''}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setDraft((prev) => {
+                              const next = [...(prev.galleryImages || [])]
+                              next[idx] = { ...next[idx], caption: val }
+                              return { ...prev, galleryImages: next }
+                            })
+                          }}
+                          placeholder={`Photo ${idx + 1} caption (optional)...`}
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500"
+                        />
+                        <div className="flex items-center gap-1.5 text-[10px]">
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft((prev) => {
+                                  const next = [...(prev.galleryImages || [])]
+                                  ;[next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]
+                                  return { ...prev, galleryImages: next }
+                                })
+                              }
+                              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                            >
+                              ↑ Up
+                            </button>
+                          )}
+                          {idx < (draft.galleryImages || []).length - 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft((prev) => {
+                                  const next = [...(prev.galleryImages || [])]
+                                  ;[next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]
+                                  return { ...prev, galleryImages: next }
+                                })
+                              }
+                              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                            >
+                              ↓ Down
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                galleryImages: (prev.galleryImages || []).filter((_, i) => i !== idx)
+                              }))
+                            }
+                            className="ml-auto px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-700 font-bold cursor-pointer"
+                          >
+                            ✕ Remove
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
@@ -979,6 +1170,134 @@ export default function CampaignStudioClient() {
                       className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs text-slate-900"
                     />
                   </div>
+                </div>
+              )}
+            </div>
+
+            {/* Extra Multi-Photo Gallery Grid (Optional — up to 6 photos in 2-column Outlook-safe layout) */}
+            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-800">
+                    🖼️ Extra Photo Gallery ({(draft.galleryImages || []).length}/6)
+                  </label>
+                  <p className="text-[10px] text-slate-500">
+                    Optional 2-column photo grid inside the email body (works with any template).
+                  </p>
+                </div>
+                {(draft.galleryImages || []).length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setDraft((prev) => ({ ...prev, galleryImages: [] }))}
+                    className="text-[11px] font-bold text-slate-400 hover:text-red-600 transition cursor-pointer"
+                  >
+                    Clear All
+                  </button>
+                )}
+              </div>
+
+              <input
+                ref={galleryFileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleUploadGalleryPhotos}
+                className="hidden"
+              />
+
+              <button
+                type="button"
+                disabled={uploadingGallery || (draft.galleryImages || []).length >= 6}
+                onClick={() => galleryFileInputRef.current?.click()}
+                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
+              >
+                {uploadingGallery ? (
+                  <>
+                    <span className="inline-block w-3.5 h-3.5 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin" />
+                    <span>Optimising &amp; Uploading Photos…</span>
+                  </>
+                ) : (
+                  <>
+                    <span>➕</span>
+                    <span>Add Gallery Photos from Phone or PC (Select Multiple)</span>
+                  </>
+                )}
+              </button>
+
+              {(draft.galleryImages || []).length > 0 && (
+                <div className="space-y-2 pt-1">
+                  {(draft.galleryImages || []).map((img, idx) => (
+                    <div
+                      key={`${img.url}-${idx}`}
+                      className="flex items-start gap-2.5 bg-white border border-slate-200 rounded-xl p-2"
+                    >
+                      <img
+                        src={img.url}
+                        alt={img.caption || `Gallery ${idx + 1}`}
+                        className="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0"
+                      />
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <input
+                          type="text"
+                          value={img.caption || ''}
+                          onChange={(e) => {
+                            const val = e.target.value
+                            setDraft((prev) => {
+                              const next = [...(prev.galleryImages || [])]
+                              next[idx] = { ...next[idx], caption: val }
+                              return { ...prev, galleryImages: next }
+                            })
+                          }}
+                          placeholder={`Photo ${idx + 1} caption (optional)...`}
+                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500"
+                        />
+                        <div className="flex items-center gap-1.5 text-[10px]">
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft((prev) => {
+                                  const next = [...(prev.galleryImages || [])]
+                                  ;[next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]
+                                  return { ...prev, galleryImages: next }
+                                })
+                              }
+                              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                            >
+                              ↑ Up
+                            </button>
+                          )}
+                          {idx < (draft.galleryImages || []).length - 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setDraft((prev) => {
+                                  const next = [...(prev.galleryImages || [])]
+                                  ;[next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]
+                                  return { ...prev, galleryImages: next }
+                                })
+                              }
+                              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
+                            >
+                              ↓ Down
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDraft((prev) => ({
+                                ...prev,
+                                galleryImages: (prev.galleryImages || []).filter((_, i) => i !== idx)
+                              }))
+                            }
+                            className="ml-auto px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-700 font-bold cursor-pointer"
+                          >
+                            ✕ Remove
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
