@@ -480,11 +480,10 @@ export default function CampaignStudioClient() {
             <button
               type="button"
               onClick={() => setShowDraftsPanel((prev) => !prev)}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
-                showDraftsPanel
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${showDraftsPanel
                   ? 'bg-blue-900 text-white border-blue-900'
                   : 'bg-blue-50 hover:bg-blue-100 text-blue-900 border-blue-300'
-              }`}
+                }`}
             >
               📁 Saved Drafts ({savedDrafts.length})
             </button>
@@ -505,8 +504,8 @@ export default function CampaignStudioClient() {
         {feedback && (
           <div
             className={`mb-5 p-4 rounded-2xl border text-sm font-semibold flex items-center justify-between gap-3 ${feedback.type === 'success'
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                : 'bg-red-50 border-red-300 text-red-900'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              : 'bg-red-50 border-red-300 text-red-900'
               }`}
           >
             <span>
@@ -562,11 +561,10 @@ export default function CampaignStudioClient() {
                 {savedDrafts.map((item) => (
                   <div
                     key={item.id}
-                    className={`p-3.5 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${
-                      activeDraftId === item.id
+                    className={`p-3.5 rounded-2xl border-2 transition flex flex-col justify-between gap-3 ${activeDraftId === item.id
                         ? 'bg-blue-50/70 border-blue-500'
                         : 'bg-slate-50 border-slate-200'
-                    }`}
+                      }`}
                   >
                     <div>
                       <div className="font-bold text-xs text-slate-900 line-clamp-1">{item.name}</div>
@@ -631,8 +629,8 @@ export default function CampaignStudioClient() {
                     type="button"
                     onClick={() => handleSelectTemplate(tpl.id)}
                     className={`py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition cursor-pointer ${draft.templateId === tpl.id
-                        ? 'bg-slate-900 text-amber-300 border-slate-900'
-                        : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
+                      ? 'bg-slate-900 text-amber-300 border-slate-900'
+                      : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-400'
                       }`}
                   >
                     {tpl.label}
@@ -647,9 +645,9 @@ export default function CampaignStudioClient() {
                 <select
                   value={
                     draft.templateId === 'blank' ||
-                    draft.templateId === 'gallery' ||
-                    draft.templateId === 'events' ||
-                    draft.templateId === 'general'
+                      draft.templateId === 'gallery' ||
+                      draft.templateId === 'events' ||
+                      draft.templateId === 'general'
                       ? ''
                       : draft.templateId
                   }
@@ -659,8 +657,8 @@ export default function CampaignStudioClient() {
                     }
                   }}
                   className={`w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold border-2 transition cursor-pointer focus:outline-none ${draft.templateId !== 'blank' && draft.templateId !== 'gallery' && draft.templateId !== 'events' && draft.templateId !== 'general'
-                      ? 'bg-slate-900 text-amber-300 border-slate-900'
-                      : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400'
+                    ? 'bg-slate-900 text-amber-300 border-slate-900'
+                    : 'bg-slate-50 text-slate-700 border-slate-300 hover:border-slate-400'
                     }`}
                 >
                   <option value="" className="bg-white text-slate-600">
@@ -790,8 +788,8 @@ export default function CampaignStudioClient() {
                     type="button"
                     onClick={() => setDraft({ ...draft, heroImageUrl: preset.url })}
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${draft.heroImageUrl === preset.url
-                        ? 'bg-amber-100 border-amber-500 text-amber-950'
-                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
+                      ? 'bg-amber-100 border-amber-500 text-amber-950'
+                      : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
                       }`}
                   >
                     {preset.label}
@@ -874,11 +872,10 @@ export default function CampaignStudioClient() {
                       key={opt.id}
                       type="button"
                       onClick={() => setDraft((prev) => ({ ...prev, galleryLayout: opt.id }))}
-                      className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${
-                        active
+                      className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${active
                           ? 'bg-slate-900 text-amber-300 border-slate-900'
                           : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
-                      }`}
+                        }`}
                     >
                       {opt.label}
                     </button>
@@ -962,7 +959,7 @@ export default function CampaignStudioClient() {
                               onClick={() =>
                                 setDraft((prev) => {
                                   const next = [...(prev.galleryImages || [])]
-                                  ;[next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]
+                                    ;[next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]
                                   return { ...prev, galleryImages: next }
                                 })
                               }
@@ -977,7 +974,7 @@ export default function CampaignStudioClient() {
                               onClick={() =>
                                 setDraft((prev) => {
                                   const next = [...(prev.galleryImages || [])]
-                                  ;[next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]
+                                    ;[next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]
                                   return { ...prev, galleryImages: next }
                                 })
                               }
@@ -1095,8 +1092,8 @@ export default function CampaignStudioClient() {
                         })
                       }
                       className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${draft.promoVoucher.mode === 'single_use'
-                          ? 'bg-slate-900 text-amber-300 border-slate-900'
-                          : 'bg-white text-slate-700 border-amber-300'
+                        ? 'bg-slate-900 text-amber-300 border-slate-900'
+                        : 'bg-white text-slate-700 border-amber-300'
                         }`}
                     >
                       🔒 1-Use Per Subscriber (Claim Link)
@@ -1110,8 +1107,8 @@ export default function CampaignStudioClient() {
                         })
                       }
                       className={`py-2 px-2.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${draft.promoVoucher.mode !== 'single_use'
-                          ? 'bg-slate-900 text-amber-300 border-slate-900'
-                          : 'bg-white text-slate-700 border-amber-300'
+                        ? 'bg-slate-900 text-amber-300 border-slate-900'
+                        : 'bg-white text-slate-700 border-amber-300'
                         }`}
                     >
                       🔁 Shared Capped QR (Option A)
@@ -1224,175 +1221,6 @@ export default function CampaignStudioClient() {
                       className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-xl text-xs text-slate-900"
                     />
                   </div>
-                </div>
-              )}
-            </div>
-
-            {/* Extra Multi-Photo Gallery Grid (Optional — up to 6 photos with Text Next to or Under each photo) */}
-            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <label className="block text-xs font-extrabold text-slate-800">
-                    🖼️ Extra Photo Gallery ({(draft.galleryImages || []).length}/6)
-                  </label>
-                  <p className="text-[10px] text-slate-500">
-                    Choose text next to each photo or directly under each image (works on any template).
-                  </p>
-                </div>
-                {(draft.galleryImages || []).length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setDraft((prev) => ({ ...prev, galleryImages: [] }))}
-                    className="text-[11px] font-bold text-slate-400 hover:text-red-600 transition cursor-pointer"
-                  >
-                    Clear All
-                  </button>
-                )}
-              </div>
-
-              {/* Layout Switcher: Text Next to Photo | 2-Col Under | Full-Width Under */}
-              <div className="grid grid-cols-3 gap-1.5">
-                {(
-                  [
-                    { id: 'side_by_side', label: '▤ Text Next to Photo' },
-                    { id: 'grid', label: '⊞ 2-Col (Text Under)' },
-                    { id: 'stacked', label: '▬ Full-Width (Under)' }
-                  ] as const
-                ).map((opt) => {
-                  const active = (draft.galleryLayout || 'grid') === opt.id
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setDraft((prev) => ({ ...prev, galleryLayout: opt.id }))}
-                      className={`py-1.5 px-2 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${
-                        active
-                          ? 'bg-slate-900 text-amber-300 border-slate-900'
-                          : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  )
-                })}
-              </div>
-
-              <input
-                ref={galleryFileInputRef}
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={handleUploadGalleryPhotos}
-                className="hidden"
-              />
-
-              <button
-                type="button"
-                disabled={uploadingGallery || (draft.galleryImages || []).length >= 6}
-                onClick={() => galleryFileInputRef.current?.click()}
-                className="w-full min-h-[40px] px-3.5 py-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/70 hover:bg-emerald-100/80 text-emerald-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-50 cursor-pointer"
-              >
-                {uploadingGallery ? (
-                  <>
-                    <span className="inline-block w-3.5 h-3.5 border-2 border-emerald-700 border-t-transparent rounded-full animate-spin" />
-                    <span>Optimising &amp; Uploading Photos…</span>
-                  </>
-                ) : (
-                  <>
-                    <span>➕</span>
-                    <span>Add Gallery Photos from Phone or PC (Select Multiple)</span>
-                  </>
-                )}
-              </button>
-
-              {(draft.galleryImages || []).length > 0 && (
-                <div className="space-y-2 pt-1">
-                  {(draft.galleryImages || []).map((img, idx) => (
-                    <div
-                      key={`${img.url}-${idx}`}
-                      className="flex items-start gap-2.5 bg-white border border-slate-200 rounded-xl p-2"
-                    >
-                      <img
-                        src={img.url}
-                        alt={img.caption || `Gallery ${idx + 1}`}
-                        className="w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0"
-                      />
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        <input
-                          type="text"
-                          value={img.caption || ''}
-                          onChange={(e) => {
-                            const val = e.target.value
-                            setDraft((prev) => {
-                              const next = [...(prev.galleryImages || [])]
-                              next[idx] = { ...next[idx], caption: val }
-                              return { ...prev, galleryImages: next }
-                            })
-                          }}
-                          placeholder={`Photo ${idx + 1} heading / title...`}
-                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-500"
-                        />
-                        <textarea
-                          rows={2}
-                          value={img.description || ''}
-                          onChange={(e) => {
-                            const val = e.target.value
-                            setDraft((prev) => {
-                              const next = [...(prev.galleryImages || [])]
-                              next[idx] = { ...next[idx], description: val }
-                              return { ...prev, galleryImages: next }
-                            })
-                          }}
-                          placeholder="Optional text next to or under this photo..."
-                          className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500 resize-none"
-                        />
-                        <div className="flex items-center gap-1.5 text-[10px]">
-                          {idx > 0 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraft((prev) => {
-                                  const next = [...(prev.galleryImages || [])]
-                                  ;[next[idx - 1], next[idx]] = [next[idx], next[idx - 1]]
-                                  return { ...prev, galleryImages: next }
-                                })
-                              }
-                              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
-                            >
-                              ↑ Up
-                            </button>
-                          )}
-                          {idx < (draft.galleryImages || []).length - 1 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setDraft((prev) => {
-                                  const next = [...(prev.galleryImages || [])]
-                                  ;[next[idx + 1], next[idx]] = [next[idx], next[idx + 1]]
-                                  return { ...prev, galleryImages: next }
-                                })
-                              }
-                              className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer"
-                            >
-                              ↓ Down
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setDraft((prev) => ({
-                                ...prev,
-                                galleryImages: (prev.galleryImages || []).filter((_, i) => i !== idx)
-                              }))
-                            }
-                            className="ml-auto px-2 py-0.5 rounded bg-red-50 hover:bg-red-100 text-red-700 font-bold cursor-pointer"
-                          >
-                            ✕ Remove
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
                 </div>
               )}
             </div>
