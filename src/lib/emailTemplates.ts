@@ -37,6 +37,8 @@ export type EmailFontSize = 'sm' | 'md' | 'lg' | 'xl'
 export type EmailFontFamily = 'auto' | 'sans' | 'serif' | 'nautical'
 export type EmailTextAlign = 'left' | 'center'
 
+export type EmailHeroSize = 'sm' | 'md' | 'lg' | 'full'
+
 export interface CampaignDraft {
   templateId: CampaignTemplateId
   subject: string
@@ -45,6 +47,7 @@ export interface CampaignDraft {
   headline: string
   subheadline: string
   heroImageUrl: string
+  heroImageSize?: EmailHeroSize
   heroLinkUrl: string
   heroCaption: string
   galleryLayout?: EmailGalleryLayout
@@ -485,6 +488,13 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
   const isBlank = draft.templateId === 'blank'
   const isShipsLog = draft.templateId === 'shipslog'
   const isLightHeader = isBlank || isShipsLog
+  const heroWidthMap: Record<EmailHeroSize, number> = {
+    sm: 260,
+    md: 360,
+    lg: 460,
+    full: 552
+  }
+  const heroWidthPx = heroWidthMap[draft.heroImageSize || (isShipsLog ? 'md' : 'lg')]
   const paperBgCss = isShipsLog
     ? "background-color:#f5ecd8; background-image:url('https://www.theshipinnporlockweir.co.uk/icons/vintage-parchment-bg.jpg'); background-repeat:repeat;"
     : 'background-color:#ffffff;'
@@ -722,7 +732,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
           <tr>
             <td align="center" style="${isShipsLog ? paperBgCss : `background-color:${isBlank ? '#ffffff' : '#0f172a'};`} padding:16px 22px;">
               <a href="${escapeHtml(trackedHeroUrl)}" target="_blank" style="text-decoration:none; display:inline-block;">
-                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="${isShipsLog ? '340' : '420'}" style="display:block; margin:0 auto; width:100%; max-width:${isShipsLog ? '340px' : '420px'}; height:auto; border-radius:10px; border:${isShipsLog ? '2px solid #b89f72' : isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
+                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="${heroWidthPx}" style="display:block; margin:0 auto; width:100%; max-width:${heroWidthPx}px; height:auto; border-radius:10px; border:${isShipsLog ? '2px solid #b89f72' : isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
               </a>
               ${draft.heroCaption
         ? `<p style="margin:9px 0 0 0; font-family:${isShipsLog ? "Georgia, 'Times New Roman', serif; font-style:italic" : 'Arial, Helvetica, sans-serif; font-weight:bold'}; font-size:12px; color:${isLightHeader ? '#475569' : '#fcd34d'};">${escapeHtml(draft.heroCaption)}</p>`
