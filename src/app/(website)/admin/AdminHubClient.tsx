@@ -230,6 +230,15 @@ export default function AdminHubClient() {
       badge: 'DEMO ONLY',
       badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
       accent: 'hover:border-amber-400'
+    },
+    {
+      title: 'Client Proposal Hub (Dec 2026)',
+      subtitle: 'PRIVATE PRESENTATION — One branded page with all 6 Proposals (PDFs), Live Demos, ICRTouch Plan, A5 QR Card & Package Calculator.',
+      href: '/proposal-dec-2026',
+      icon: '📋',
+      badge: 'PROPOSAL HUB',
+      badgeColor: 'bg-blue-100 text-blue-900 border-blue-400',
+      accent: 'hover:border-blue-500'
     }
   ]
 
