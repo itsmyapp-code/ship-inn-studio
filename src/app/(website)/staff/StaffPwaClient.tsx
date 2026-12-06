@@ -971,20 +971,6 @@ export default function StaffPwaClient() {
                 </div>
               )}
 
-              {/* Optional Menu PDF Drawer */}
-              {showPdfDrawer && (
-                <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
-                  <label className="block text-xs font-bold text-slate-800">Attach Menu or Wine List PDF</label>
-                  <input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handlePdfSelect}
-                    className="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 file:cursor-pointer"
-                  />
-                  {pdfFileName && <p className="text-[11px] text-emerald-700 font-semibold">✓ Attached: {pdfFileName}</p>}
-                </div>
-              )}
-
               {/* Facebook-Style Headline + Main Status / Caption Box */}
               <div className="rounded-2xl border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 transition overflow-hidden">
                 <input
@@ -1479,6 +1465,34 @@ export default function StaffPwaClient() {
                   <span>Extra Details</span>
                 </button>
               </div>
+
+              {/* Optional Menu PDF Drawer (opens right beneath the Menu PDF button) */}
+              {showPdfDrawer && (
+                <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-bold text-slate-800">📄 Attach Menu or Wine List PDF</label>
+                    {pdfFileName && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPdfFile(null)
+                          setPdfFileName(null)
+                        }}
+                        className="text-[11px] font-bold text-red-600 hover:underline cursor-pointer"
+                      >
+                        ✕ Remove PDF
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    onChange={handlePdfSelect}
+                    className="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-white file:text-emerald-800 file:border file:border-emerald-300 hover:file:bg-emerald-50 file:cursor-pointer"
+                  />
+                  {pdfFileName && <p className="text-[11px] text-emerald-800 font-semibold">✓ Attached: {pdfFileName}</p>}
+                </div>
+              )}
 
               {/* Facebook-Style Post Settings Rows */}
               <div className="pt-2 border-t border-slate-100 space-y-1">
