@@ -12,6 +12,7 @@ interface ProposalCard {
   highlights: string[]
   pdfUrl: string
   demoLinks: Array<{ label: string; href: string }>
+  extraDocsTitle?: string
   extraDocs?: Array<{ label: string; href: string }>
 }
 
@@ -29,6 +30,7 @@ const PROPOSALS: ProposalCard[] = [
     ],
     pdfUrl: '/proposals-dec-2026/01_Proposal_5_Rooms_and_QBook_Integration.pdf',
     demoLinks: [{ label: 'View Current Rooms Page ↗', href: '/rooms' }],
+    extraDocsTitle: 'Supporting Q-Book Documents (1-Tap PDFs)',
     extraDocs: [
       { label: '📑 Q-Book Overview', href: '/proposals-dec-2026/qbook/Q-Book-Overview.pdf' },
       { label: '📊 Q-Book Strategy Slides', href: '/proposals-dec-2026/qbook/The_Ship_Inn_Q-Book_Strategy.pdf' },
@@ -68,6 +70,13 @@ const PROPOSALS: ProposalCard[] = [
     demoLinks: [
       { label: '🚀 Try Staff Publisher (/staff) ↗', href: '/staff' },
       { label: '👀 Preview Live Feed ↗', href: '/demo-posh-7924' }
+    ],
+    extraDocsTitle: 'Real-World Before & After Example (1-Tap PDF)',
+    extraDocs: [
+      {
+        label: '🔥 Sunday Roast: Facebook vs POSH Critique (Before & After)',
+        href: '/proposals-dec-2026/Ship_Inn_Sunday_Roast_Facebook_vs_POSH_Critique.pdf'
+      }
     ]
   },
   {
@@ -338,9 +347,9 @@ export default function ProposalHubClient() {
                   {item.extraDocs && item.extraDocs.length > 0 && (
                     <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
                       <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
-                        Supporting Q-Book Documents (1-Tap PDFs)
+                        {item.extraDocsTitle || 'Supporting Documents (1-Tap PDFs)'}
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                      <div className={`grid gap-1.5 ${item.extraDocs.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
                         {item.extraDocs.map((doc) => (
                           <a
                             key={doc.href}

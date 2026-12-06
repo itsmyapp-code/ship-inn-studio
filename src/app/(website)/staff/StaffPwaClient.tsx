@@ -176,7 +176,7 @@ export default function StaffPwaClient() {
           setIsAuthenticated(true)
         }
       })
-      .catch(() => {})
+      .catch(() => { })
 
     const handleBeforeInstall = (e: any) => {
       e.preventDefault()
@@ -191,7 +191,7 @@ export default function StaffPwaClient() {
           setPublishedItems(data.items)
         }
       })
-      .catch(() => {})
+      .catch(() => { })
 
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
   }, [])
@@ -254,7 +254,7 @@ export default function StaffPwaClient() {
     previewAudioRef.current.pause()
     previewAudioRef.current.src = track.audioUrl
     previewAudioRef.current.volume = musicVolume
-    previewAudioRef.current.play().catch(() => {})
+    previewAudioRef.current.play().catch(() => { })
     setPreviewingTrackId(track.id)
   }
 
@@ -415,7 +415,7 @@ export default function StaffPwaClient() {
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height)
             setVideoThumbnailPreview(canvas.toDataURL('image/jpeg', 0.85))
           }
-        } catch {}
+        } catch { }
       }
     }
   }
@@ -544,7 +544,7 @@ export default function StaffPwaClient() {
         finalMediaUrl = normalizedSocial.url
       }
 
-      // 2. Upload PDF if attached
+      // 2. Upload PDF if attached (via Vercel Blob client upload handler)
       if (pdfFile) {
         setUploadStatusText('Uploading menu PDF...')
         setIsUploadingPdf(true)
@@ -552,11 +552,12 @@ export default function StaffPwaClient() {
           const uniquePdfName = `menu-${Date.now()}-${pdfFile.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`
           const newPdfBlob = await upload(uniquePdfName, pdfFile, {
             access: 'public',
-            handleUploadUrl: '/api/upload-menu',
+            handleUploadUrl: '/api/upload-video',
           })
           finalPdfUrl = newPdfBlob.url
-        } catch (pdfErr) {
-          console.warn('PDF upload fallback:', pdfErr)
+        } catch (pdfErr: any) {
+          console.error('PDF upload failed:', pdfErr)
+          alert('Warning: Menu PDF could not be uploaded (' + (pdfErr?.message || 'upload error') + ').')
         } finally {
           setIsUploadingPdf(false)
         }
@@ -565,17 +566,36 @@ export default function StaffPwaClient() {
       setUploadStatusText('Publishing post to website...')
       const cta = resolveCta()
 
-      const titleText = caption.trim()
-        ? caption.trim().length > 65
-          ? `${caption.trim().slice(0, 62)}...`
-          : caption.trim()
-        : postType === 'event'
-        ? 'Upcoming Event at The Ship Inn'
-        : 'Update from The Ship Inn'
+      const rawCaption = caption.trim()
+      let titleText =
+        postType === 'event' ? 'Upcoming Event at The Ship Inn' : 'Update from The Ship Inn'
+      let remainderText = ''
+
+      if (rawCaption) {
+        const lines = rawCaption.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
+        if (lines.length > 1 && lines[0].length <= 95) {
+          titleText = lines[0]
+          remainderText = lines.slice(1).join('\n')
+        } else {
+          const sentenceMatch = rawCaption.match(/^(.+?[.!?])(?:\s+([\s\S]+))?$/)
+          if (sentenceMatch && sentenceMatch[1].length <= 95) {
+            titleText = sentenceMatch[1].trim()
+            remainderText = (sentenceMatch[2] || '').trim()
+          } else if (rawCaption.length > 85) {
+            const cutAt = rawCaption.lastIndexOf(' ', 85)
+            const splitPos = cutAt > 30 ? cutAt : 85
+            titleText = `${rawCaption.slice(0, splitPos).trim()}…`
+            remainderText = rawCaption
+          } else {
+            titleText = rawCaption
+            remainderText = ''
+          }
+        }
+      }
 
       const excerptText =
-        extendedSummary.trim() ||
-        caption.trim() ||
+        [remainderText, extendedSummary.trim()].filter(Boolean).join('\n\n') ||
+        (remainderText ? '' : rawCaption) ||
         (postType === 'event'
           ? 'Upcoming event at The Ship Inn Porlock Weir.'
           : 'Latest news and updates from The Ship Inn Porlock Weir.')
@@ -840,16 +860,15 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
               onMouseEnter={() => setIsLockHovered(true)}
               onMouseLeave={() => setIsLockHovered(false)}
               onClick={async () => {
-                await fetch('/api/staff-auth', { method: 'DELETE' }).catch(() => {})
+                await fetch('/api/staff-auth', { method: 'DELETE' }).catch(() => { })
                 setIsAuthenticated(false)
               }}
               title="Unlocked — Click to lock Staff Publisher"
               aria-label="Lock Staff Publisher"
-              className={`min-h-[44px] px-3.5 py-2 rounded-xl border-2 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer shadow-xs ${
-                isLockHovered
+              className={`min-h-[44px] px-3.5 py-2 rounded-xl border-2 font-bold text-xs transition-all flex items-center gap-2 cursor-pointer shadow-xs ${isLockHovered
                   ? 'bg-red-50 border-red-400 text-red-600'
                   : 'bg-emerald-50 border-emerald-400 text-emerald-700'
-              }`}
+                }`}
             >
               {isLockHovered ? (
                 <>
@@ -884,22 +903,20 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 <button
                   type="button"
                   onClick={() => setPostType('news')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
-                    postType === 'news'
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${postType === 'news'
                       ? 'bg-blue-50 border-blue-400 text-blue-800 shadow-2xs'
                       : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                  }`}
+                    }`}
                 >
                   <span>📰 Pub News</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPostType('event')}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${
-                    postType === 'event'
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border text-xs font-semibold transition cursor-pointer ${postType === 'event'
                       ? 'bg-blue-50 border-blue-400 text-blue-800 shadow-2xs'
                       : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700'
-                  }`}
+                    }`}
                 >
                   <span>📅 Calendar Event</span>
                 </button>
@@ -1047,11 +1064,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                       processUnifiedFiles(e.dataTransfer.files)
                     }
                   }}
-                  className={`flex flex-col items-center justify-center min-h-[148px] rounded-2xl border-2 border-dashed transition-all cursor-pointer p-6 text-center ${
-                    isDragging
+                  className={`flex flex-col items-center justify-center min-h-[148px] rounded-2xl border-2 border-dashed transition-all cursor-pointer p-6 text-center ${isDragging
                       ? 'border-blue-600 bg-blue-50/70 scale-[1.01]'
                       : 'border-slate-300 bg-slate-50/60 hover:bg-slate-50 hover:border-blue-400'
-                  }`}
+                    }`}
                 >
                   <div className="w-11 h-11 rounded-full bg-white border border-slate-200 shadow-xs flex items-center justify-center text-slate-700 mb-2.5">
                     <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1086,9 +1102,8 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                       processUnifiedFiles(e.dataTransfer.files)
                     }
                   }}
-                  className={`relative rounded-2xl overflow-hidden border bg-slate-50 p-3 space-y-2.5 transition ${
-                    isDragging ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200'
-                  }`}
+                  className={`relative rounded-2xl overflow-hidden border bg-slate-50 p-3 space-y-2.5 transition ${isDragging ? 'border-blue-500 bg-blue-50/50' : 'border-slate-200'
+                    }`}
                 >
                   <div className="flex items-center justify-between px-1">
                     <span className="text-xs font-bold text-slate-700">
@@ -1134,9 +1149,8 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                     </div>
                   ) : (
                     <div
-                      className={`grid gap-2 ${
-                        photoItems.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
-                      }`}
+                      className={`grid gap-2 ${photoItems.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3'
+                        }`}
                     >
                       {photoItems.map((item, idx) => (
                         <div
@@ -1222,11 +1236,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                         setShowMusicDrawer((prev) => !prev)
                         setShowOverlayDrawer(false)
                       }}
-                      className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                        musicUrl || showMusicDrawer
+                      className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${musicUrl || showMusicDrawer
                           ? 'bg-violet-50 border-violet-300 text-violet-700'
                           : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-700'
-                      }`}
+                        }`}
                     >
                       <span>🎵</span>
                       <span className="truncate">{musicUrl ? musicTitle || 'Music Added' : 'Add Music'}</span>
@@ -1238,11 +1251,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                         setShowOverlayDrawer((prev) => !prev)
                         setShowMusicDrawer(false)
                       }}
-                      className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${
-                        overlayText.trim() || showOverlayDrawer
+                      className={`min-h-[42px] px-3 py-2 rounded-xl border text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer ${overlayText.trim() || showOverlayDrawer
                           ? 'bg-sky-50 border-sky-300 text-sky-700'
                           : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-700'
-                      }`}
+                        }`}
                     >
                       <span>Aa</span>
                       <span className="truncate">{overlayText.trim() ? 'Title Added' : 'Add Title / Text'}</span>
@@ -1373,11 +1385,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 <button
                   type="button"
                   onClick={() => photoOnlyInputRef.current?.click()}
-                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    mediaTab === 'photo' && photoItems.length > 0
+                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${mediaTab === 'photo' && photoItems.length > 0
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
                       : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
+                    }`}
                 >
                   <svg className="w-4.5 h-4.5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
@@ -1390,11 +1401,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 <button
                   type="button"
                   onClick={() => videoOnlyInputRef.current?.click()}
-                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    mediaTab === 'video' && videoFileUrl
+                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${mediaTab === 'video' && videoFileUrl
                       ? 'bg-blue-50 border-blue-300 text-blue-700'
                       : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
+                    }`}
                 >
                   <svg className="w-4.5 h-4.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <rect width="18" height="18" x="3" y="3" rx="2" />
@@ -1412,11 +1422,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                     setVideoFile(null)
                     setVideoFileUrl(null)
                   }}
-                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    showSocialInput
+                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${showSocialInput
                       ? 'bg-blue-50 border-blue-300 text-blue-700'
                       : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
+                    }`}
                 >
                   <svg className="w-4.5 h-4.5 text-indigo-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
@@ -1428,11 +1437,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 <button
                   type="button"
                   onClick={() => setShowPdfDrawer(!showPdfDrawer)}
-                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    pdfFileName || showPdfDrawer
+                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${pdfFileName || showPdfDrawer
                       ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
                       : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
+                    }`}
                 >
                   <svg className="w-4.5 h-4.5 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -1446,11 +1454,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 <button
                   type="button"
                   onClick={() => setShowSummaryInput(!showSummaryInput)}
-                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                    showSummaryInput || extendedSummary
+                  className={`flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-xl border text-xs font-semibold transition cursor-pointer ${showSummaryInput || extendedSummary
                       ? 'bg-orange-50 border-orange-300 text-orange-700'
                       : 'bg-white border-slate-200 hover:bg-slate-50 text-slate-700'
-                  }`}
+                    }`}
                 >
                   <svg className="w-4.5 h-4.5 text-orange-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -1559,11 +1566,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                             key={m}
                             type="button"
                             onClick={() => setMusicMood(m)}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold capitalize transition shrink-0 cursor-pointer ${
-                              musicMood === m
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold capitalize transition shrink-0 cursor-pointer ${musicMood === m
                                 ? 'bg-violet-600 text-white'
                                 : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
-                            }`}
+                              }`}
                           >
                             {m}
                           </button>
@@ -1582,18 +1588,16 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                             return (
                               <div
                                 key={track.id}
-                                className={`flex items-center justify-between gap-2 px-2.5 py-2 transition ${
-                                  isSelected ? 'bg-violet-50/80' : 'hover:bg-slate-50'
-                                }`}
+                                className={`flex items-center justify-between gap-2 px-2.5 py-2 transition ${isSelected ? 'bg-violet-50/80' : 'hover:bg-slate-50'
+                                  }`}
                               >
                                 <button
                                   type="button"
                                   onClick={() => toggleTrackPreview(track)}
-                                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition cursor-pointer ${
-                                    isPreviewing
+                                  className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition cursor-pointer ${isPreviewing
                                       ? 'bg-violet-600 text-white'
                                       : 'bg-slate-100 hover:bg-violet-100 text-slate-700 hover:text-violet-700'
-                                  }`}
+                                    }`}
                                 >
                                   {isPreviewing ? '❚❚' : '▶'}
                                 </button>
@@ -1614,11 +1618,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                                     setMusicArtist(track.artist)
                                     setShowMusicDrawer(false)
                                   }}
-                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${
-                                    isSelected
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer shrink-0 ${isSelected
                                       ? 'bg-emerald-600 text-white'
                                       : 'bg-slate-900 hover:bg-violet-600 text-white'
-                                  }`}
+                                    }`}
                                 >
                                   {isSelected ? 'Selected ✓' : 'Use'}
                                 </button>
@@ -1704,11 +1707,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                               key={pos}
                               type="button"
                               onClick={() => setOverlayPosition(pos)}
-                              className={`px-3 py-1 rounded-lg text-[11px] font-bold capitalize transition cursor-pointer ${
-                                overlayPosition === pos
+                              className={`px-3 py-1 rounded-lg text-[11px] font-bold capitalize transition cursor-pointer ${overlayPosition === pos
                                   ? 'bg-sky-600 text-white shadow-xs'
                                   : 'text-slate-600 hover:text-slate-900'
-                              }`}
+                                }`}
                             >
                               {pos}
                             </button>
@@ -1731,9 +1733,8 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                               key={st.id}
                               type="button"
                               onClick={() => setOverlayStyle(st.id)}
-                              className={`px-2 py-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${st.cls} ${
-                                overlayStyle === st.id ? 'ring-2 ring-blue-500 ring-offset-1' : 'opacity-80 hover:opacity-100'
-                              }`}
+                              className={`px-2 py-1.5 rounded-xl border text-[11px] font-extrabold transition cursor-pointer ${st.cls} ${overlayStyle === st.id ? 'ring-2 ring-blue-500 ring-offset-1' : 'opacity-80 hover:opacity-100'
+                                }`}
                             >
                               {st.label}
                             </button>
@@ -1755,14 +1756,12 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                     role="switch"
                     aria-checked={isSilentMode}
                     onClick={() => setIsSilentMode(!isSilentMode)}
-                    className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${
-                      isSilentMode ? 'bg-[#1877F2]' : 'bg-slate-300'
-                    }`}
+                    className={`relative w-11 h-6 rounded-full transition-colors cursor-pointer shrink-0 ${isSilentMode ? 'bg-[#1877F2]' : 'bg-slate-300'
+                      }`}
                   >
                     <span
-                      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${
-                        isSilentMode ? 'translate-x-5' : 'translate-x-0'
-                      }`}
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-xs transition-transform ${isSilentMode ? 'translate-x-5' : 'translate-x-0'
+                        }`}
                     />
                   </button>
                 </div>
@@ -1780,16 +1779,16 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                         {ctaPreset === 'none'
                           ? 'No button'
                           : ctaPreset === 'book'
-                          ? 'Reserve Table (/contact)'
-                          : ctaPreset === 'rooms'
-                          ? 'View Rooms & Stay (/rooms)'
-                          : ctaPreset === 'xmas'
-                          ? 'Festive & Christmas Menu'
-                          : ctaPreset === 'menu'
-                          ? 'Explore Food & Drink'
-                          : ctaPreset === 'gallery'
-                          ? 'View Photo Gallery'
-                          : ctaCustomText || 'Custom button link'}
+                            ? 'Reserve Table (/contact)'
+                            : ctaPreset === 'rooms'
+                              ? 'View Rooms & Stay (/rooms)'
+                              : ctaPreset === 'xmas'
+                                ? 'Festive & Christmas Menu'
+                                : ctaPreset === 'menu'
+                                  ? 'Explore Food & Drink'
+                                  : ctaPreset === 'gallery'
+                                    ? 'View Photo Gallery'
+                                    : ctaCustomText || 'Custom button link'}
                       </p>
                     </div>
                     <span className="text-slate-400 text-xs">{showMoreOptions ? '▾' : '▸'}</span>
@@ -1841,11 +1840,10 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 type="button"
                 onClick={handlePostSubmit}
                 disabled={!isPostReady || isSubmitting}
-                className={`w-full min-h-[46px] py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${
-                  isPostReady && !isSubmitting
+                className={`w-full min-h-[46px] py-3 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 ${isPostReady && !isSubmitting
                     ? 'bg-[#1877F2] hover:bg-blue-700 text-white shadow-md shadow-blue-600/20 cursor-pointer'
                     : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-                }`}
+                  }`}
               >
                 <span>{isSubmitting ? uploadStatusText || 'Publishing...' : 'Post'}</span>
               </button>
@@ -1880,186 +1878,195 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
             </div>
           </div>
 
-        {/* ============================================================== */}
-        {/* TIMELINE FEED MANAGEMENT BELOW COMPOSER                       */}
-        {/* ============================================================== */}
-        <div className="space-y-4 pt-2">
-          <div className="flex items-center justify-between px-1">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-              <span>⚓</span>
-              <span>Timeline Feed ({publishedItems.length})</span>
-            </h3>
-            <span className="text-[11px] text-slate-500">Live on The Ship Inn</span>
+          {/* ============================================================== */}
+          {/* TIMELINE FEED MANAGEMENT BELOW COMPOSER                       */}
+          {/* ============================================================== */}
+          <div className="space-y-4 pt-2">
+            <div className="flex items-center justify-between px-1">
+              <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <span>⚓</span>
+                <span>Timeline Feed ({publishedItems.length})</span>
+              </h3>
+              <span className="text-[11px] text-slate-500">Live on The Ship Inn</span>
+            </div>
+
+            {publishedItems.length === 0 ? (
+              <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center text-slate-500 text-xs">
+                <span className="text-3xl mb-2 block">⚓</span>
+                <p className="font-semibold text-slate-700">No posts published yet.</p>
+                <p className="text-[11px] mt-0.5">Use the composer card above to post your first video, reel or flyer!</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {publishedItems.map((item) => {
+                  const isInstagramReel =
+                    item.platform === 'instagram' ||
+                    (item.videoUrl && item.videoUrl.includes('instagram.com'))
+                  const isFacebookReel =
+                    item.platform === 'facebook' ||
+                    (item.videoUrl && (item.videoUrl.includes('facebook.com') || item.videoUrl.includes('fb.watch')))
+
+                  const badgeLabel = isInstagramReel
+                    ? 'Instagram Reel'
+                    : isFacebookReel
+                      ? 'Facebook Reel'
+                      : item.videoUrl
+                        ? 'Video'
+                        : item.type === 'event'
+                          ? 'Calendar Event'
+                          : 'Flyer'
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white border border-slate-200 rounded-3xl p-4 shadow-xs space-y-3"
+                    >
+                      {/* Post Meta Header */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span
+                            className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${badgeLabel === 'Instagram Reel'
+                                ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white'
+                                : badgeLabel === 'Facebook Reel'
+                                  ? 'bg-[#1877F2] text-white'
+                                  : badgeLabel === 'Calendar Event'
+                                    ? 'bg-amber-600 text-white'
+                                    : badgeLabel === 'Flyer'
+                                      ? 'bg-emerald-600 text-white'
+                                      : 'bg-blue-600 text-white'
+                              }`}
+                          >
+                            {badgeLabel}
+                          </span>
+
+                          {item.eventDate && (
+                            <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
+                              📅 {item.eventDate} {item.eventTime ? `@ ${item.eventTime}` : ''}
+                            </span>
+                          )}
+
+                          <span className="text-[10px] text-slate-400">
+                            {formatRelativeTime(item.createdAt || item.publishedAt)}
+                          </span>
+                        </div>
+
+                        {/* Two-Tap Safe Delete Button */}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteClick(item.id)}
+                          disabled={isDeletingId === item.id}
+                          className={`min-h-[36px] px-3 py-1 text-xs font-bold rounded-xl transition cursor-pointer ${confirmDeleteId === item.id
+                              ? 'bg-red-600 text-white animate-pulse'
+                              : 'bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200'
+                            }`}
+                        >
+                          {isDeletingId === item.id
+                            ? 'Deleting...'
+                            : confirmDeleteId === item.id
+                              ? 'Tap again to confirm'
+                              : 'Delete'}
+                        </button>
+                      </div>
+
+                      {/* Post Title & Excerpt */}
+                      <div>
+                        <h4 className="text-sm font-bold text-slate-900 leading-snug">{item.title}</h4>
+                        {item.excerpt && item.excerpt !== item.title && (
+                          <p className="text-xs text-slate-600 mt-1 whitespace-pre-line leading-relaxed">{item.excerpt}</p>
+                        )}
+                      </div>
+
+                      {/* Visual Media Preview */}
+                      {item.videoUrl ? (
+                        <div className="max-w-[280px]">
+                          <SocialVideoEmbed
+                            url={item.videoUrl}
+                            title={item.title}
+                            posterUrl={item.coverImage}
+                            musicUrl={item.musicUrl}
+                            musicTitle={item.musicTitle}
+                            musicArtist={item.musicArtist}
+                            musicVolume={item.musicVolume}
+                            muteOriginalVideo={item.muteOriginalVideo}
+                            overlayText={item.overlayText}
+                            overlayPosition={item.overlayPosition}
+                            overlayStyle={item.overlayStyle}
+                          />
+                        </div>
+                      ) : (item.coverImages?.length || item.coverImage) ? (
+                        <div className="rounded-2xl overflow-hidden border border-slate-200 max-w-[320px]">
+                          <PhotoGalleryGrid
+                            images={
+                              item.coverImages && item.coverImages.length > 0
+                                ? item.coverImages
+                                : item.coverImage
+                                  ? [item.coverImage]
+                                  : []
+                            }
+                            alt={item.title}
+                            heightClass="h-56"
+                          />
+                        </div>
+                      ) : null}
+
+                      {/* Action Bar (Syndication & Share) */}
+                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
+                        {item.pdfUrl && (
+                          <a
+                            href={item.pdfUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="min-h-[38px] px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-xs font-bold text-emerald-800 rounded-xl transition flex items-center gap-1.5"
+                          >
+                            <span>📄</span>
+                            <span>{item.pdfFileName ? item.pdfFileName : 'View Menu PDF'} ↗</span>
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => copyFormattedSocialPost(item)}
+                          className="min-h-[38px] px-3 py-1.5 bg-[#1877F2] hover:bg-blue-700 text-xs font-bold text-white rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <span>📋</span>
+                          <span>{copyFeedback === item.id ? 'Copied for Facebook!' : 'Copy for FB'}</span>
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            href={`/demo-posh-7924?post=${item.id}`}
+                            target="_blank"
+                            className="min-h-[38px] px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 transition flex items-center gap-1"
+                          >
+                            <span>⚡</span>
+                            <span>Drop Link</span>
+                          </Link>
+                          <a
+                            href="https://www.facebook.com/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-h-[38px] px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 transition flex items-center gap-1"
+                          >
+                            <span>📘</span>
+                            <span>Open FB</span>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
           </div>
 
-          {publishedItems.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-3xl p-8 text-center text-slate-500 text-xs">
-              <span className="text-3xl mb-2 block">⚓</span>
-              <p className="font-semibold text-slate-700">No posts published yet.</p>
-              <p className="text-[11px] mt-0.5">Use the composer card above to post your first video, reel or flyer!</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {publishedItems.map((item) => {
-                const isInstagramReel =
-                  item.platform === 'instagram' ||
-                  (item.videoUrl && item.videoUrl.includes('instagram.com'))
-                const isFacebookReel =
-                  item.platform === 'facebook' ||
-                  (item.videoUrl && (item.videoUrl.includes('facebook.com') || item.videoUrl.includes('fb.watch')))
-
-                const badgeLabel = isInstagramReel
-                  ? 'Instagram Reel'
-                  : isFacebookReel
-                  ? 'Facebook Reel'
-                  : item.videoUrl
-                  ? 'Video'
-                  : item.type === 'event'
-                  ? 'Calendar Event'
-                  : 'Flyer'
-
-                return (
-                  <div
-                    key={item.id}
-                    className="bg-white border border-slate-200 rounded-3xl p-4 shadow-xs space-y-3"
-                  >
-                    {/* Post Meta Header */}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                            badgeLabel === 'Instagram Reel'
-                              ? 'bg-gradient-to-r from-purple-500 to-pink-500 text-white'
-                              : badgeLabel === 'Facebook Reel'
-                              ? 'bg-[#1877F2] text-white'
-                              : badgeLabel === 'Calendar Event'
-                              ? 'bg-amber-600 text-white'
-                              : badgeLabel === 'Flyer'
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-blue-600 text-white'
-                          }`}
-                        >
-                          {badgeLabel}
-                        </span>
-
-                        {item.eventDate && (
-                          <span className="text-[10px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md">
-                            📅 {item.eventDate} {item.eventTime ? `@ ${item.eventTime}` : ''}
-                          </span>
-                        )}
-
-                        <span className="text-[10px] text-slate-400">
-                          {formatRelativeTime(item.createdAt || item.publishedAt)}
-                        </span>
-                      </div>
-
-                      {/* Two-Tap Safe Delete Button */}
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteClick(item.id)}
-                        disabled={isDeletingId === item.id}
-                        className={`min-h-[36px] px-3 py-1 text-xs font-bold rounded-xl transition cursor-pointer ${
-                          confirmDeleteId === item.id
-                            ? 'bg-red-600 text-white animate-pulse'
-                            : 'bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 border border-slate-200'
-                        }`}
-                      >
-                        {isDeletingId === item.id
-                          ? 'Deleting...'
-                          : confirmDeleteId === item.id
-                          ? 'Tap again to confirm'
-                          : 'Delete'}
-                      </button>
-                    </div>
-
-                    {/* Post Title & Excerpt */}
-                    <div>
-                      <h4 className="text-sm font-bold text-slate-900 leading-snug">{item.title}</h4>
-                      {item.excerpt && item.excerpt !== item.title && (
-                        <p className="text-xs text-slate-600 mt-1 line-clamp-2 leading-relaxed">{item.excerpt}</p>
-                      )}
-                    </div>
-
-                    {/* Visual Media Preview */}
-                    {item.videoUrl ? (
-                      <div className="max-w-[280px]">
-                        <SocialVideoEmbed
-                          url={item.videoUrl}
-                          title={item.title}
-                          posterUrl={item.coverImage}
-                          musicUrl={item.musicUrl}
-                          musicTitle={item.musicTitle}
-                          musicArtist={item.musicArtist}
-                          musicVolume={item.musicVolume}
-                          muteOriginalVideo={item.muteOriginalVideo}
-                          overlayText={item.overlayText}
-                          overlayPosition={item.overlayPosition}
-                          overlayStyle={item.overlayStyle}
-                        />
-                      </div>
-                    ) : (item.coverImages?.length || item.coverImage) ? (
-                      <div className="rounded-2xl overflow-hidden border border-slate-200 max-w-[320px]">
-                        <PhotoGalleryGrid
-                          images={
-                            item.coverImages && item.coverImages.length > 0
-                              ? item.coverImages
-                              : item.coverImage
-                              ? [item.coverImage]
-                              : []
-                          }
-                          alt={item.title}
-                          heightClass="h-56"
-                        />
-                      </div>
-                    ) : null}
-
-                    {/* Action Bar (Syndication & Share) */}
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => copyFormattedSocialPost(item)}
-                        className="min-h-[38px] px-3 py-1.5 bg-[#1877F2] hover:bg-blue-700 text-xs font-bold text-white rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <span>📋</span>
-                        <span>{copyFeedback === item.id ? 'Copied for Facebook!' : 'Copy for FB'}</span>
-                      </button>
-
-                      <div className="flex items-center gap-1.5">
-                        <Link
-                          href={`/demo-posh-7924?post=${item.id}`}
-                          target="_blank"
-                          className="min-h-[38px] px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 transition flex items-center gap-1"
-                        >
-                          <span>⚡</span>
-                          <span>Drop Link</span>
-                        </Link>
-                        <a
-                          href="https://www.facebook.com/"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="min-h-[38px] px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 transition flex items-center gap-1"
-                        >
-                          <span>📘</span>
-                          <span>Open FB</span>
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* Footer Brand */}
-        <div className="pt-4 pb-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2 border-t border-slate-200">
-          <SmartImage
-            src="/images/the_ship_inn2.webp"
-            alt="The Ship Inn Logo"
-            className="h-6 w-auto opacity-70"
-          />
-          <span>The Ship Inn Porlock Weir • Staff Mobile Tool</span>
-        </div>
+          {/* Footer Brand */}
+          <div className="pt-4 pb-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2 border-t border-slate-200">
+            <SmartImage
+              src="/images/the_ship_inn2.webp"
+              alt="The Ship Inn Logo"
+              className="h-6 w-auto opacity-70"
+            />
+            <span>The Ship Inn Porlock Weir • Staff Mobile Tool</span>
+          </div>
         </main>
       </div>
     </div>

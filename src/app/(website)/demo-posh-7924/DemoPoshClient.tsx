@@ -100,7 +100,7 @@ const INITIAL_EVENTS: DemoPostItem[] = [
 ]
 
 export default function DemoPoshClient({ initialPostId }: { initialPostId?: string }) {
-  const [activeTab, setActiveTab] = useState<'upcoming' | 'past' | 'news'>('upcoming')
+  const [activeTab, setActiveTab] = useState<'all' | 'upcoming' | 'past' | 'news'>('all')
   const [eventsList, setEventsList] = useState<DemoPostItem[]>(INITIAL_EVENTS)
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
@@ -285,6 +285,7 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
     setTimeout(() => setSimSuccess(false), 5000)
   }
 
+  const allActivePosts = eventsList.filter((e) => !(e.type === 'event' && e.isPast))
   const upcomingEvents = eventsList.filter((e) => e.type === 'event' && !e.isPast)
   const pastEvents = eventsList.filter((e) => e.type === 'event' && e.isPast)
   const newsItems = eventsList.filter((e) => e.type === 'news')
@@ -393,6 +394,20 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
           <div className="flex flex-wrap items-center gap-2 bg-slate-200/80 p-1.5 rounded-2xl shrink-0">
             <button
               type="button"
+              onClick={() => setActiveTab('all')}
+              className={`px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-2 ${activeTab === 'all'
+                ? 'bg-white text-slate-950 shadow-sm'
+                : 'text-slate-600 hover:text-slate-950'
+                }`}
+            >
+              <span>All</span>
+              <span className="bg-slate-900 text-amber-300 text-xs px-2 py-0.5 rounded-full font-mono">
+                {allActivePosts.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('upcoming')}
               className={`px-4 sm:px-5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-2 ${activeTab === 'upcoming'
                 ? 'bg-white text-slate-950 shadow-sm'
@@ -437,7 +452,14 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
 
         {/* Event / News Cards Showcase */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {(activeTab === 'upcoming' ? upcomingEvents : activeTab === 'news' ? newsItems : pastEvents).map((item) => (
+          {(activeTab === 'all'
+            ? allActivePosts
+            : activeTab === 'upcoming'
+              ? upcomingEvents
+              : activeTab === 'news'
+                ? newsItems
+                : pastEvents
+          ).map((item) => (
             <div
               key={item.id}
               className="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between"
