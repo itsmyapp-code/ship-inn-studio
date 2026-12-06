@@ -80,6 +80,7 @@ async function writeItems(items: any[]): Promise<boolean> {
         access: 'public',
         addRandomSuffix: false,
         allowOverwrite: true,
+        cacheControlMaxAge: 0,
         token
       })
       return true

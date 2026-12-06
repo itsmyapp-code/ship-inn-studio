@@ -109,6 +109,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       images: [
         {
           url: imageUrl,
+          secureUrl: imageUrl,
+          type: 'image/jpeg',
+          width: 1200,
+          height: 630,
           alt: post.title
         }
       ],
