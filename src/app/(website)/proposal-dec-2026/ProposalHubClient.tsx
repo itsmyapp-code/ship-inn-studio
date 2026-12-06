@@ -12,6 +12,7 @@ interface ProposalCard {
   highlights: string[]
   pdfUrl: string
   demoLinks: Array<{ label: string; href: string }>
+  extraDocs?: Array<{ label: string; href: string }>
 }
 
 const PROPOSALS: ProposalCard[] = [
@@ -27,7 +28,13 @@ const PROPOSALS: ProposalCard[] = [
       'Direct bookings with 0% third-party OTA commission'
     ],
     pdfUrl: '/proposals-dec-2026/01_Proposal_5_Rooms_and_QBook_Integration.pdf',
-    demoLinks: [{ label: 'View Current Rooms Page ↗', href: '/accommodation' }]
+    demoLinks: [{ label: 'View Current Rooms Page ↗', href: '/rooms' }],
+    extraDocs: [
+      { label: '📑 Q-Book Overview', href: '/proposals-dec-2026/qbook/Q-Book-Overview.pdf' },
+      { label: '📊 Q-Book Strategy Slides', href: '/proposals-dec-2026/qbook/The_Ship_Inn_Q-Book_Strategy.pdf' },
+      { label: '⚙️ Technical Specification', href: '/proposals-dec-2026/qbook/The_Ship_Inn_QBook_and_5_Rooms_Technical_Specification.pdf' },
+      { label: '🔍 Booking Systems Analysis', href: '/proposals-dec-2026/qbook/Comprehensive_Analysis_Booking_Systems_v2.pdf' }
+    ]
   },
   {
     id: '02-testimonials',
@@ -147,6 +154,22 @@ const BONUS_DOCS = [
     desc: 'Real example of the vintage banknote PDF voucher with scannable QR code that guests receive after Stripe checkout.',
     pdfUrl: '/proposals-dec-2026/The-Ship-Inn-Gift-Voucher-SHIP-DEMO-7924.pdf',
     btnLabel: 'View Sample Voucher PDF ↗'
+  },
+  {
+    icon: '🗺️',
+    badge: 'Executive Deck',
+    title: 'Commercial & Digital Roadmap (Slides)',
+    desc: 'Boardroom overview presentation covering The Ship Inn’s commercial digital strategy and phased website growth.',
+    pdfUrl: '/proposals-dec-2026/The_Ship_Inn_Commercial_and_Digital_Roadmap.pdf',
+    btnLabel: 'Open Roadmap Slides PDF ↗'
+  },
+  {
+    icon: '🚀',
+    badge: 'Go-Live Plan',
+    title: 'Production Go-Live Roadmap',
+    desc: 'Step-by-step technical audit and activation checklist for promoting staged demos into live public website features.',
+    pdfUrl: '/proposals-dec-2026/The_Ship_Inn_Production_GoLive_Roadmap.pdf',
+    btnLabel: 'Open Go-Live Roadmap PDF ↗'
   }
 ]
 
@@ -311,6 +334,27 @@ export default function ProposalHubClient() {
                       </li>
                     ))}
                   </ul>
+
+                  {item.extraDocs && item.extraDocs.length > 0 && (
+                    <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                      <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+                        Supporting Q-Book Documents (1-Tap PDFs)
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        {item.extraDocs.map((doc) => (
+                          <a
+                            key={doc.href}
+                            href={doc.href}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 text-[11px] font-bold text-slate-700 hover:text-blue-900 transition truncate"
+                          >
+                            {doc.label} ↗
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Card Footer: Demo & PDF Buttons */}
