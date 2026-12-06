@@ -188,6 +188,41 @@ const BONUS_DOCS = [
   }
 ]
 
+const ANALYTICS_DOCS = [
+  {
+    icon: '📊',
+    badge: 'Full Period Report',
+    title: 'In-Depth Website Analytics Report (19/08/2026 – 05/12/2026)',
+    desc: 'Complete traffic, visitor engagement, top pages, device breakdown & conversion performance across the full reporting period.',
+    pdfUrl: '/proposals-dec-2026/reports/Ship_Inn_InDepth_Analytics_Report_Period_20260819-20261205.pdf',
+    btnLabel: 'Open Full Period Report PDF ↗'
+  },
+  {
+    icon: '📖',
+    badge: 'Plain-English Guide',
+    title: 'Website Analytics Glossary Appendix',
+    desc: 'Clear, jargon-free explanation of every metric in the reports (Pageviews, Bounce Rate, Sessions, Organic Search, UTM & more).',
+    pdfUrl: '/proposals-dec-2026/reports/Website_Analytics_Glossary_Appendix.pdf',
+    btnLabel: 'Open Analytics Glossary PDF ↗'
+  },
+  {
+    icon: '📸',
+    badge: 'Best Practice',
+    title: 'Pub & B&B Website Photography Guide',
+    desc: 'Practical tips for capturing bright, welcoming photos of rooms, food, roaring fires & Porlock Weir Harbour on any phone.',
+    pdfUrl: '/proposals-dec-2026/reports/Pub-and-BnB-Website-Photography-Good-Practice-Guide.pdf',
+    btnLabel: 'Open Photography Guide PDF ↗'
+  }
+]
+
+const ARCHIVE_ANALYTICS = [
+  { label: 'Analytics Report 01', pdfUrl: '/proposals-dec-2026/reports/Ship_Inn_InDepth_Analytics_Report_01.pdf' },
+  { label: 'Analytics Report 02', pdfUrl: '/proposals-dec-2026/reports/Ship_Inn_InDepth_Analytics_Report_02.pdf' },
+  { label: 'Analytics Report 03', pdfUrl: '/proposals-dec-2026/reports/Ship_Inn_InDepth_Analytics_Report_03.pdf' },
+  { label: 'Analytics Report 04', pdfUrl: '/proposals-dec-2026/reports/Ship_Inn_InDepth_Analytics_Report_04.pdf' },
+  { label: 'Analytics Report 05', pdfUrl: '/proposals-dec-2026/reports/Ship_Inn_InDepth_Analytics_Report_05.pdf' }
+]
+
 export default function ProposalHubClient() {
   const [selectedIds, setSelectedIds] = useState<string[]>(['02-testimonials', '05-email-studio', '06-gift-vouchers'])
   const [includePromoAddOn, setIncludePromoAddOn] = useState<boolean>(false)
@@ -278,7 +313,7 @@ export default function ProposalHubClient() {
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
                 Everything in one place — explore each working live demo straight on your phone or PC, open any
                 printable PDF proposal in 1 tap, and tick the modules you&apos;d like to switch live. Built with{' '}
-                <strong className="text-amber-300">£0/month fixed platform fees</strong> and{' '}
+                <strong className="text-amber-300">no increase to your existing website hosting</strong> and{' '}
                 <strong className="text-amber-300">0% third-party commission</strong>.
               </p>
             </div>
@@ -299,7 +334,7 @@ export default function ProposalHubClient() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-8">
             {[
               { val: '6 Modules', lbl: 'Pick & Mix Any Combination' },
-              { val: '£0 / Month', lbl: 'No Ongoing SaaS Subscriptions' },
+              { val: 'No Extra Fee', lbl: 'Hosting As Billed (£0 Increase)' },
               { val: '5 Live Demos', lbl: 'Built & Ready to Test Today' },
               { val: '1-Tap PDFs', lbl: 'Opens on Any Phone or PC' }
             ].map((stat) => (
@@ -531,7 +566,67 @@ export default function ProposalHubClient() {
           </div>
         </section>
 
-        {/* SECTION 3: NEXT STEPS & TERMS */}
+        {/* SECTION 3: WEBSITE ANALYTICS REPORTS & GLOSSARY */}
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-serif text-2xl font-bold text-slate-950">
+              3. Website Analytics Reports &amp; Glossary
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Live website performance reports, plain-English analytics glossary, and photography good-practice guide.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {ANALYTICS_DOCS.map((doc) => (
+              <div
+                key={doc.title}
+                className="bg-white rounded-3xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-2xl">{doc.icon}</span>
+                    <span className="text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">
+                      {doc.badge}
+                    </span>
+                  </div>
+                  <h3 className="text-sm font-extrabold text-slate-950">{doc.title}</h3>
+                  <p className="text-xs text-slate-600 leading-relaxed">{doc.desc}</p>
+                </div>
+                <a
+                  href={doc.pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="w-full text-center px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-amber-300 text-xs font-extrabold transition"
+                >
+                  {doc.btnLabel}
+                </a>
+              </div>
+            ))}
+          </div>
+
+          {/* Previous Individual Period Reports Archive */}
+          <div className="bg-white rounded-2xl border border-slate-200 px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-extrabold text-slate-700">
+              📁 Individual Analytics Reports Archive:
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {ARCHIVE_ANALYTICS.map((rep) => (
+                <a
+                  key={rep.label}
+                  href={rep.pdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-900 border border-slate-200 hover:border-blue-300 text-xs font-bold text-slate-700 transition"
+                >
+                  📄 {rep.label} ↗
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* SECTION 4: NEXT STEPS & TERMS */}
         <section className="bg-[#0a192f] text-white rounded-3xl p-6 sm:p-8 border-2 border-amber-500/60 flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">
@@ -542,7 +637,7 @@ export default function ProposalHubClient() {
               Every demo on this page is already built and running on The Ship Inn&apos;s infrastructure. Once you pick
               the modules you want, a <strong>50% deposit</strong> starts live activation &amp; QA, with the remaining{' '}
               <strong>50% due only upon handover &amp; sign-off</strong>. Ongoing website hosting remains{' '}
-              <strong>£0/month</strong>.
+              <strong>as currently billed — with £0 increase</strong> for adding any of these modules.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row gap-2.5 shrink-0">
