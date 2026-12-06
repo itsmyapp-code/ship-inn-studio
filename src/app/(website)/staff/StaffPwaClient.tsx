@@ -83,6 +83,7 @@ export default function StaffPwaClient() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null)
 
   // Facebook Composer State
+  const [postHeadline, setPostHeadline] = useState('')
   const [caption, setCaption] = useState('')
   const [extendedSummary, setExtendedSummary] = useState('')
   const [mediaTab, setMediaTab] = useState<'social' | 'photo' | 'video'>('social')
@@ -566,12 +567,14 @@ export default function StaffPwaClient() {
       setUploadStatusText('Publishing post to website...')
       const cta = resolveCta()
 
+      const rawHeadline = postHeadline.trim()
       const rawCaption = caption.trim()
       let titleText =
-        postType === 'event' ? 'Upcoming Event at The Ship Inn' : 'Update from The Ship Inn'
-      let remainderText = ''
+        rawHeadline ||
+        (postType === 'event' ? 'Upcoming Event at The Ship Inn' : 'Update from The Ship Inn')
+      let remainderText = rawHeadline ? rawCaption : ''
 
-      if (rawCaption) {
+      if (!rawHeadline && rawCaption) {
         const lines = rawCaption.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)
         if (lines.length > 1 && lines[0].length <= 95) {
           titleText = lines[0]
@@ -653,6 +656,7 @@ export default function StaffPwaClient() {
 
       // Reset Composer Form
       stopMusicPreview()
+      setPostHeadline('')
       setCaption('')
       setExtendedSummary('')
       setSocialLink('')
@@ -729,13 +733,13 @@ export default function StaffPwaClient() {
       .slice(0, 45)
     const shareUrl = `https://www.theshipinnporlockweir.co.uk/demo-posh-7924?post=${item.id}&utm_source=facebook&utm_medium=reel&utm_campaign=${slug || 'reel'}`
 
-    const text = `⚓ ${item.title}
+    const actionLabel = item.videoUrl ? 'Watch on our Website' : 'View Full Details & Menu on our Website'
+    const bodyLine = item.excerpt && item.excerpt !== item.title ? `\n\n${item.excerpt}` : ''
+    const text = `⚓ ${item.title}${bodyLine}
 
-${item.excerpt}
+👉 ${actionLabel}: ${shareUrl}
 
-⚡ Watch on our Website: ${shareUrl}
-${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinnporlockweir.co.uk${item.ctaLink}` : ''}
-
+📞 Book a Table: 01643 863288
 #TheShipInn #PorlockWeir #Exmoor #SomersetPub`
 
     navigator.clipboard.writeText(text)
@@ -981,14 +985,21 @@ ${item.ctaText && item.ctaLink ? `\n👉 ${item.ctaText}: https://www.theshipinn
                 </div>
               )}
 
-              {/* Facebook-Style Main Status / Caption Box */}
-              <div className="rounded-2xl border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 transition">
+              {/* Facebook-Style Headline + Main Status / Caption Box */}
+              <div className="rounded-2xl border border-slate-200 bg-white focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/15 transition overflow-hidden">
+                <input
+                  type="text"
+                  value={postHeadline}
+                  onChange={(e) => setPostHeadline(e.target.value)}
+                  placeholder="Post Headline (e.g. Traditional Sunday Roast — optional)"
+                  className="w-full bg-slate-50/70 px-4 py-2.5 text-sm font-bold text-slate-900 placeholder:text-slate-400 border-b border-slate-200/80 focus:outline-none focus:bg-white"
+                />
                 <textarea
                   rows={3}
                   value={caption}
                   onChange={(e) => setCaption(e.target.value)}
                   placeholder="What's on at The Ship Inn today?"
-                  className="w-full bg-transparent px-4 pt-3.5 pb-2 text-base sm:text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none resize-none leading-relaxed"
+                  className="w-full bg-transparent px-4 pt-3 pb-2 text-base sm:text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none resize-none leading-relaxed"
                 />
                 {showSummaryInput && (
                   <div className="px-4 pb-3 pt-1 border-t border-slate-100">

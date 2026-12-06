@@ -116,7 +116,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     : isMultiPhoto
     ? `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}&v=collage${post.coverImages.length}`
     : post.coverImage || DEFAULT_IMAGE
-  if (imageUrl.startsWith('data:image')) {
+  if (imageUrl.startsWith('data:image') || imageUrl.toLowerCase().includes('.webp')) {
     imageUrl = `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}`
   } else if (imageUrl.startsWith('/')) {
     imageUrl = `https://www.theshipinnporlockweir.co.uk${encodeURI(imageUrl)}`
