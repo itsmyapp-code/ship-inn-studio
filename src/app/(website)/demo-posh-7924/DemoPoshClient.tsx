@@ -110,7 +110,7 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 45)
-    return `https://www.theshipinnporlockweir.co.uk/demo-posh-7924?post=${item.id}&utm_source=facebook&utm_medium=reel&utm_campaign=${slug || 'reel'}`
+    return `https://www.theshipinnporlockweir.co.uk/post/${item.id}`
   }
 
   const handleCopyLink = async (item: DemoPostItem) => {

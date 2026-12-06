@@ -731,7 +731,7 @@ export default function StaffPwaClient() {
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 45)
-    const shareUrl = `https://www.theshipinnporlockweir.co.uk/demo-posh-7924?post=${item.id}&utm_source=facebook&utm_medium=reel&utm_campaign=${slug || 'reel'}`
+    const shareUrl = `https://www.theshipinnporlockweir.co.uk/post/${item.id}`
 
     const actionLabel = item.videoUrl ? 'Watch on our Website' : 'View Full Details & Menu on our Website'
     const bodyLine = item.excerpt && item.excerpt !== item.title ? `\n\n${item.excerpt}` : ''
