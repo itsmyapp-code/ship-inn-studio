@@ -147,6 +147,17 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
     setTimeout(() => setCopiedId(null), 3000)
   }
 
+  const isEventPast = (item: DemoPostItem): boolean => {
+    if (item.type !== 'event') return false
+    if (item.isPast) return true
+    if (item.eventDate && /^\d{4}-\d{2}-\d{2}$/.test(item.eventDate)) {
+      const now = new Date()
+      const todayYMD = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+      return item.eventDate < todayYMD
+    }
+    return false
+  }
+
   // Switch to the linked post's tab, scroll into view, and log Vercel Analytics event
   useEffect(() => {
     if (initialPostId && eventsList.length > 0) {
@@ -154,7 +165,7 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
       if (match) {
         if (match.type === 'news') {
           setActiveTab('news')
-        } else if (match.isPast) {
+        } else if (isEventPast(match)) {
           setActiveTab('past')
         } else {
           setActiveTab('upcoming')
@@ -285,9 +296,9 @@ export default function DemoPoshClient({ initialPostId }: { initialPostId?: stri
     setTimeout(() => setSimSuccess(false), 5000)
   }
 
-  const allActivePosts = eventsList.filter((e) => !(e.type === 'event' && e.isPast))
-  const upcomingEvents = eventsList.filter((e) => e.type === 'event' && !e.isPast)
-  const pastEvents = eventsList.filter((e) => e.type === 'event' && e.isPast)
+  const allActivePosts = eventsList.filter((e) => !isEventPast(e))
+  const upcomingEvents = eventsList.filter((e) => e.type === 'event' && !isEventPast(e))
+  const pastEvents = eventsList.filter((e) => isEventPast(e))
   const newsItems = eventsList.filter((e) => e.type === 'news')
 
   return (
