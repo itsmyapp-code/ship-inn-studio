@@ -8,6 +8,8 @@ import { compressImage } from '@/lib/imageCompressor'
 import { upload } from '@vercel/blob/client'
 import SocialVideoEmbed from '@/components/SocialVideoEmbed'
 import PhotoGalleryGrid from '@/components/PhotoGalleryGrid'
+import AnimatedPhotoReel from '@/components/studio/AnimatedPhotoReel'
+import type { SlideTransitionType } from '@/lib/photoReelExporter'
 import { normalizeSocialUrl, NormalizedSocial } from '@/lib/socialUrlHelper'
 
 interface MusicTrackItem {
@@ -134,6 +136,8 @@ export default function StaffPwaClient() {
   // Video Title / Text Overlay State
   const [showOverlayDrawer, setShowOverlayDrawer] = useState(false)
   const [overlayText, setOverlayText] = useState('')
+  const [slideTransition, setSlideTransition] = useState<SlideTransitionType>('kenburns')
+  const [slideDurationSec, setSlideDurationSec] = useState<number>(3)
   const [overlayPosition, setOverlayPosition] = useState<'top' | 'center' | 'bottom'>('bottom')
   const [overlayStyle, setOverlayStyle] = useState<'brand' | 'bold' | 'clean' | 'orange'>('brand')
   const [eventDate, setEventDate] = useState(() => {
@@ -1183,6 +1187,58 @@ export default function StaffPwaClient() {
                           <span className="text-lg font-bold">+</span>
                           <span className="text-[11px] font-bold">Add Photo</span>
                         </button>
+                      )}
+                    </div>
+                  )}
+
+                  {photoItems.length >= 2 && (
+                    <div className="mt-3 pt-3 border-t border-slate-200 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-extrabold text-slate-800">
+                          ✨ Photo Reel Motion &amp; Video Export
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={slideTransition}
+                            onChange={(e) => setSlideTransition(e.target.value as SlideTransitionType)}
+                            className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800"
+                          >
+                            <option value="kenburns">Ken Burns (Zoom &amp; Pan)</option>
+                            <option value="fade">Smooth Crossfade</option>
+                            <option value="slide">Slide Left</option>
+                            <option value="zoom">Zoom In</option>
+                            <option value="grid">Static Photo Grid</option>
+                          </select>
+                          {slideTransition !== 'grid' && (
+                            <select
+                              value={slideDurationSec}
+                              onChange={(e) => setSlideDurationSec(Number(e.target.value))}
+                              className="px-2 py-1 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-800"
+                            >
+                              <option value={2}>2s / photo</option>
+                              <option value={3}>3s / photo</option>
+                              <option value={4}>4s / photo</option>
+                              <option value={5}>5s / photo</option>
+                            </select>
+                          )}
+                        </div>
+                      </div>
+
+                      {slideTransition !== 'grid' && (
+                        <AnimatedPhotoReel
+                          images={photoItems.map((p) => p.dataUrl)}
+                          alt={postHeadline || 'Ship Inn Photo Reel'}
+                          transition={slideTransition}
+                          secondsPerPhoto={slideDurationSec}
+                          heightClass="h-64 sm:h-72 rounded-xl"
+                          overlayText={overlayText}
+                          overlayPosition={overlayPosition}
+                          musicUrl={musicUrl}
+                          musicTitle={musicTitle}
+                          musicVolume={musicVolume}
+                          showExportButton={true}
+                          exportFilename={postHeadline || 'ship-inn-reel'}
+                        />
                       )}
                     </div>
                   )}
