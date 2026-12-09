@@ -118,10 +118,10 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
   },
   staff: {
     title: 'Create Post (POSH Mobile Publisher) — Full Help Guide',
-    badge: 'DEMO ONLY',
-    isDemo: true,
+    badge: 'LIVE SITE',
+    isDemo: false,
     summary:
-      'POSH ("Publish Own Site, Syndicate Here") lets busy bar staff post news, events, photos, videos, reels, and optional menu PDFs from a phone or PC in under 60 seconds — then share straight to Facebook. Currently publishes ONLY to the private preview feed (/demo-posh-7924).',
+      'POSH ("Publish Own Site, Syndicate Here") lets busy bar staff publish news, events, photos, videos, reels, and optional menu PDFs straight to your live News & Events page (/news-events) in under 60 seconds — then share directly to Facebook.',
     steps: [
       {
         heading: '1. Pick Your Post Type: 📰 Pub News vs 📅 Calendar Event',
@@ -160,7 +160,7 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       }
     ],
     tips: [
-      'DEMO ONLY: Posts created here only appear on /demo-posh-7924 and do not change the live /news-events page until commissioned.',
+      'LIVE SITE: Posts published here appear immediately on www.theshipinnporlockweir.co.uk/news-events.',
       'Install /staff onto bar phones ("Add to Home Screen") as the "Ship Staff" app for 1-tap access behind the bar.',
       'POSH means your website is always the master source of truth — update once here, then share to Facebook in 1 tap.'
     ]
@@ -183,9 +183,9 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
           'Read each submission, fix any minor typos with Edit if needed, and click Approve to publish it directly to the Homepage carousel and /reviews.'
       },
       {
-        heading: '3. Automatic Live Google Reviews + Manual Imports',
+        heading: '3. Sync Google & TripAdvisor into Pending Approval',
         detail:
-          'Featured Google Reviews sync automatically every 24 hours via the official Google Places API. You can also tap "+ Add Review" anytime to add TripAdvisor or in-person guest quotes.'
+          'Tap "🔄 Sync Google & TripAdvisor" to pull the latest 4★–5★ Google and TripAdvisor reviews directly into Pending Approval (nothing goes live until you click Approve, and archived reviews never re-import). You can also tap "+ Add Review" anytime.'
       },
       {
         heading: '4. View Live Reviews',

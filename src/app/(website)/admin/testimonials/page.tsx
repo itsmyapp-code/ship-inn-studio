@@ -48,9 +48,40 @@ export default function AdminTestimonialsPage() {
   const [expandedAdminReviews, setExpandedAdminReviews] = useState<Record<string, boolean>>({})
   const [isSaving, setIsSaving] = useState(false)
 
-  // Deleting state
+  // Deleting & External Sync state
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [isSyncingExternal, setIsSyncingExternal] = useState(false)
   const [isLockHovered, setIsLockHovered] = useState(false)
+
+  const handleSyncExternal = async () => {
+    setIsSyncingExternal(true)
+    setActionMessage(null)
+    try {
+      const res = await fetch('/api/testimonials/sync-external', { method: 'POST' })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        if (data.added > 0) {
+          setActiveTab('pending')
+          setActionMessage({
+            type: 'success',
+            text: `Imported ${data.added} new review${data.added === 1 ? '' : 's'} into Pending Approval (${data.googleAdded} Google, ${data.tripAdvisorAdded} TripAdvisor). Review & click Approve to publish live!`
+          })
+        } else {
+          setActionMessage({
+            type: 'success',
+            text: `All caught up — checked Google (${data.googleFound}) & TripAdvisor (${data.tripAdvisorFound}), no new reviews to import.`
+          })
+        }
+        await fetchItems()
+      } else {
+        setActionMessage({ type: 'error', text: data.error || 'Could not sync external reviews.' })
+      }
+    } catch {
+      setActionMessage({ type: 'error', text: 'Connection error while syncing Google & TripAdvisor reviews.' })
+    } finally {
+      setIsSyncingExternal(false)
+    }
+  }
 
   // Check auth session on mount
   useEffect(() => {
@@ -379,7 +410,7 @@ export default function AdminTestimonialsPage() {
               LIVE SITE
             </span>
             <span className="font-semibold">
-              Approved reviews publish directly to the Homepage carousel &amp; /reviews (plus automatic live Google Reviews).
+              Only approved reviews publish to the Homepage &amp; /reviews — use Sync Google &amp; TripAdvisor to pull new reviews into Pending Approval.
             </span>
           </div>
           <div className="flex items-center gap-2">
@@ -560,27 +591,39 @@ export default function AdminTestimonialsPage() {
           </div>
         </div>
 
-        {/* Tab Filters */}
-        <div className="flex items-center space-x-2 border-b border-slate-200 mb-6 overflow-x-auto pb-2">
-          {(['pending', 'published', 'archived', 'all'] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition whitespace-nowrap cursor-pointer ${
-                activeTab === tab
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              {tab === 'pending'
-                ? `Pending Approval (${stats.pending})`
-                : tab === 'published'
-                ? `Published Live (${stats.published})`
-                : tab === 'archived'
-                ? `Archived (${stats.archived})`
-                : `All Reviews (${stats.total})`}
-            </button>
-          ))}
+        {/* Tab Filters + Sync External Button */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 mb-6 pb-3">
+          <div className="flex items-center space-x-2 overflow-x-auto">
+            {(['pending', 'published', 'archived', 'all'] as const).map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider transition whitespace-nowrap cursor-pointer ${
+                  activeTab === tab
+                    ? 'bg-slate-900 text-white shadow-sm'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                {tab === 'pending'
+                  ? `Pending Approval (${stats.pending})`
+                  : tab === 'published'
+                  ? `Published Live (${stats.published})`
+                  : tab === 'archived'
+                  ? `Archived (${stats.archived})`
+                  : `All Reviews (${stats.total})`}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSyncExternal}
+            disabled={isSyncingExternal}
+            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 shrink-0"
+          >
+            <span>{isSyncingExternal ? '⏳' : '🔄'}</span>
+            <span>{isSyncingExternal ? 'Checking Google & TripAdvisor...' : 'Sync Google & TripAdvisor'}</span>
+          </button>
         </div>
 
         {/* Review List */}

@@ -6,7 +6,7 @@ import Link from 'next/link'
 
 export default function PostRedirectClient({ postId }: { postId: string }) {
   const router = useRouter()
-  const targetUrl = `/demo-posh-7924?post=${encodeURIComponent(postId)}`
+  const targetUrl = `/news-events?post=${encodeURIComponent(postId)}`
 
   useEffect(() => {
     router.replace(targetUrl)

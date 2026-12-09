@@ -484,7 +484,7 @@ export default function StaffPwaClient() {
   const resolveCta = () => {
     if (ctaPreset === 'book') return { text: 'Reserve Table', link: '/contact' }
     if (ctaPreset === 'rooms') return { text: 'View Rooms & Stay', link: '/rooms' }
-    if (ctaPreset === 'xmas') return { text: 'Festive & Christmas', link: '/xmas-preview-7924' }
+    if (ctaPreset === 'xmas') return { text: 'Festive & Christmas', link: '/christmas' }
     if (ctaPreset === 'menu') return { text: 'Explore Food & Drink', link: '/eat-drink' }
     if (ctaPreset === 'gallery') return { text: 'View Photo Gallery', link: '/gallery' }
     if (ctaPreset === 'custom' && ctaCustomText.trim()) return { text: ctaCustomText.trim(), link: ctaCustomLink.trim() || '#' }
@@ -843,11 +843,11 @@ export default function StaffPwaClient() {
               <span className="sm:hidden">Home</span>
             </Link>
             <Link
-              href="/demo-posh-7924"
+              href="/news-events"
               target="_blank"
               className="min-h-[44px] px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-blue-50 hover:text-blue-700 rounded-xl border border-slate-200 hover:border-blue-200 transition flex items-center gap-1.5"
             >
-              <span className="hidden sm:inline">Public Feed</span>
+              <span className="hidden sm:inline">Live Feed</span>
               <span className="sm:hidden">Feed</span>
             </Link>
 
@@ -1885,7 +1885,7 @@ export default function StaffPwaClient() {
                         <option value="none">No button</option>
                         <option value="book">Reserve Table (/contact)</option>
                         <option value="rooms">View Rooms &amp; Stay (/rooms)</option>
-                        <option value="xmas">Festive &amp; Christmas Menu (/xmas-preview-7924)</option>
+                        <option value="xmas">Festive &amp; Christmas Menu (/christmas)</option>
                         <option value="menu">Explore Food &amp; Drink (/eat-drink)</option>
                         <option value="gallery">View Photo Gallery (/gallery)</option>
                         <option value="custom">Custom Button Label &amp; URL</option>
@@ -2114,12 +2114,12 @@ export default function StaffPwaClient() {
 
                         <div className="flex items-center gap-1.5">
                           <Link
-                            href={`/demo-posh-7924?post=${item.id}`}
+                            href={`/news-events?post=${item.id}`}
                             target="_blank"
                             className="min-h-[38px] px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold rounded-lg border border-slate-200 transition flex items-center gap-1"
                           >
                             <span>⚡</span>
-                            <span>Drop Link</span>
+                            <span>View Live</span>
                           </Link>
                           <a
                             href="https://www.facebook.com/"

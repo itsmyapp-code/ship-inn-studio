@@ -10,6 +10,7 @@ const navigation = [
   { name: 'Things to do', href: '/things-to-do' },
   { name: 'News and Events', href: '/news-events' },
   { name: 'Gallery', href: '/gallery' },
+  { name: 'Reviews', href: '/reviews' },
   { name: 'Contact us', href: '/contact' },
 ]
 
@@ -34,20 +35,20 @@ export default function Navigation() {
           </div>
           
           {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-8">
+          <div className="hidden lg:flex items-center space-x-5 xl:space-x-6">
             {navigation.map((item) => (
               <Link
                 key={item.name}
                 href={item.href}
-                className="text-gray-700 hover:text-blue-600 px-3 py-2 text-xl font-medium transition-colors duration-200"
+                className="text-gray-700 hover:text-blue-600 px-2 py-2 text-base xl:text-lg font-medium transition-colors duration-200 whitespace-nowrap"
               >
                 {item.name}
               </Link>
             ))}
           </div>
 
-          {/* Mobile menu button */}
-          <div className="md:hidden">
+          {/* Mobile / Tablet menu button */}
+          <div className="lg:hidden">
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="text-gray-700 hover:text-blue-600 focus:outline-none focus:text-blue-600"
@@ -64,9 +65,9 @@ export default function Navigation() {
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile / Tablet Navigation */}
       {isOpen && (
-        <div className="md:hidden bg-white border-t border-gray-200">
+        <div className="lg:hidden bg-white border-t border-gray-200">
           <div className="px-2 pt-2 pb-3 space-y-1">
             {navigation.map((item) => (
               <Link

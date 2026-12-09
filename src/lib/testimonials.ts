@@ -143,41 +143,19 @@ export async function getTestimonials(filter?: {
 }
 
 /**
- * Returns published local/direct reviews merged with live Google Places & TripAdvisor Content API reviews
- * (both cached 24h on the server). Deduplicates by author name + first 40 chars of text.
+ * Returns ONLY staff-approved (`status: 'published'`) reviews for the live Homepage & /reviews page.
+ * Google & TripAdvisor reviews are imported into Pending Approval via /api/testimonials/sync-external
+ * so staff have 100% control before anything appears on the public website.
  */
 export async function getPublishedTestimonialsWithGoogle(): Promise<{
   testimonials: Testimonial[]
   googleSummary: GoogleReviewsSummary
 }> {
-  const [localPublished, googleSummary, tripAdvisorReviews] = await Promise.all([
-    getTestimonials({ status: 'published' }),
-    fetchGooglePlaceReviews(),
-    fetchTripAdvisorReviews()
-  ])
-
-  const seen = new Set<string>()
-  const merged: Testimonial[] = []
-
-  const addUnique = (t: Testimonial) => {
-    const key = `${t.name.toLowerCase().trim()}::${(t.reviewText || t.content || '')
-      .toLowerCase()
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 40)}`
-    if (!seen.has(key)) {
-      seen.add(key)
-      merged.push(t)
-    }
+  const localPublished = await getTestimonials({ status: 'published' })
+  return {
+    testimonials: localPublished,
+    googleSummary: { reviews: [] }
   }
-
-  localPublished.forEach(addUnique)
-  googleSummary.reviews.forEach(addUnique)
-  tripAdvisorReviews.forEach(addUnique)
-
-  merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-
-  return { testimonials: merged, googleSummary }
 }
 
 export function getTestimonialsSync(filter?: {

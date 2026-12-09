@@ -188,12 +188,12 @@ export default function AdminHubClient() {
     },
     {
       title: 'Create Post (POSH)',
-      subtitle: 'Mobile Staff Publisher for Pub News, Calendar Events, Photo Reels, Menu PDFs & 1-tap Facebook sharing.',
+      subtitle: 'Mobile Staff Publisher for live Pub News, Calendar Events, Photo Reels, Menu PDFs & 1-tap Facebook sharing.',
       href: '/staff',
       icon: '✍️',
-      badge: 'Phase 1',
-      badgeColor: 'bg-blue-50 text-blue-800 border-blue-200',
-      accent: 'hover:border-blue-400'
+      badge: 'Live Site',
+      badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      accent: 'hover:border-emerald-400'
     },
     {
       title: 'Email Campaigns',

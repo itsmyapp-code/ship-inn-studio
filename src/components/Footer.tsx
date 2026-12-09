@@ -40,6 +40,12 @@ export default function Footer() {
               <Link href="/things-to-do" className="block text-gray-300 hover:text-white transition-colors">
                 Things to do
               </Link>
+              <Link href="/reviews" className="block text-gray-300 hover:text-white transition-colors">
+                Guest Reviews
+              </Link>
+              <Link href="/review" className="block text-amber-300 hover:text-amber-200 transition-colors font-medium">
+                + Share Your Experience
+              </Link>
               <Link href="/contact" className="block text-gray-300 hover:text-white transition-colors">
                 Contact us
               </Link>

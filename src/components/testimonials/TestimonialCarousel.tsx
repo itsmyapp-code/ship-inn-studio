@@ -110,13 +110,22 @@ export default function TestimonialCarousel({
               </div>
             )}
 
-            <Link
-              href="/reviews"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm rounded-xl transition shadow-xs group"
-            >
-              <span>Read All Guest Reviews</span>
-              <span className="group-hover:translate-x-0.5 transition-transform">→</span>
-            </Link>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/review"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-serif font-bold text-sm sm:text-base rounded-full transition shadow-md shadow-amber-500/25 group"
+              >
+                <span>+ Share Your Experience</span>
+                <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+              </Link>
+              <Link
+                href="/reviews"
+                className="inline-flex items-center gap-2 px-4 py-2.5 bg-slate-900 hover:bg-blue-900 text-white font-bold text-xs sm:text-sm rounded-full transition shadow-xs group"
+              >
+                <span>Read All Guest Reviews</span>
+                <span className="group-hover:translate-x-0.5 transition-transform">→</span>
+              </Link>
+            </div>
           </div>
         </div>
 
@@ -131,11 +140,10 @@ export default function TestimonialCarousel({
             return (
               <div
                 key={rev.id}
-                className={`bg-white rounded-3xl p-6 sm:p-7 border transition-all duration-300 flex flex-col justify-between shadow-xs ${
-                  isSlideActive
+                className={`bg-white rounded-3xl p-6 sm:p-7 border transition-all duration-300 flex flex-col justify-between shadow-xs ${isSlideActive
                     ? 'border-amber-400 ring-2 ring-amber-400/20 shadow-md'
                     : 'border-slate-200/90 hover:border-slate-300 hover:shadow-md'
-                }`}
+                  }`}
               >
                 <div>
                   {/* Top Bar: Stars + Stay Type + Verified */}
@@ -147,6 +155,19 @@ export default function TestimonialCarousel({
                     </div>
 
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {rev.source === 'google' ? (
+                        <span className="text-[10px] sm:text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                          <span className="font-black text-blue-600">G</span> Google
+                        </span>
+                      ) : rev.source === 'tripadvisor' ? (
+                        <span className="text-[10px] sm:text-[11px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-300 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                          <span className="text-emerald-600">●</span> TripAdvisor
+                        </span>
+                      ) : (
+                        <span className="text-[10px] sm:text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                          ⚓ Direct Guest
+                        </span>
+                      )}
                       {rev.stayType && (
                         <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full border border-slate-200">
                           {rev.stayType}
@@ -170,9 +191,8 @@ export default function TestimonialCarousel({
                   {/* Review Text with Expand / Read More toggle */}
                   <div className="mb-4">
                     <p
-                      className={`text-slate-600 text-sm leading-relaxed font-light ${
-                        expandedReviews[rev.id] ? 'whitespace-pre-line' : 'line-clamp-4'
-                      }`}
+                      className={`text-slate-600 text-sm leading-relaxed font-light ${expandedReviews[rev.id] ? 'whitespace-pre-line' : 'line-clamp-4'
+                        }`}
                     >
                       {text}
                     </p>
@@ -190,18 +210,16 @@ export default function TestimonialCarousel({
                   {/* Customer Photos: single photo or 2-column grid */}
                   {photos.length > 0 && (
                     <div
-                      className={`mb-4 gap-2 ${
-                        photos.length === 1 ? 'grid grid-cols-1' : 'grid grid-cols-2'
-                      }`}
+                      className={`mb-4 gap-2 ${photos.length === 1 ? 'grid grid-cols-1' : 'grid grid-cols-2'
+                        }`}
                     >
                       {photos.map((src, pIdx) => (
                         <button
                           key={pIdx}
                           type="button"
                           onClick={() => setSelectedPhoto(src)}
-                          className={`relative rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 group cursor-pointer shadow-2xs hover:opacity-95 transition ${
-                            photos.length === 1 ? 'aspect-16/9' : 'aspect-4/3'
-                          }`}
+                          className={`relative rounded-2xl overflow-hidden bg-slate-100 border border-slate-200 group cursor-pointer shadow-2xs hover:opacity-95 transition ${photos.length === 1 ? 'aspect-16/9' : 'aspect-4/3'
+                            }`}
                           title="Click to view full photo"
                         >
                           <img
@@ -244,11 +262,10 @@ export default function TestimonialCarousel({
                 key={dotIdx}
                 type="button"
                 onClick={() => setCurrentIndex(dotIdx)}
-                className={`transition-all duration-300 rounded-full cursor-pointer ${
-                  dotIdx === currentIndex
+                className={`transition-all duration-300 rounded-full cursor-pointer ${dotIdx === currentIndex
                     ? 'w-8 h-2.5 bg-amber-500'
                     : 'w-2.5 h-2.5 bg-slate-300 hover:bg-slate-400'
-                }`}
+                  }`}
                 aria-label={`Go to review ${dotIdx + 1}`}
               />
             ))}

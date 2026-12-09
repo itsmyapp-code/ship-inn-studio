@@ -104,6 +104,19 @@ export default function ReviewsGalleryList({ initialReviews }: ReviewsGalleryLis
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 justify-end">
+                      {rev.source === 'google' ? (
+                        <span className="text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                          <span className="font-black text-blue-600">G</span> Google
+                        </span>
+                      ) : rev.source === 'tripadvisor' ? (
+                        <span className="text-[11px] font-bold bg-emerald-50 text-emerald-900 border border-emerald-300 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                          <span className="text-emerald-600">●</span> TripAdvisor
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-300 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                          ⚓ Direct Guest
+                        </span>
+                      )}
                       {rev.stayType && (
                         <span className="text-[11px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 px-2.5 py-0.5 rounded-full border border-slate-200">
                           {rev.stayType}
