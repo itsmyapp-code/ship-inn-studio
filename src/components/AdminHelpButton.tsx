@@ -134,19 +134,19 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
           'Choose "📰 Pub News" for general updates, daily specials, or harbour photos. Choose "📅 Calendar Event" for dated nights (live music, quiz nights, festive dinners) — this reveals Event Date, Event Time, Location & a "Booking Required" tickbox, and automatically archives the event once the date has passed.'
       },
       {
-        heading: '2. Write Your Main Update & Optional Extra Notes',
+        heading: '2. Optional Post Headline, Main Update & Extra Details',
         detail:
-          'Type your main post in the "What’s on at The Ship Inn today?" box. Need more detail (e.g. set menu prices, band bio, or booking instructions)? Tap "Extra Notes" in the toolbar below to open the secondary description box.'
+          'Enter an optional crisp Post Headline (used for website cards and Facebook link previews — or leave blank to auto-use the first sentence), write your main update, and tap "Extra Details" for optional secondary notes or an Action / CTA button (e.g. Book a Table, View Menu, or Call).'
       },
       {
-        heading: '3. Add Photos / Flyer (Up to 10 Photos)',
+        heading: '3. Photos / Flyer + Photo Reel Motion (Ken Burns) & Video Export',
         detail:
-          'Tap "Photos / Flyer" (or drag-and-drop images into the box) to attach up to 10 photos from your phone or PC. Every image is automatically compressed to ultra-fast WebP, with Photo 1 marked as the Cover image.'
+          'Tap "Photos / Flyer" (or drag-and-drop) to attach up to 10 photos (auto-compressed to fast WebP, Photo 1 = Cover). When you add 2+ photos, "✨ Photo Reel Motion & Video Export" unlocks: choose Ken Burns (Zoom & Pan), Smooth Crossfade, or Slide Left, set seconds per photo, add a Text Overlay & Music, and export as a ready-to-share Video Reel.'
       },
       {
-        heading: '4. Upload a Video / Reel + Built-in Music Studio',
+        heading: '4. Upload a Video / Reel + Text Overlays & Music Studio',
         detail:
-          'Tap "Video / Reel" to upload an MP4, MOV, or WebM clip directly from your phone camera roll. You can mute background pub chatter with "Silent Video Mode" and open the Music Studio to attach a royalty-free acoustic/pub soundtrack (or upload your own MP3) with volume control.'
+          'Tap "Video / Reel" to upload an MP4, MOV, or WebM clip from your phone. Use "Silent Video Mode" to mute background pub chatter, open the Music Studio to attach a royalty-free soundtrack (or upload your own MP3) with volume control, and add a styled Text Overlay (Top, Center, or Bottom in Brand, Bold, Clean, or Orange styles).'
       },
       {
         heading: '5. Embed a Social Link (Facebook / Instagram / YouTube)',
@@ -156,12 +156,12 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       {
         heading: '6. Optional: Attach a Menu or Wine List PDF',
         detail:
-          'Tap "Menu PDF" in the toolbar to attach a downloadable PDF (e.g. a Christmas Dinner Menu, Sunday Special, or Wine List) to EITHER a Pub News post OR a Calendar Event.'
+          'Tap "Menu PDF" in the toolbar to open the PDF uploader directly underneath the button and attach a downloadable PDF (e.g. Sunday Lunch Menu, Festive Menu, or Wine List) to EITHER a Pub News post OR a Calendar Event.'
       },
       {
-        heading: '7. Publish, Share to Facebook, Edit or Delete',
+        heading: '7. Publish, Auto-Archive & Share to Facebook',
         detail:
-          'Tap "Publish" to send your post live to the feed. Then tap "Copy Share Link" to paste a rich preview card directly onto The Ship Inn Facebook page (bringing Facebook followers back to your own website). Scroll down to Edit or Delete any published post anytime.'
+          'Tap "Publish" to send your post live to the feed (Calendar Events automatically move to Past Events once their date passes). Tap "Copy Share Link" to paste a rich branded preview card onto The Ship Inn Facebook page. Scroll down to Edit or Delete any post anytime.'
       }
     ],
     tips: [

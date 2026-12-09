@@ -29,11 +29,14 @@ const PROPOSALS: ProposalCard[] = [
       'Direct bookings with 0% third-party OTA commission'
     ],
     pdfUrl: '/proposals-dec-2026/01_Proposal_5_Rooms_and_QBook_Integration.pdf',
-    demoLinks: [{ label: 'View Current Rooms Page ↗', href: '/rooms' }],
-    extraDocsTitle: 'Supporting Q-Book Documents (1-Tap PDFs)',
+    demoLinks: [
+      { label: 'View Current Rooms Page ↗', href: '/rooms' },
+      { label: '🚀 Q-Book Demo Page ↗', href: 'https://demo.qbook.co.uk/' }
+    ],
+    extraDocsTitle: 'Supporting Q-Book Documents & Links',
     extraDocs: [
+      { label: '🌐 Q-Book Online Booking Software', href: 'https://www.queensboroughgroup.co.uk/' },
       { label: '📑 Q-Book Overview', href: '/proposals-dec-2026/qbook/Q-Book-Overview.pdf' },
-      { label: '📊 Q-Book Strategy Slides', href: '/proposals-dec-2026/qbook/The_Ship_Inn_Q-Book_Strategy.pdf' },
       { label: '⚙️ Technical Specification', href: '/proposals-dec-2026/qbook/The_Ship_Inn_QBook_and_5_Rooms_Technical_Specification.pdf' },
       { label: '🔍 Booking Systems Analysis', href: '/proposals-dec-2026/qbook/Comprehensive_Analysis_Booking_Systems_v2.pdf' }
     ]
@@ -163,14 +166,6 @@ const BONUS_DOCS = [
     desc: 'Real example of the vintage banknote PDF voucher with scannable QR code that guests receive after Stripe checkout.',
     pdfUrl: '/proposals-dec-2026/The-Ship-Inn-Gift-Voucher-SHIP-DEMO-7924.pdf',
     btnLabel: 'View Sample Voucher PDF ↗'
-  },
-  {
-    icon: '🗺️',
-    badge: 'Executive Deck',
-    title: 'Commercial & Digital Roadmap (Slides)',
-    desc: 'Boardroom overview presentation covering The Ship Inn’s commercial digital strategy and phased website growth.',
-    pdfUrl: '/proposals-dec-2026/The_Ship_Inn_Commercial_and_Digital_Roadmap.pdf',
-    btnLabel: 'Open Roadmap Slides PDF ↗'
   },
   {
     icon: '🚀',
@@ -368,16 +363,28 @@ export default function ProposalHubClient() {
 
                 {/* Card Footer: Demo & PDF Buttons */}
                 <div className="pt-4 border-t border-slate-100 flex flex-wrap gap-2">
-                  {item.demoLinks.map((dl) => (
-                    <Link
-                      key={dl.href}
-                      href={dl.href}
-                      target="_blank"
-                      className="flex-1 min-w-[140px] text-center px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-amber-300 text-xs font-extrabold transition"
-                    >
-                      {dl.label}
-                    </Link>
-                  ))}
+                  {item.demoLinks.map((dl) =>
+                    dl.href.startsWith('http') ? (
+                      <a
+                        key={dl.href}
+                        href={dl.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex-1 min-w-[140px] text-center px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-amber-300 text-xs font-extrabold transition"
+                      >
+                        {dl.label}
+                      </a>
+                    ) : (
+                      <Link
+                        key={dl.href}
+                        href={dl.href}
+                        target="_blank"
+                        className="flex-1 min-w-[140px] text-center px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-blue-900 text-amber-300 text-xs font-extrabold transition"
+                      >
+                        {dl.label}
+                      </Link>
+                    )
+                  )}
                   <a
                     href={item.pdfUrl}
                     target="_blank"
