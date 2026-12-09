@@ -15,8 +15,8 @@ export default function TestimonialCarousel({
   title = 'What Our Guests Say',
   subtitle = 'Real reviews and stories from travellers, sailors, and locals at Porlock Weir'
 }: TestimonialCarouselProps) {
-  // Only display published testimonials, take up to 6 for carousel rotation
-  const published = testimonials.filter((t) => t.status === 'published').slice(0, 6)
+  // Display ALL published testimonials in a true rotating carousel (3 visible at a time on desktop, 1 on mobile)
+  const published = testimonials.filter((t) => t.status === 'published')
 
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isPaused, setIsPaused] = useState(false)
@@ -129,18 +129,20 @@ export default function TestimonialCarousel({
           </div>
         </div>
 
-        {/* Carousel Showcase Card (Responsive: 1 featured on mobile, 3-card grid on wide screens with active indicator) */}
+        {/* True Rotating Carousel: 1 card on mobile, 3 cards in a single row on desktop */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
-          {published.map((rev, idx) => {
+          {Array.from({ length: Math.min(3, total) }, (_, slot) => {
+            const idx = (currentIndex + slot) % total
+            const rev = published[idx]
             const verified = isVerifiedGuest(rev)
             const text = getReviewText(rev)
             const photos = rev.photos || []
-            const isSlideActive = idx === currentIndex
+            const isSlideActive = slot === 0
 
             return (
               <div
-                key={rev.id}
-                className={`bg-white rounded-3xl p-6 sm:p-7 border transition-all duration-300 flex flex-col justify-between shadow-xs ${isSlideActive
+                key={`${rev.id}-${slot}`}
+                className={`${slot > 0 ? 'hidden md:flex' : 'flex'} bg-white rounded-3xl p-6 sm:p-7 border transition-all duration-300 flex-col justify-between shadow-xs ${isSlideActive
                     ? 'border-amber-400 ring-2 ring-amber-400/20 shadow-md'
                     : 'border-slate-200/90 hover:border-slate-300 hover:shadow-md'
                   }`}
