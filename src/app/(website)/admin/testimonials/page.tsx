@@ -371,24 +371,33 @@ export default function AdminTestimonialsPage() {
   // 2. Full Admin Dashboard (Clean Light Mode + Large Green Open / Red Closed Padlock)
   return (
     <div className="min-h-screen bg-slate-100 font-sans">
-      {/* DEMO ONLY Banner */}
-      <div className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 text-slate-950 px-4 py-2.5 border-b border-amber-600 shadow-xs">
+      {/* Live Site Status Banner */}
+      <div className="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-700 text-white px-4 py-2.5 border-b border-emerald-800 shadow-xs">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <div className="flex items-center gap-2">
-            <span className="bg-slate-950 text-amber-300 font-extrabold px-2.5 py-0.5 rounded text-[11px] uppercase tracking-wider">
-              DEMO ONLY
+            <span className="bg-white text-emerald-900 font-extrabold px-2.5 py-0.5 rounded text-[11px] uppercase tracking-wider">
+              LIVE SITE
             </span>
-            <span className="font-bold">
-              Updates ONLY the private Testimonials demo page — not shown on the live public website.
+            <span className="font-semibold">
+              Approved reviews publish directly to the Homepage carousel &amp; /reviews (plus automatic live Google Reviews).
             </span>
           </div>
-          <Link
-            href="/demo-testimonials-7924"
-            target="_blank"
-            className="bg-slate-950 hover:bg-slate-800 text-amber-300 font-bold px-3 py-1 rounded-lg text-xs transition"
-          >
-            View Demo Page ↗
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/review"
+              target="_blank"
+              className="bg-white/15 hover:bg-white/25 text-white font-bold px-3 py-1 rounded-lg text-xs transition"
+            >
+              Guest /review Form ↗
+            </Link>
+            <Link
+              href="/reviews"
+              target="_blank"
+              className="bg-white hover:bg-emerald-50 text-emerald-900 font-bold px-3 py-1 rounded-lg text-xs transition"
+            >
+              View Live Reviews ↗
+            </Link>
+          </div>
         </div>
       </div>
 

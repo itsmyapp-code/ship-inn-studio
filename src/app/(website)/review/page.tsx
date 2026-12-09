@@ -19,6 +19,8 @@ export default function GuestReviewPortalPage() {
   const [stayType, setStayType] = useState<StayType>('Stay')
   const [title, setTitle] = useState('')
   const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [marketingOptIn, setMarketingOptIn] = useState(false)
   const [location, setLocation] = useState('')
   const [visitDate, setVisitDate] = useState('')
   const [reviewText, setReviewText] = useState('')
@@ -84,6 +86,12 @@ export default function GuestReviewPortalPage() {
       return
     }
 
+    const cleanEmail = email.trim()
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setSubmitError('Please enter a valid email address (kept strictly private and never shown publicly).')
+      return
+    }
+
     if (!title.trim()) {
       setSubmitError('Please enter a headline or title for your review.')
       return
@@ -100,6 +108,8 @@ export default function GuestReviewPortalPage() {
       const payload = {
         title: title.trim(),
         name: name.trim(),
+        email: cleanEmail,
+        marketingOptIn,
         location: location.trim() || undefined,
         rating,
         stayType,
@@ -291,7 +301,7 @@ export default function GuestReviewPortalPage() {
             </div>
 
             {/* 3. Guest Details */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
                   Your Name *
@@ -302,6 +312,20 @@ export default function GuestReviewPortalPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. David Miller"
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500 transition"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-800 uppercase tracking-wider mb-1.5">
+                  Email Address * <span className="font-normal normal-case text-slate-500">(kept private)</span>
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@example.com"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500 transition"
                 />
               </div>
@@ -327,7 +351,7 @@ export default function GuestReviewPortalPage() {
                   type="text"
                   value={visitDate}
                   onChange={(e) => setVisitDate(e.target.value)}
-                  placeholder="e.g. November 2026"
+                  placeholder="e.g. December 2026"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-amber-500 transition"
                 />
               </div>
@@ -449,6 +473,19 @@ export default function GuestReviewPortalPage() {
                 <p className="text-red-600 text-xs mt-2 font-medium">{compressionError}</p>
               )}
             </div>
+
+            {/* UK GDPR Marketing Opt-In */}
+            <label className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-400 cursor-pointer transition">
+              <input
+                type="checkbox"
+                checked={marketingOptIn}
+                onChange={(e) => setMarketingOptIn(e.target.checked)}
+                className="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 shrink-0"
+              />
+              <span className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <strong className="text-slate-900">Join The Ship Inn, Porlock Weir – Newsletter (Optional):</strong> Yes, please send me seasonal menus, Sunday roast updates, live music &amp; special offers from The Ship Inn, Porlock Weir. Your email is never shown publicly and you can unsubscribe in 1 click anytime.
+              </span>
+            </label>
 
             {/* Error Message */}
             {submitError && (

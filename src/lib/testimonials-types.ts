@@ -19,6 +19,9 @@ export interface Testimonial {
   verified?: boolean
   verifiedStay?: boolean
   featured?: boolean
+  /** Private reviewer email (stored for verification / Resend sync — NEVER displayed publicly) */
+  email?: string
+  marketingOptIn?: boolean
 }
 
 // Pure helper functions safe for both Client and Server components

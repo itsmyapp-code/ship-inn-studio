@@ -27,17 +27,12 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
     badge: 'LIVE HUB',
     isDemo: false,
     summary:
-      'The Admin Hub (/admin) is your single starting point for every Ship Inn website tool. Signing in here once automatically unlocks Menus, Gallery, Create Post, Testimonials, Email Campaigns & Vouchers for 30 days.',
+      'The Admin Hub (/admin) is your single starting point for every Ship Inn website tool. Signing in here once automatically unlocks Menus, Gallery, Guest Testimonials, Create Post (POSH), Email Campaigns & ShipWreck 2027 for 30 days.',
     steps: [
       {
-        heading: 'Live Website Tools (Green Section)',
+        heading: 'Live Website Management Tools',
         detail:
-          'Menus Manager, Gallery Manager, and Outstatic CMS publish directly to your live public website (www.theshipinnporlockweir.co.uk). Allow ~60 seconds after saving for live updates to appear.'
-      },
-      {
-        heading: 'Staged Previews & Upgrades (Amber DEMO ONLY Section)',
-        detail:
-          'Create Post, Guest Testimonials, ShipWreck 2027, Email Campaigns, and Gift Vouchers are safe private sandboxes — nothing you edit inside a DEMO ONLY tool changes the public website until you ask us to switch it live.'
+          'Menus Manager, Gallery Manager, and Guest Testimonials publish directly to your live public website (www.theshipinnporlockweir.co.uk). Create Post (POSH), Email Campaigns, and ShipWreck 2027 are also accessible directly from this hub.'
       },
       {
         heading: 'Install "Ship Admin" on Your Phone',
@@ -172,34 +167,34 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
   },
   testimonials: {
     title: 'Guest Testimonials Manager — Help Guide',
-    badge: 'DEMO ONLY',
-    isDemo: true,
+    badge: 'LIVE SITE',
+    isDemo: false,
     summary:
-      'Moderate guest reviews submitted via your table-side QR code (/review) and add standout quotes from Google or TripAdvisor. Nothing ever goes public without your approval.',
+      'Moderate guest reviews submitted via your table-side QR code (/review) and add standout quotes from Google or TripAdvisor. Approved reviews publish straight to your Homepage carousel and /reviews page (alongside automatic live Google Reviews).',
     steps: [
       {
         heading: '1. Check Pending Submissions',
         detail:
-          'When guests scan your A5 Table QR Card (/review) and submit a 1–5 star rating with photos, it lands here as "Pending Review" (hidden until approved).'
+          'When guests scan your A5 Table QR Card (/review) and submit a 1–5 star rating with photos and their private email address, it lands here as "Pending Review" (hidden until approved). Guests who tick the Newsletter opt-in are added automatically to Resend.'
       },
       {
         heading: '2. Approve, Edit, or Delete',
         detail:
-          'Read each submission, fix any minor typos with Edit if needed, and click Approve to publish it to the demo reviews page (/demo-testimonials-7924).'
+          'Read each submission, fix any minor typos with Edit if needed, and click Approve to publish it directly to the Homepage carousel and /reviews.'
       },
       {
-        heading: '3. Add Google / TripAdvisor Quotes Manually',
+        heading: '3. Automatic Live Google Reviews + Manual Imports',
         detail:
-          'Tap "+ Add Review" to copy across glowing 5-star quotes from Google Reviews or TripAdvisor.'
+          'Featured Google Reviews sync automatically every 24 hours via the official Google Places API. You can also tap "+ Add Review" anytime to add TripAdvisor or in-person guest quotes.'
       },
       {
-        heading: '4. Preview the Guest View',
+        heading: '4. View Live Reviews',
         detail:
-          'Tap "View Demo Page ↗" in the amber top banner to see how approved reviews and photos look.'
+          'Tap "View Live Reviews ↗" in the top green bar to see the public /reviews page.'
       }
     ],
     tips: [
-      'DEMO ONLY: Changes here only update /demo-testimonials-7924 until you ask us to switch Testimonials live.',
+      'Reviewer email addresses are kept strictly private and never displayed publicly.',
       'Guest photos uploaded via /review are automatically compressed to fast WebP on the guest’s phone.'
     ]
   },

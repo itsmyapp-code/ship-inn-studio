@@ -2,7 +2,7 @@ import React from 'react'
 import Link from 'next/link'
 import { Metadata } from 'next'
 import SmartImage from '@/components/SmartImage'
-import { getTestimonials, getReviewText } from '@/lib/testimonials'
+import { getPublishedTestimonialsWithGoogle, getReviewText } from '@/lib/testimonials'
 import ReviewsGalleryList from '@/components/testimonials/ReviewsGalleryList'
 
 export const dynamic = 'force-dynamic'
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 }
 
 export default async function ReviewsPage() {
-  const publishedReviews = await getTestimonials({ status: 'published' })
+  const { testimonials: publishedReviews } = await getPublishedTestimonialsWithGoogle()
 
   const totalReviews = publishedReviews.length
   const averageRating =

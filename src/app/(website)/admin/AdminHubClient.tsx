@@ -172,73 +172,46 @@ export default function AdminHubClient() {
       accent: 'hover:border-emerald-400'
     },
     {
-      title: 'Outstatic CMS',
-      subtitle: 'Edit live website pages, write News articles with Cover Images, and manage Events.',
-      href: '/outstatic',
-      icon: '📰',
-      badge: 'Live Site',
-      badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      accent: 'hover:border-emerald-400'
-    }
-  ]
-
-  const demoTools: ToolCard[] = [
-    {
-      title: 'Create Post (DEMO ONLY)',
-      subtitle: 'DEMO ONLY — Mobile Staff Publisher & Social Reels Engine. Updates only the private POSH preview feed (/demo-posh-7924).',
-      href: '/staff',
-      icon: '✍️',
-      badge: 'DEMO ONLY',
-      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
-      accent: 'hover:border-amber-400'
-    },
-    {
-      title: 'Guest Testimonials (DEMO ONLY)',
-      subtitle: 'DEMO ONLY — Updates only the private testimonials demo page (/demo-testimonials-7924). Does not appear on the live public website.',
+      title: 'Guest Testimonials',
+      subtitle: 'Approve guest reviews & photos from /review for the live Homepage carousel & /reviews page.',
       href: '/admin/testimonials',
       icon: '⭐',
       badge:
         pendingReviews !== null && pendingReviews > 0
-          ? `DEMO ONLY • ${pendingReviews} Pending`
-          : 'DEMO ONLY',
-      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
-      accent: 'hover:border-amber-400'
+          ? `Live • ${pendingReviews} Pending`
+          : 'Live Site',
+      badgeColor:
+        pendingReviews !== null && pendingReviews > 0
+          ? 'bg-amber-50 text-amber-800 border-amber-300'
+          : 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      accent: 'hover:border-emerald-400'
     },
     {
-      title: 'ShipWreck Festival 2027 (DEMO ONLY)',
-      subtitle: 'DEMO ONLY — Updates only the private ShipWreck demo page (/demo-shipwreck-7924) & live PDF. Does not alter the live public website.',
-      href: '/demo-shipwreck-7924',
-      icon: '🎸',
-      badge: 'DEMO ONLY',
-      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
-      accent: 'hover:border-amber-400'
+      title: 'Create Post (POSH)',
+      subtitle: 'Mobile Staff Publisher for Pub News, Calendar Events, Photo Reels, Menu PDFs & 1-tap Facebook sharing.',
+      href: '/staff',
+      icon: '✍️',
+      badge: 'Phase 1',
+      badgeColor: 'bg-blue-50 text-blue-800 border-blue-200',
+      accent: 'hover:border-blue-400'
     },
     {
-      title: 'Email Campaigns (DEMO ONLY)',
-      subtitle: 'DEMO ONLY — 60-second branded email generator powered by Resend. Send instant test emails to your inbox!',
+      title: 'Email Campaigns',
+      subtitle: '60-second branded email studio powered by Resend (Ship’s Log, seasonal templates & scheduled sends).',
       href: '/admin/campaigns',
       icon: '📧',
-      badge: 'DEMO ONLY',
-      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
-      accent: 'hover:border-amber-400'
+      badge: 'Phase 1',
+      badgeColor: 'bg-blue-50 text-blue-800 border-blue-200',
+      accent: 'hover:border-blue-400'
     },
     {
-      title: 'Gift Vouchers (DEMO ONLY)',
-      subtitle: 'DEMO ONLY — Interactive preview of the Online Gift Voucher banknote storefront, real QR code PDF & bar redemption ledger.',
-      href: '/demo-vouchers-7924',
-      icon: '🎁',
-      badge: 'DEMO ONLY',
-      badgeColor: 'bg-amber-100 text-amber-900 border-amber-400',
-      accent: 'hover:border-amber-400'
-    },
-    {
-      title: 'Client Proposal Hub (Dec 2026)',
-      subtitle: 'PRIVATE PRESENTATION — One branded page with all 6 Proposals (PDFs), Live Demos, ICRTouch Plan, A5 QR Card & Package Calculator.',
-      href: '/proposal-dec-2026',
-      icon: '📋',
-      badge: 'PROPOSAL HUB',
-      badgeColor: 'bg-blue-100 text-blue-900 border-blue-400',
-      accent: 'hover:border-blue-500'
+      title: 'ShipWreck Festival 2027',
+      subtitle: 'Manage the ShipWreck Music Festival (4th–6th June 2027) band lineup, audio previews & live printable A4 PDF.',
+      href: '/demo-shipwreck-7924',
+      icon: '🎸',
+      badge: 'Scheduled',
+      badgeColor: 'bg-slate-100 text-slate-700 border-slate-300',
+      accent: 'hover:border-slate-400'
     }
   ]
 
@@ -361,58 +334,6 @@ export default function AdminHubClient() {
 
                 <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-700 group-hover:text-blue-900">
                   <span>Open {tool.title}</span>
-                  <span className="group-hover:translate-x-1 transition-transform">➔</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Section 2: Staged Demos & Upgrades */}
-        <div>
-          <div className="flex flex-wrap items-center gap-2.5 mb-4">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-400 text-[11px] font-extrabold uppercase tracking-wider">
-              DEMO ONLY
-            </span>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
-              Staged Previews &amp; Optional Upgrades
-            </h3>
-            <span className="text-xs text-slate-500">
-              (Safe sandboxes — does not change the live public website)
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {demoTools.map((tool) => (
-              <Link
-                key={tool.href}
-                href={tool.href}
-                className={`bg-white rounded-3xl border-2 border-amber-200/80 ${tool.accent} p-6 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group`}
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3 mb-4">
-                    <div className="w-12 h-12 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center text-2xl group-hover:scale-105 transition-transform">
-                      {tool.icon}
-                    </div>
-                    {tool.badge && (
-                      <span
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${tool.badgeColor}`}
-                      >
-                        {tool.badge}
-                      </span>
-                    )}
-                  </div>
-
-                  <h4 className="text-lg font-bold text-slate-900 group-hover:text-blue-900 transition-colors mb-1.5">
-                    {tool.title}
-                  </h4>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {tool.subtitle}
-                  </p>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-amber-800 group-hover:text-amber-950">
-                  <span>Preview {tool.title.replace(' (DEMO ONLY)', '')}</span>
                   <span className="group-hover:translate-x-1 transition-transform">➔</span>
                 </div>
               </Link>

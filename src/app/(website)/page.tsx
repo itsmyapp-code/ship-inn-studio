@@ -3,11 +3,16 @@ import HeroCarousel from '@/components/HeroCarousel'
 import NewsletterSignup from '@/components/NewsletterSignup'
 import SmartImage from '@/components/SmartImage'
 import ChristmasCTAButton from '@/components/ChristmasCTAButton'
+import TestimonialCarousel from '@/components/testimonials/TestimonialCarousel'
 import { getPageData } from '@/lib/outstatic'
+import { getPublishedTestimonialsWithGoogle } from '@/lib/testimonials'
 import { TrackedFeatureCard, TrackedHeroButton } from '@/components/TrackedContactLinks'
+
+export const revalidate = 3600
 
 export default async function HomePage() {
   const pageData = getPageData('home')
+  const { testimonials } = await getPublishedTestimonialsWithGoogle()
 
   // Hero images for carousel — fix Outstatic's double-slash paths
   const fixPath = (p: string) => p ? p.replace(/^\/\//, '/') : ''
@@ -169,6 +174,8 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Live Guest Testimonials & Reviews Carousel (TripAdvisor, Google & Direct Guest Reviews) */}
+      <TestimonialCarousel testimonials={testimonials} />
 
       {/* Call to Action */}
       <section className="relative py-20 bg-gradient-to-br from-slate-900 via-ship-blue-900 to-slate-950 text-white overflow-hidden">

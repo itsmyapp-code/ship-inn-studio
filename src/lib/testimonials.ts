@@ -6,6 +6,8 @@ import { Outstatic } from 'outstatic'
 
 export * from './testimonials-types'
 import { Testimonial, StayType } from './testimonials-types'
+import { fetchGooglePlaceReviews, GoogleReviewsSummary } from './googleReviews'
+import { fetchTripAdvisorReviews } from './tripadvisorReviews'
 
 const TESTIMONIALS_FILE = path.join(process.cwd(), 'content', 'testimonials.json')
 
@@ -138,6 +140,44 @@ export async function getTestimonials(filter?: {
   return filtered.sort((a, b) => {
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   })
+}
+
+/**
+ * Returns published local/direct reviews merged with live Google Places & TripAdvisor Content API reviews
+ * (both cached 24h on the server). Deduplicates by author name + first 40 chars of text.
+ */
+export async function getPublishedTestimonialsWithGoogle(): Promise<{
+  testimonials: Testimonial[]
+  googleSummary: GoogleReviewsSummary
+}> {
+  const [localPublished, googleSummary, tripAdvisorReviews] = await Promise.all([
+    getTestimonials({ status: 'published' }),
+    fetchGooglePlaceReviews(),
+    fetchTripAdvisorReviews()
+  ])
+
+  const seen = new Set<string>()
+  const merged: Testimonial[] = []
+
+  const addUnique = (t: Testimonial) => {
+    const key = `${t.name.toLowerCase().trim()}::${(t.reviewText || t.content || '')
+      .toLowerCase()
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 40)}`
+    if (!seen.has(key)) {
+      seen.add(key)
+      merged.push(t)
+    }
+  }
+
+  localPublished.forEach(addUnique)
+  googleSummary.reviews.forEach(addUnique)
+  tripAdvisorReviews.forEach(addUnique)
+
+  merged.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+
+  return { testimonials: merged, googleSummary }
 }
 
 export function getTestimonialsSync(filter?: {
