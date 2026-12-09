@@ -87,11 +87,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}&v=play2${overlayVersion}`
     : isMultiPhoto
       ? `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}&v=collage${post.coverImages.length}`
-      : post.coverImage || DEFAULT_IMAGE
+      : post.coverImage
+        ? `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}&v=card`
+        : DEFAULT_IMAGE
 
-  if (imageUrl.startsWith('data:image') || imageUrl.toLowerCase().includes('.webp')) {
-    imageUrl = `https://www.theshipinnporlockweir.co.uk/api/demo-posh/image?id=${post.id}`
-  } else if (imageUrl.startsWith('/')) {
+  if (imageUrl.startsWith('/')) {
     imageUrl = `https://www.theshipinnporlockweir.co.uk${encodeURI(imageUrl)}`
   }
 

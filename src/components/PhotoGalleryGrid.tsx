@@ -46,11 +46,19 @@ export default function PhotoGalleryGrid({
           className={`relative w-full ${heightClass} bg-slate-950 flex items-center justify-center overflow-hidden cursor-pointer group`}
           aria-label={`View ${alt}`}
         >
+          {/* Soft blurred ambient backdrop so portrait posters & flyers frame cleanly without black bars */}
+          <img
+            src={cleanImages[0]}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-45 pointer-events-none"
+          />
           <img
             src={cleanImages[0]}
             alt={alt}
             loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            className="relative z-10 max-w-full max-h-full w-auto h-full object-contain group-hover:scale-[1.02] transition-transform duration-500 drop-shadow-lg"
           />
         </button>
       ) : count === 2 ? (

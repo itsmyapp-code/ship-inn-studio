@@ -251,7 +251,11 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
                     />
                   </div>
                 ) : photos.length > 0 ? (
-                  <PhotoGalleryGrid images={photos} alt={item.title} />
+                  <PhotoGalleryGrid
+                    images={photos}
+                    alt={item.title}
+                    heightClass={photos.length === 1 ? 'h-[400px] sm:h-[500px]' : 'h-72 sm:h-96'}
+                  />
                 ) : null}
 
                 {/* Body */}

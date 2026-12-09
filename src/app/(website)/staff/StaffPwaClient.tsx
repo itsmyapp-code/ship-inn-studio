@@ -189,7 +189,7 @@ export default function StaffPwaClient() {
     }
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
 
-    fetch('/api/demo-posh')
+    fetch(`/api/demo-posh?t=${Date.now()}`, { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (data.success && Array.isArray(data.items)) {
@@ -720,7 +720,11 @@ export default function StaffPwaClient() {
       if (!data.success) {
         throw new Error(data.error || 'Failed to delete')
       }
-      setPublishedItems((prev) => prev.filter((i) => i.id !== id))
+      if (Array.isArray(data.items)) {
+        setPublishedItems(data.items)
+      } else {
+        setPublishedItems((prev) => prev.filter((i) => i.id !== id))
+      }
     } catch (err: any) {
       alert('Delete failed: ' + err.message)
     } finally {

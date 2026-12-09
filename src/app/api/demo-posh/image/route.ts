@@ -405,6 +405,52 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(DEFAULT_IMAGE)
     }
 
+    // Framed 1200x630 OG card for single photos/posters so Facebook NEVER crops portrait flyers
+    if (searchParams.get('v') === 'card') {
+      try {
+        let srcBuf: Buffer | null = null
+        if (raw.startsWith('data:image')) {
+          const match = raw.match(/^data:([^;]+);base64,(.+)$/)
+          if (match) srcBuf = Buffer.from(match[2], 'base64')
+        } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
+          const fetchRes = await fetch(raw, { cache: 'no-store' })
+          if (fetchRes.ok) srcBuf = Buffer.from(await fetchRes.arrayBuffer())
+        }
+
+        if (srcBuf) {
+          const sharpMod = await import('sharp')
+          const sharpFn = sharpMod.default || (sharpMod as any)
+          const backdrop = await sharpFn(srcBuf)
+            .rotate()
+            .resize(1200, 630, { fit: 'cover' })
+            .blur(26)
+            .modulate({ brightness: 0.42 })
+            .toBuffer()
+
+          const foreground = await sharpFn(srcBuf)
+            .rotate()
+            .resize(1200, 630, { fit: 'inside' })
+            .toBuffer()
+
+          const framedJpeg = await sharpFn(backdrop)
+            .composite([{ input: foreground, gravity: 'centre' }])
+            .jpeg({ quality: 84, mozjpeg: true })
+            .toBuffer()
+
+          return new NextResponse(new Uint8Array(framedJpeg), {
+            status: 200,
+            headers: {
+              'Content-Type': 'image/jpeg',
+              'Content-Length': String(framedJpeg.length),
+              'Cache-Control': cacheHeader,
+            },
+          })
+        }
+      } catch (cardErr) {
+        console.warn('OG v=card composite error, falling back:', cardErr)
+      }
+    }
+
     // Base64 extracted video thumbnail or photo data URL
     if (raw.startsWith('data:image')) {
       const match = raw.match(/^data:([^;]+);base64,(.+)$/)
