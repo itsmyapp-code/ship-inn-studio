@@ -486,11 +486,11 @@ async function generateStaffManual() {
               ['Menus Manager', '/admin/menus', { text: 'LIVE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Updates the live Food & Drink PDF menus on /food-drink.'],
               ['Gallery Manager', '/admin/gallery', { text: 'LIVE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Uploads & organises photos on the live /gallery page.'],
               ['Outstatic CMS', '/outstatic', { text: 'LIVE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Edits live website pages, News articles & Events.'],
-              ['Create Post (Staff App)', '/staff', { text: 'DEMO ONLY', bg: AMBER_BG, color: BRAND_GOLD, bold: true }, 'Updates ONLY the private POSH preview feed (/demo-posh-7924).'],
-              ['Guest Testimonials', '/admin/testimonials', { text: 'DEMO ONLY', bg: AMBER_BG, color: BRAND_GOLD, bold: true }, 'Updates ONLY the private reviews preview (/demo-testimonials-7924).'],
-              ['ShipWreck Festival 2027', '/demo-shipwreck-7924', { text: 'DEMO ONLY', bg: AMBER_BG, color: BRAND_GOLD, bold: true }, 'Updates ONLY the private ShipWreck preview page & live PDF.'],
-              ['Email Campaign Studio', '/admin/campaigns', { text: 'DEMO ONLY', bg: AMBER_BG, color: BRAND_GOLD, bold: true }, '12 branded templates (incl. Ship’s Log), Photo Gallery, Rich Text & Resend Test Emails.'],
-              ['Gift Vouchers & Bar QR', '/demo-vouchers-7924', { text: 'DEMO ONLY', bg: AMBER_BG, color: BRAND_GOLD, bold: true }, 'Online banknote vouchers, Bar QR Scanner, Walk-in Sales & VAT/PDF/CSV accounts.']
+              ['Create Post (Staff App)', '/staff', { text: 'LIVE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Publishes live News, Events, Photo Reels & Menu PDFs straight to /news-events.'],
+              ['Guest Testimonials', '/admin/testimonials', { text: 'LIVE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, 'Moderates /review, Google & TripAdvisor reviews for Homepage & /reviews.'],
+              ['Email Campaign Studio', '/admin/campaigns', { text: 'LIVE', bg: GREEN_BG, color: GREEN_DARK, bold: true }, '12 branded templates (incl. Ship’s Log), Photo Gallery, Test & Live Broadcasts.'],
+              ['ShipWreck Festival 2027', '/demo-shipwreck-7924', { text: 'SCHEDULED', bg: AMBER_BG, color: BRAND_GOLD, bold: true }, 'Dedicated June 2027 festival hub & live printable A4 timetable PDF.'],
+              ['Gift Vouchers & Bar QR', '/demo-vouchers-7924', { text: 'DEMO ONLY', bg: AMBER_BG, color: BRAND_GOLD, bold: true }, 'Optional future module: online banknote vouchers, Bar QR Scanner & VAT reports.']
             ],
             [24, 22, 15, 39]
           ),
@@ -586,14 +586,14 @@ async function generateStaffManual() {
           new Paragraph({ children: [new PageBreak()] }),
 
           // =====================================================================
-          // SECTION 5: CREATE POST / STAFF PUBLISHER (DEMO ONLY)
+          // SECTION 5: CREATE POST / STAFF PUBLISHER (LIVE SITE)
           // =====================================================================
-          createChapterHeader(5, 'Create Post — Staff Mobile Publisher (/staff)', 'DEMO ONLY', true),
+          createChapterHeader(5, 'Create Post — Staff Mobile Publisher (/staff)', 'LIVE SITE', false),
           sp(140),
           createCallout(
-            'DEMO ONLY — Private POSH Preview Feed',
-            'Posts created in /staff currently publish ONLY to the private client preview page (/demo-posh-7924). They do NOT change the live public /news-events page until you approve going live with the POSH upgrade.',
-            true
+            'LIVE SITE — Publishes Directly to /news-events',
+            'Posts created in /staff publish immediately to the live public News & Events page (www.theshipinnporlockweir.co.uk/news-events) with automatic uncropped poster framing on both the website and Facebook.',
+            false
           ),
           sp(100),
           createP(
@@ -610,21 +610,21 @@ async function generateStaffManual() {
           new Paragraph({ children: [new PageBreak()] }),
 
           // =====================================================================
-          // SECTION 6: GUEST TESTIMONIALS (DEMO ONLY)
+          // SECTION 6: GUEST TESTIMONIALS (LIVE SITE)
           // =====================================================================
-          createChapterHeader(6, 'Guest Testimonials Manager', 'DEMO ONLY', true),
+          createChapterHeader(6, 'Guest Testimonials Manager', 'LIVE SITE', false),
           sp(140),
           createCallout(
-            'DEMO ONLY — Not Shown on Live Website',
-            'Guest Testimonials is currently in DEMO ONLY mode. Approving, adding, or editing reviews here updates ONLY the private preview page (/demo-testimonials-7924). Nothing appears on the live homepage until you decide to turn Testimonials on.',
-            true
+            'LIVE SITE — Homepage Carousel, /reviews & Automatic Google/TripAdvisor Sync',
+            'Approved reviews publish straight to your Homepage carousel and /reviews page with verified Google, TripAdvisor & Direct Guest source badges. Nothing goes live until staff click Approve.',
+            false
           ),
           sp(100),
-          createStep(1, 'Open Guest Testimonials', 'From the Admin Hub, tap "Guest Testimonials (DEMO ONLY)".'),
-          createStep(2, 'Review Pending Submissions', 'New guest reviews submitted via the review form appear under "Pending Approval" so nothing goes public without your approval.'),
-          createStep(3, 'Approve, Edit, or Archive', 'Click Approve to display a review on the demo carousel, Edit to fix typos, or Archive/Delete to hide it.'),
-          createStep(4, 'Add a Review Manually', 'Click the blue "+ Add Review" button to copy across great quotes from Google Reviews or TripAdvisor.'),
-          createStep(5, 'Preview the Demo', 'Click "View Demo Page ↗" in the top amber banner to see how approved reviews look.'),
+          createStep(1, 'Open Guest Testimonials', 'From the Admin Hub, tap "Guest Testimonials". The page automatically checks Google & TripAdvisor for any new 4★–5★ reviews (or tap "🔄 Sync Google & TripAdvisor" anytime).'),
+          createStep(2, 'Review Pending Submissions', 'Direct guest reviews from /review (complete with required private email, Resend Newsletter opt-in & automatic branded Thank-You email) plus newly synced Google & TripAdvisor reviews land in "Pending Approval".'),
+          createStep(3, 'Approve, Edit, or Archive', 'Click Approve to publish live to the Homepage & /reviews, Edit to fix typos or set the Visit Category, or Archive to hide permanently (archived Google/TripAdvisor reviews never re-import).'),
+          createStep(4, 'Add a Review Manually', 'Click "+ Add Review" anytime to add in-person or email compliments.'),
+          createStep(5, 'View Live Page', 'Click "View Live Reviews ↗" in the top green banner to check /reviews.'),
           sp(100),
           ...shot06,
 
@@ -653,14 +653,14 @@ async function generateStaffManual() {
           new Paragraph({ children: [new PageBreak()] }),
 
           // =====================================================================
-          // SECTION 8: EMAIL CAMPAIGN STUDIO (DEMO ONLY)
+          // SECTION 8: EMAIL CAMPAIGN STUDIO (LIVE SITE)
           // =====================================================================
-          createChapterHeader(8, 'Email Campaign Studio (/admin/campaigns)', 'DEMO ONLY', true),
+          createChapterHeader(8, 'Email Campaign Studio (/admin/campaigns)', 'LIVE SITE', false),
           sp(140),
           createCallout(
-            'DEMO ONLY — Safe Test Emails Enabled (Live Broadcasts Locked Until Commissioned)',
-            'The Email Campaign Studio (/admin/campaigns) is powered by Resend with your verified hello@theshipinnporlockweir.co.uk domain. While in DEMO ONLY mode, you can design emails, upload photos, and send real Test Emails to your own inbox as often as you like — live broadcasting to all subscribers is safely locked until commissioned.',
-            true
+            'LIVE SITE — Live Resend Broadcasts Enabled (Always Send a Test Email First)',
+            'The Email Campaign Studio (/admin/campaigns) is live and connected to your verified hello@theshipinnporlockweir.co.uk domain and live subscriber list in Resend. Always send an instant Test Email to yourself first before sending or scheduling a live broadcast.',
+            false
           ),
           sp(100),
           createP(
@@ -670,8 +670,8 @@ async function generateStaffManual() {
           createStep(2, 'Choose from 12 Branded Templates', 'Pick from 12 pre-styled templates including 📜 Ship’s Log (vintage aged parchment logbook), Blank Clean, 🎄 Christmas, 🎸 ShipWreck, 📅 What’s On, ⚓ Pub News, and seasonal themes. Your Ship Inn crest, colours, and footer are applied automatically.'),
           createStep(3, 'Hero Banner & Extra Photo Gallery', 'Upload a hero photo from phone or PC (automatically rotated & converted to crisp Outlook-compatible JPEG), pick the Hero Banner Size (Small, Medium, Large, or Full), and optionally add up to 6 Extra Gallery Photos with headings, descriptions & layout choices (Text Next to Photo, 2-Col Under, or Full-Width Under).'),
           createStep(4, 'Format Text, Eyebrow & Buttons', 'Use the Rich Text Formatting Toolbar (Bold, Italic, Underline, H2 Heading, Bullet List, Font Size, Font Style & Alignment), customise the Top Eyebrow Line, edit the primary button & optional Second Button, and click "Save Draft" anytime to resume later.'),
-          createStep(5, 'Send an Instant Test Email', 'Check both Desktop and Mobile live inbox previews on the right, enter your own email address under "Send Instant Test Email", and tap "Send Test" to verify it in Outlook, Gmail, or Apple Mail.'),
-          createStep(6, 'Send Now or Schedule for Later (When Live)', 'Once commissioned, tap "Send Broadcast" to email all subscribers immediately, or tick "Schedule for a future date & time" to queue the mailshot automatically for any future date and time.'),
+          createStep(5, 'Mandatory 3-Step Safety Check Before Live Sending', 'For safety, live broadcasting stays locked until you: (1) send an instant Test Email to yourself for the exact current version, (2) tick the green box confirming it looks great in your inbox, and (3) tap Send Broadcast / Schedule and confirm the final popup. Any edit resets the check so typos can never slip out.'),
+          createStep(6, 'Send Now or Schedule for Later', 'Once approved, tap "Send Broadcast" to email your live subscriber list immediately, or tick "Schedule for a specific date & time" to queue the mailshot automatically (e.g. Friday 9am for Sunday Roasts).'),
           sp(100),
           ...shot08,
           ...shot09,

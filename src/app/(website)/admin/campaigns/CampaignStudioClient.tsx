@@ -61,6 +61,8 @@ export default function CampaignStudioClient() {
   const [testEmail, setTestEmail] = useState('')
   const [sendingTest, setSendingTest] = useState(false)
   const [sendingBroadcast, setSendingBroadcast] = useState(false)
+  const [lastTestedDraftSig, setLastTestedDraftSig] = useState<string | null>(null)
+  const [testApprovedByStaff, setTestApprovedByStaff] = useState(false)
   const [syncingContacts, setSyncingContacts] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
   const [uploadingGallery, setUploadingGallery] = useState(false)
@@ -395,7 +397,12 @@ export default function CampaignStudioClient() {
       })
       const data = await res.json()
       if (res.ok && data.success) {
-        setFeedback({ type: 'success', text: data.message })
+        setLastTestedDraftSig(JSON.stringify(draft))
+        setTestApprovedByStaff(false)
+        setFeedback({
+          type: 'success',
+          text: `${data.message} — Please check your inbox, then tick the confirmation box below to unlock live sending.`
+        })
       } else {
         setFeedback({ type: 'error', text: data.error || 'Could not send test email.' })
       }
@@ -407,6 +414,21 @@ export default function CampaignStudioClient() {
   }
 
   const handleSendBroadcast = async () => {
+    const currentSig = JSON.stringify(draft)
+    if (lastTestedDraftSig !== currentSig) {
+      setFeedback({
+        type: 'error',
+        text: 'Please send a Test Email to yourself first (any edits require a fresh test email before broadcasting).'
+      })
+      return
+    }
+    if (!testApprovedByStaff) {
+      setFeedback({
+        type: 'error',
+        text: 'Please tick the box confirming you have checked the Test Email in your inbox and it looks good.'
+      })
+      return
+    }
     const countLabel = status?.subscriberCount ? `${status.subscriberCount} subscribers` : 'all subscribers'
     if (useSchedule && !scheduledAt) {
       setFeedback({ type: 'error', text: 'Please pick a future date & time for the scheduled send.' })
@@ -417,7 +439,7 @@ export default function CampaignStudioClient() {
       : 'right now'
     if (
       !window.confirm(
-        `Queue "${draft.subject}" to ${countLabel} (${whenText})? This will deliver a real email to everyone in your Resend Audience.`
+        `FINAL CONFIRMATION: Send "${draft.subject}" to ALL ${countLabel} (${whenText})? This will deliver a real email to everyone in your Resend Audience.`
       )
     ) {
       return
@@ -438,7 +460,12 @@ export default function CampaignStudioClient() {
       })
       const data = await res.json()
       if (res.ok && data.success) {
-        setFeedback({ type: 'success', text: data.message })
+        setLastTestedDraftSig(JSON.stringify(draft))
+        setTestApprovedByStaff(false)
+        setFeedback({
+          type: 'success',
+          text: `${data.message} — Please check your inbox, then tick the confirmation box below to unlock live sending.`
+        })
       } else {
         setFeedback({ type: 'error', text: data.error || 'Could not send broadcast.' })
       }
@@ -479,21 +506,21 @@ export default function CampaignStudioClient() {
 
   return (
     <div className="min-h-screen bg-slate-100 font-sans text-slate-800 pb-16 overflow-x-hidden">
-      {/* DEMO ONLY Banner */}
-      <div className="bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-500 text-slate-950 px-4 py-2.5 border-b border-amber-600">
+      {/* Live Site Status Banner */}
+      <div className="bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-700 text-white px-4 py-2.5 border-b border-emerald-800">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <div className="flex items-center gap-2">
-            <span className="bg-slate-950 text-amber-300 font-extrabold px-2.5 py-0.5 rounded text-[11px] uppercase tracking-wider">
-              DEMO ONLY
+            <span className="bg-white text-emerald-900 font-extrabold px-2.5 py-0.5 rounded text-[11px] uppercase tracking-wider">
+              LIVE SITE
             </span>
-            <span className="font-bold">
-              In-House Branded Email Generator (Resend) — Send safe test emails to your own inbox!
+            <span className="font-semibold">
+              In-House Branded Email Campaign Studio (Resend) — Always send a Test Email first before live broadcasting.
             </span>
           </div>
           {status && (
-            <span className="bg-slate-950/90 text-white text-xs font-semibold px-3 py-1 rounded-lg">
+            <span className="bg-slate-950/35 text-white border border-white/20 text-xs font-semibold px-3 py-1 rounded-lg">
               {status.configured
-                ? `Resend Connected • ${status.subscriberCount} Subscribers${status.domainVerified ? ` • ${status.domainName} Verified` : ' • Test Mode (Verify Domain for Broadcasts)'}`
+                ? `Resend Live • ${status.subscriberCount} Subscribers${status.domainVerified ? ` • ${status.domainName} Verified` : ' • Verify Domain for Broadcasts'}`
                 : 'RESEND_API_KEY not found in Vercel'}
             </span>
           )}
@@ -1261,48 +1288,33 @@ export default function CampaignStudioClient() {
               </div>
             </div>
 
-            {/* Optional Capped Promo Campaign Voucher Attachment */}
-            <div className="bg-amber-50/80 border-2 border-amber-300 rounded-2xl p-3.5 space-y-3">
-              <label className="flex items-center justify-between gap-2 cursor-pointer">
+            {/* Optional Capped Promo Campaign Voucher Attachment (Greyed out until Proposal 06 Gift Vouchers is commissioned) */}
+            <div
+              className="bg-slate-100 border-2 border-slate-200 rounded-2xl p-3.5 space-y-1.5 opacity-65 select-none"
+              title="Available with the Online Gift Vouchers & Bar QR module"
+            >
+              <label className="flex items-center justify-between gap-2 cursor-not-allowed">
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
-                    checked={Boolean(draft.promoVoucher?.enabled)}
-                    onChange={(e) => {
-                      const checked = e.target.checked
-                      setDraft({
-                        ...draft,
-                        promoVoucher: checked
-                          ? draft.promoVoucher
-                            ? { ...draft.promoVoucher, enabled: true }
-                            : {
-                              enabled: true,
-                              mode: 'single_use',
-                              code: 'PROMO-XMAS-5GBP',
-                              campaignName: 'Christmas Warm-Up 2026',
-                              amount: 5,
-                              maxRedemptions: 50,
-                              expiresDateIso: '2027-02-28',
-                              conditionText:
-                                'Tap below to claim your personal £5.00 QR voucher to scan at the bar on Food, Drink or Accommodation.'
-                            }
-                          : draft.promoVoucher
-                            ? { ...draft.promoVoucher, enabled: false }
-                            : undefined
-                      })
-                    }}
-                    className="w-4 h-4 accent-amber-600"
+                    disabled
+                    checked={false}
+                    onChange={() => {}}
+                    className="w-4 h-4 accent-slate-400 cursor-not-allowed"
                   />
-                  <span className="text-xs font-extrabold text-amber-950">
+                  <span className="text-xs font-extrabold text-slate-500">
                     🎟️ Attach Capped Promo Voucher (Scannable QR at Bar)
                   </span>
                 </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-200 text-amber-950">
-                  {draft.promoVoucher?.mode === 'single_use' ? '1-Use Per Person' : 'Shared QR'}
+                <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600 shrink-0">
+                  🔒 Optional Add-On
                 </span>
               </label>
+              <p className="text-[11px] text-slate-500 pl-6">
+                Available with the Online Gift Vouchers &amp; Bar QR Scanner module.
+              </p>
 
-              {draft.promoVoucher?.enabled && (
+              {draft.promoVoucher?.enabled && Boolean(0) && (
                 <div className="space-y-2.5 pt-2 border-t border-amber-200">
                   {/* Mode Switcher: Strictly 1-Use Per Subscriber vs Shared Capped QR */}
                   <div className="grid grid-cols-2 gap-2">
@@ -1516,6 +1528,42 @@ export default function CampaignStudioClient() {
                 )}
               </div>
 
+              {/* Mandatory 2-Step Pre-Send Safety Check */}
+              {(() => {
+                const isTested = lastTestedDraftSig === JSON.stringify(draft)
+                return (
+                  <div
+                    className={`rounded-2xl p-3 border text-xs space-y-2 ${
+                      isTested
+                        ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
+                        : 'bg-amber-50 border-amber-300 text-amber-950'
+                    }`}
+                  >
+                    <div className="font-extrabold flex items-center gap-1.5">
+                      <span>{isTested ? '✅' : '🔒'}</span>
+                      <span>
+                        {isTested
+                          ? 'Step 1 Complete: Test Email sent for this version.'
+                          : 'Step 1 Required: Send a Test Email to yourself above before broadcasting.'}
+                      </span>
+                    </div>
+                    {isTested && (
+                      <label className="flex items-start gap-2 cursor-pointer pt-1">
+                        <input
+                          type="checkbox"
+                          checked={testApprovedByStaff}
+                          onChange={(e) => setTestApprovedByStaff(e.target.checked)}
+                          className="mt-0.5 accent-emerald-700 w-4 h-4 shrink-0"
+                        />
+                        <span className="font-semibold leading-snug">
+                          Step 2: I have checked the Test Email in my inbox and confirm it looks great and is ready to send to all subscribers.
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                )
+              })()}
+
               <button
                 type="button"
                 disabled={
@@ -1523,20 +1571,26 @@ export default function CampaignStudioClient() {
                   !status?.broadcastsEnabled ||
                   !status?.domainVerified ||
                   !status?.hasAudience ||
-                  (status?.subscriberCount || 0) === 0
+                  (status?.subscriberCount || 0) === 0 ||
+                  lastTestedDraftSig !== JSON.stringify(draft) ||
+                  !testApprovedByStaff
                 }
                 onClick={handleSendBroadcast}
                 className="w-full py-3 px-4 bg-slate-900 hover:bg-blue-900 text-white font-bold rounded-2xl text-xs sm:text-sm transition cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 {!status?.broadcastsEnabled
-                  ? `🔒 Live Broadcasts Locked (DEMO ONLY — ${status?.subscriberCount || 0} Subscribers Ready)`
+                  ? `🔒 Live Broadcasts Paused (${status?.subscriberCount || 0} Subscribers Ready)`
                   : sendingBroadcast
                     ? 'Queueing Broadcast...'
-                    : status?.domainVerified
-                      ? useSchedule
-                        ? `⏰ Schedule Broadcast to ${status.subscriberCount} Subscribers`
-                        : `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`
-                      : '🔒 Verify Domain in Resend to Unlock Full Broadcasts'}
+                    : !status?.domainVerified
+                      ? '🔒 Verify Domain in Resend to Unlock Full Broadcasts'
+                      : lastTestedDraftSig !== JSON.stringify(draft)
+                        ? '🔒 Send a Test Email First to Unlock Broadcast'
+                        : !testApprovedByStaff
+                          ? '🔒 Tick Confirmation Box Above to Unlock Broadcast'
+                          : useSchedule
+                            ? `⏰ Schedule Broadcast to ${status.subscriberCount} Subscribers`
+                            : `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`}
               </button>
             </div>
           </div>

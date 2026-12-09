@@ -183,9 +183,9 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
           'Read each submission, fix any minor typos with Edit if needed, and click Approve to publish it directly to the Homepage carousel and /reviews.'
       },
       {
-        heading: '3. Sync Google & TripAdvisor into Pending Approval',
+        heading: '3. Auto-Sync & 1-Click Sync Google & TripAdvisor',
         detail:
-          'Tap "🔄 Sync Google & TripAdvisor" to pull the latest 4★–5★ Google and TripAdvisor reviews directly into Pending Approval (nothing goes live until you click Approve, and archived reviews never re-import). You can also tap "+ Add Review" anytime.'
+          'This page automatically checks Google & TripAdvisor for new 4★–5★ reviews when opened (or tap "🔄 Sync Google & TripAdvisor" anytime). Brand-new reviews land in Pending Approval — nothing goes live until you click Approve, and archived reviews never re-import.'
       },
       {
         heading: '4. View Live Reviews',
@@ -233,8 +233,8 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
   },
   campaigns: {
     title: 'Email Campaign Studio (Resend) — Help Guide',
-    badge: 'DEMO ONLY',
-    isDemo: true,
+    badge: 'LIVE SITE',
+    isDemo: false,
     summary:
       'Create, save, test, and schedule branded Ship Inn emails from hello@theshipinnporlockweir.co.uk in 60 seconds — with up to 1,000 subscribers & unlimited broadcasts free on Resend (£0/month).',
     steps: [
@@ -254,18 +254,18 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
           'Use "💾 Save Draft" and "📁 Saved Drafts" in the top bar to save work-in-progress emails across PC & phone, or duplicate a past campaign in 1 click.'
       },
       {
-        heading: '4. Optional Capped Promo Voucher QR',
+        heading: '4. Optional Capped Promo Voucher QR (Optional Add-On)',
         detail:
-          'Tick "🎟️ Attach Capped Promo Voucher" to embed either a Strictly 1-Use Per Subscriber Claim Link (emails each subscriber a unique personal QR!) or a Shared Capped QR code.'
+          'Greyed out until the Online Gift Vouchers & Bar QR Scanner module is enabled — unlocks automatically if commissioned in the future.'
       },
       {
-        heading: '5. Send Test Email → Broadcast or Schedule',
+        heading: '5. Mandatory Test Email → Tick Approval → Final Confirm',
         detail:
-          'Always send a Test Email to yourself first. Once commissioned, live broadcasts can be sent immediately or scheduled for any future date & time — with Open/Click tracking via links.theshipinnporlockweir.co.uk.'
+          'For safety, live broadcasting stays locked until you: (1) send a Test Email to yourself for the current version, (2) tick the box confirming it looks great in your inbox, and (3) press Send/Schedule and confirm the final popup. Any edit resets the check so typos can never slip out.'
       }
     ],
     tips: [
-      'DEMO ONLY: Test Emails work freely right now; live broadcasting to all subscribers stays safely locked until commissioned.',
+      'LIVE SITE: Broadcasts send directly to your verified Ship Inn subscriber list in Resend — always send a quick Test Email first.',
       'All Ship Inn website links automatically include UTM tags for Google Analytics tracking.'
     ]
   },

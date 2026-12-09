@@ -96,7 +96,7 @@ export async function GET() {
     }
   }
 
-  const broadcastsEnabled = process.env.ENABLE_LIVE_BROADCASTS === 'true'
+  const broadcastsEnabled = process.env.ENABLE_LIVE_BROADCASTS !== 'false'
 
   return NextResponse.json({
     configured: true,
@@ -262,14 +262,14 @@ export async function POST(request: Request) {
       })
     }
 
-    // 2. Send Live Broadcast to Audience (STRICTLY locked until ENABLE_LIVE_BROADCASTS=true in Vercel)
+    // 2. Send Live Broadcast to Audience (live unless explicitly disabled via ENABLE_LIVE_BROADCASTS=false)
     if (action === 'broadcast') {
-      if (process.env.ENABLE_LIVE_BROADCASTS !== 'true') {
+      if (process.env.ENABLE_LIVE_BROADCASTS === 'false') {
         return NextResponse.json(
           {
             success: false,
             error:
-              'Live audience broadcasts are locked in DEMO ONLY mode until commissioned. You can still send test emails freely!'
+              'Live audience broadcasts are currently paused via environment configuration. You can still send test emails freely.'
           },
           { status: 403 }
         )

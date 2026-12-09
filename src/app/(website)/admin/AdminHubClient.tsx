@@ -197,12 +197,12 @@ export default function AdminHubClient() {
     },
     {
       title: 'Email Campaigns',
-      subtitle: '60-second branded email studio powered by Resend (Ship’s Log, seasonal templates & scheduled sends).',
+      subtitle: '60-second branded email studio powered by Resend (Ship’s Log, seasonal templates & live scheduled broadcasts).',
       href: '/admin/campaigns',
       icon: '📧',
-      badge: 'Phase 1',
-      badgeColor: 'bg-blue-50 text-blue-800 border-blue-200',
-      accent: 'hover:border-blue-400'
+      badge: 'Live Site',
+      badgeColor: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      accent: 'hover:border-emerald-400'
     },
     {
       title: 'ShipWreck Festival 2027',

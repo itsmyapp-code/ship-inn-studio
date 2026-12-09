@@ -51,6 +51,7 @@ export default function AdminTestimonialsPage() {
   // Deleting & External Sync state
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [isSyncingExternal, setIsSyncingExternal] = useState(false)
+  const [hasAutoSynced, setHasAutoSynced] = useState(false)
   const [isLockHovered, setIsLockHovered] = useState(false)
 
   const handleSyncExternal = async () => {
@@ -134,6 +135,24 @@ export default function AdminTestimonialsPage() {
       fetchItems()
     }
   }, [activeTab, isAuthenticated])
+
+  // Auto-check Google & TripAdvisor once per visit when Admin Testimonials opens (only commits if new reviews exist)
+  useEffect(() => {
+    if (!isAuthenticated || hasAutoSynced) return
+    setHasAutoSynced(true)
+    fetch('/api/testimonials/sync-external', { method: 'POST' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.success && data.added > 0) {
+          setActionMessage({
+            type: 'success',
+            text: `Auto-imported ${data.added} new review${data.added === 1 ? '' : 's'} into Pending Approval (${data.googleAdded} Google, ${data.tripAdvisorAdded} TripAdvisor).`
+          })
+          fetchItems()
+        }
+      })
+      .catch(() => {})
+  }, [isAuthenticated, hasAutoSynced])
 
   const handlePasscodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
