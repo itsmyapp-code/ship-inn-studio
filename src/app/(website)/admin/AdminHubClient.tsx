@@ -279,16 +279,33 @@ export default function AdminHubClient() {
 
       {/* Main Hub Content */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10">
-        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs mb-8">
-          <span className="text-xs font-bold uppercase tracking-widest text-amber-700 block mb-1">
-            All Management Tools in One Place
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900">
-            Welcome to The Ship Inn Admin Hub
-          </h2>
-          <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
-            Choose a tool below to update your website. Every tool includes an <strong>Admin Home</strong> button in the top bar to bring you right back here — and signing in here unlocks everything automatically.
-          </p>
+        <div className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 shadow-xs mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-amber-700 block mb-1">
+              All Management Tools in One Place
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-serif font-bold text-slate-900">
+              Welcome to The Ship Inn Admin Hub
+            </h2>
+            <p className="text-sm text-slate-600 mt-2 max-w-2xl leading-relaxed">
+              Choose a tool below to update your website. Every tool includes an <strong>Admin Home</strong> button in the top bar to bring you right back here — and signing in here unlocks everything automatically.
+            </p>
+          </div>
+
+          <div className="shrink-0 flex flex-col items-start lg:items-end gap-2">
+            <a
+              href="/proposals-dec-2026/The_Ship_Inn_Staff_User_Manual_2026.pdf"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-2xl bg-slate-900 hover:bg-blue-900 text-amber-300 font-extrabold text-xs sm:text-sm shadow-sm hover:shadow-md transition"
+            >
+              <span className="text-lg leading-none">📘</span>
+              <span>2026 Staff User Manual (PDF) ↗</span>
+            </a>
+            <span className="text-[11px] text-slate-500 font-medium">
+              Plus built-in <strong>❓ Help</strong> guides inside every screen
+            </span>
+          </div>
         </div>
 
         {/* Section 1: Live Website Tools */}
