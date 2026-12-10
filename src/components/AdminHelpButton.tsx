@@ -173,9 +173,9 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       'Moderate guest reviews submitted via your table-side QR code (/review) and add standout quotes from Google or TripAdvisor. Approved reviews publish straight to your Homepage carousel and /reviews page (alongside automatic live Google Reviews).',
     steps: [
       {
-        heading: '1. Check Pending Submissions',
+        heading: '1. Check Pending Submissions & Auto Thank-You Email',
         detail:
-          'When guests scan your A5 Table QR Card (/review) and submit a 1–5 star rating with photos and their private email address, it lands here as "Pending Review" (hidden until approved). Guests who tick the Newsletter opt-in are added automatically to Resend.'
+          'When guests scan your A5 Table QR Card (/review) and submit a 1–5 star rating with photos and their private email address, it lands here as "Pending Review" (hidden until approved) and automatically sends the guest a branded Ship Inn Thank-You email. Guests who tick the Newsletter opt-in (and optional "I’m a Local" toggle) are added automatically to Resend without duplicates.'
       },
       {
         heading: '2. Approve, Edit, or Delete',
@@ -239,33 +239,39 @@ const HELP_GUIDES: Record<AdminHelpTopic, HelpGuide> = {
       'Create, save, test, and schedule branded Ship Inn emails from hello@theshipinnporlockweir.co.uk in 60 seconds — with up to 1,000 subscribers & unlimited broadcasts free on Resend (£0/month).',
     steps: [
       {
-        heading: '1. Pick a Branded Template (Including Ship’s Log)',
+        heading: '1. Pick a Branded Template (Including Ship’s Log & Merry Christmas Video)',
         detail:
-          'Start with "📄 Blank Clean" (crisp white), "📜 Ship’s Log" (nautical blog/journal style on vintage aged parchment paper), "📅 What’s On", "⚓ Pub News", or choose from 8 Seasonal & Special Event templates in the dropdown.'
+          'Start with "📄 Blank Clean" (crisp white), "📜 Ship’s Log" (nautical blog/journal style on vintage aged parchment paper), "📅 What’s On", "⚓ Pub News", or choose from 9 Seasonal & Special Event templates in the dropdown (including the ready-to-send "🎬 Merry Christmas & Update Your Details (Video)" template).'
       },
       {
-        heading: '2. Banner Photo Size + Up to 6 Extra Gallery Photos (Any Template)',
+        heading: '2. Banner Photo or Video (MP4/MOV) + Extra Gallery Photos',
         detail:
-          'Tap "📷 Choose Photo from Phone or PC" for the main banner and adjust its size (Small, Medium, Large, or Full). Every template also supports "🖼️ Extra Photo Gallery" (up to 6 photos) with "▤ Text Next to Photo", "⊞ 2-Col (Text Under)", or "▬ Full-Width (Under)" layouts, plus Bold/Italic/Underline, Font Size & Font Style controls.'
+          'Tap "📷 Choose Photo" for a banner image or "🎬 Choose Video (MP4/MOV)" to upload a video — videos automatically generate an Outlook/Gmail-safe "WATCH VIDEO" thumbnail linked to our branded /watch video player page. Adjust banner size (Small, Medium, Large, or Full), add up to 6 Extra Gallery Photos, and style text with Bold/Italic/Underline, Font Size and Font Style controls.'
       },
       {
-        heading: '3. Save, Copy & Reuse Drafts',
+        heading: '3. Target All Subscribers or Locals Only',
+        detail:
+          'Choose between "🌍 All Subscribers" or "🏡 Locals Only" (guests who ticked "I’m a Local" on the website, /review, or /preferences) — ideal for short-notice midweek Food & Drink offers.'
+      },
+      {
+        heading: '4. Save, Copy & Reuse Drafts',
         detail:
           'Use "💾 Save Draft" and "📁 Saved Drafts" in the top bar to save work-in-progress emails across PC & phone, or duplicate a past campaign in 1 click.'
       },
       {
-        heading: '4. Optional Capped Promo Voucher QR (Optional Add-On)',
+        heading: '5. Optional Capped Promo Voucher QR (Optional Add-On)',
         detail:
           'Greyed out until the Online Gift Vouchers & Bar QR Scanner module is enabled — unlocks automatically if commissioned in the future.'
       },
       {
-        heading: '5. Mandatory Test Email → Tick Approval → Final Confirm',
+        heading: '6. Mandatory Test Email → Tick Approval → Final Confirm',
         detail:
-          'For safety, live broadcasting stays locked until you: (1) send a Test Email to yourself for the current version, (2) tick the box confirming it looks great in your inbox, and (3) press Send/Schedule and confirm the final popup. Any edit resets the check so typos can never slip out.'
+          'For safety, live broadcasting stays locked until you: (1) send a Test Email to yourself for the current version, (2) tick the box confirming it looks right in your inbox, and (3) press Send/Schedule and confirm the final popup. Any edit resets the check so typos can never slip out.'
       }
     ],
     tips: [
       'LIVE SITE: Broadcasts send directly to your verified Ship Inn subscriber list in Resend — always send a quick Test Email first.',
+      'Every email footer automatically includes "Update your details & preferences" (/preferences) and 1-click GDPR Unsubscribe.',
       'All Ship Inn website links automatically include UTM tags for Google Analytics tracking.'
     ]
   },
