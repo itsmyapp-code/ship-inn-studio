@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { checkRateLimit } from '@/lib/rateLimit'
-import { resolveResendConfig } from '@/lib/resend'
+import { resolveResendConfig, resolveLocalsSegmentId, addContactToResendSegment } from '@/lib/resend'
 import { buildUnsubscribeUrl } from '@/lib/unsubscribe'
 import {
   Testimonial,
@@ -28,6 +28,7 @@ export async function POST(request: Request) {
       name,
       email,
       marketingOptIn = false,
+      isLocal = false,
       location,
       rating,
       stayType,
@@ -166,55 +167,22 @@ export async function POST(request: Request) {
         }
 
         // 4b. If guest opted in and is not already actively subscribed, add/re-subscribe in Resend
-        if (Boolean(marketingOptIn) && !alreadyOnResend) {
-          let addedToSegment = false
-
-          if (resendAudienceId) {
-            const audRes = await fetch(`https://api.resend.com/audiences/${resendAudienceId}/contacts`, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${resendKey}`
-              },
-              body: JSON.stringify({
-                email: cleanEmail,
-                first_name: firstName || undefined,
-                last_name: lastName || undefined,
-                unsubscribed: false
-              })
+        if (Boolean(marketingOptIn)) {
+          if (!alreadyOnResend) {
+            addedToResend = await addContactToResendSegment(resendKey, resendAudienceId, {
+              email: cleanEmail,
+              firstName,
+              lastName
             })
-            if (audRes.ok) {
-              addedToSegment = true
-              addedToResend = true
-            }
           }
-
-          if (!addedToSegment) {
-            const contactRes = await fetch('https://api.resend.com/contacts', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${resendKey}`
-              },
-              body: JSON.stringify({
+          if (Boolean(isLocal)) {
+            const localsSegmentId = await resolveLocalsSegmentId(resendKey, true)
+            if (localsSegmentId) {
+              await addContactToResendSegment(resendKey, localsSegmentId, {
                 email: cleanEmail,
-                first_name: firstName || undefined,
-                last_name: lastName || undefined,
-                unsubscribed: false
+                firstName,
+                lastName
               })
-            })
-            if (contactRes.ok) {
-              addedToResend = true
-              if (resendAudienceId) {
-                const contactData = await contactRes.json().catch(() => null)
-                const contactId = contactData?.id
-                if (contactId) {
-                  await fetch(`https://api.resend.com/contacts/${contactId}/segments/${resendAudienceId}`, {
-                    method: 'POST',
-                    headers: { Authorization: `Bearer ${resendKey}` }
-                  }).catch(() => {})
-                }
-              }
             }
           }
         }
@@ -230,7 +198,7 @@ export async function POST(request: Request) {
         const newsletterNote = Boolean(marketingOptIn)
           ? alreadyOnResend
             ? `<p style="margin:14px 0 0;font-size:13px;color:#475569;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;">📬 Good news — you’re already subscribed to <strong>The Ship Inn, Porlock Weir – Newsletter</strong>, so you won’t miss our seasonal menus, Sunday roasts, or live music nights.</p>`
-            : `<p style="margin:14px 0 0;font-size:13px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;">📬 Welcome aboard <strong>The Ship Inn, Porlock Weir – Newsletter</strong>! We’ve added you to our mailing list for seasonal menus, harbour updates, and special events (you can unsubscribe in 1 click anytime).</p>`
+            : `<p style="margin:14px 0 0;font-size:13px;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px 14px;">📬 Welcome aboard <strong>The Ship Inn, Porlock Weir – Newsletter</strong>. We’ve added you to our mailing list for seasonal menus, harbour updates, and special events (you can unsubscribe in 1 click anytime).</p>`
           : ''
 
         const emailHtml = `<!DOCTYPE html>
@@ -244,7 +212,7 @@ export async function POST(request: Request) {
           <td align="center" style="background:#0a192f;padding:28px 24px;border-bottom:4px solid #d97706;">
             <img src="https://www.theshipinnporlockweir.co.uk/icons/ship-inn-email-logo.png" alt="The Ship Inn Porlock Weir" width="76" height="76" style="display:block;border-radius:50%;background:#ffffff;padding:6px;margin:0 auto 12px;" />
             <div style="font-size:11px;font-weight:bold;letter-spacing:2px;text-transform:uppercase;color:#fcd34d;">THE SHIP INN • PORLOCK WEIR</div>
-            <h1 style="margin:6px 0 0;font-family:Georgia,serif;font-size:24px;color:#ffffff;font-weight:bold;">Thank You for Your Review!</h1>
+            <h1 style="margin:6px 0 0;font-family:Georgia,serif;font-size:24px;color:#ffffff;font-weight:bold;">Thank You for Your Review</h1>
           </td>
         </tr>
         <tr>
@@ -261,7 +229,7 @@ export async function POST(request: Request) {
               </tr>
             </table>
             ${newsletterNote}
-            <p style="margin:18px 0 22px;">We hope to welcome you back by the fire (or out on the harbour wall!) very soon.</p>
+            <p style="margin:18px 0 22px;">We hope to welcome you back by the fire (or out on the harbour wall) very soon.</p>
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto;">
               <tr>
                 <td align="center" style="border-radius:10px;background:#0a192f;">
@@ -301,7 +269,7 @@ export async function POST(request: Request) {
             from: fromAddress,
             to: [cleanEmail],
             reply_to: 'hello@theshipinnporlockweir.co.uk',
-            subject: 'Thank you for reviewing The Ship Inn, Porlock Weir! ⚓',
+            subject: 'Thank you for reviewing The Ship Inn, Porlock Weir',
             headers: {
               'List-Unsubscribe': `<${unsubscribeUrl}>`,
               'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'

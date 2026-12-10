@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import Link from 'next/link'
+import { upload } from '@vercel/blob/client'
 import AdminHelpButton from '@/components/AdminHelpButton'
 import {
   CAMPAIGN_PRESETS,
@@ -24,18 +25,38 @@ interface ResendStatus {
   domainName?: string | null
   fromAddress: string
   subscriberCount: number
+  localsCount?: number
+  hasLocalsSegment?: boolean
   globalContactCount?: number
   broadcastsEnabled?: boolean
 }
 
-const HERO_PRESETS = [
+interface HeroPresetItem {
+  label: string
+  url: string
+  linkUrl?: string
+  caption?: string
+}
+
+const HERO_PRESETS: HeroPresetItem[] = [
+  {
+    label: '🎬 Merry Christmas Video',
+    url: 'https://www.theshipinnporlockweir.co.uk/videos/merry-christmas-video-thumb.jpg',
+    linkUrl:
+      'https://www.theshipinnporlockweir.co.uk/watch?v=%2Fvideos%2Fmerry-christmas-ship-inn.mp4&title=Merry%20Christmas%20from%20The%20Ship%20Inn&poster=%2Fvideos%2Fmerry-christmas-poster.jpg',
+    caption: 'Tap above to watch our festive video from Porlock Weir'
+  },
   {
     label: '🎄 Santa / Christmas',
-    url: 'https://www.theshipinnporlockweir.co.uk/videos/santa-poster.jpg'
+    url: 'https://www.theshipinnporlockweir.co.uk/videos/santa-poster.jpg',
+    linkUrl: 'https://www.theshipinnporlockweir.co.uk/christmas',
+    caption: 'Tap above to explore Christmas at The Ship Inn'
   },
   {
     label: '🎸 ShipWreck Play Video',
-    url: 'https://www.theshipinnporlockweir.co.uk/videos/shipwreck-email-hero.jpg'
+    url: 'https://www.theshipinnporlockweir.co.uk/videos/shipwreck-email-hero.jpg',
+    linkUrl: 'https://www.theshipinnporlockweir.co.uk/demo-shipwreck-7924',
+    caption: 'Tap above to watch the promo video'
   },
   {
     label: '🔥 Cosy Fireplace',
@@ -61,12 +82,15 @@ export default function CampaignStudioClient() {
   const [testEmail, setTestEmail] = useState('')
   const [sendingTest, setSendingTest] = useState(false)
   const [sendingBroadcast, setSendingBroadcast] = useState(false)
+  const [audienceTarget, setAudienceTarget] = useState<'all' | 'locals'>('all')
   const [lastTestedDraftSig, setLastTestedDraftSig] = useState<string | null>(null)
   const [testApprovedByStaff, setTestApprovedByStaff] = useState(false)
   const [syncingContacts, setSyncingContacts] = useState(false)
   const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadingVideo, setUploadingVideo] = useState(false)
   const [uploadingGallery, setUploadingGallery] = useState(false)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const videoInputRef = useRef<HTMLInputElement | null>(null)
   const galleryFileInputRef = useRef<HTMLInputElement | null>(null)
   const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null)
 
@@ -175,7 +199,7 @@ export default function CampaignStudioClient() {
         setDraft((prev) => ({ ...prev, heroImageUrl: data.url }))
         setFeedback({
           type: 'success',
-          text: 'Photo uploaded & optimised for Outlook, Gmail & Apple Mail!'
+          text: 'Photo uploaded and optimised for Outlook, Gmail and Apple Mail.'
         })
       } else {
         setFeedback({ type: 'error', text: data.error || 'Could not upload photo.' })
@@ -185,6 +209,191 @@ export default function CampaignStudioClient() {
     } finally {
       setUploadingImage(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  const extractVideoPosterWithPlayButton = (file: File): Promise<Blob | null> => {
+    return new Promise((resolve) => {
+      const video = document.createElement('video')
+      const objectUrl = URL.createObjectURL(file)
+      video.muted = true
+      video.playsInline = true
+      video.preload = 'auto'
+
+      let settled = false
+      const done = (blob: Blob | null) => {
+        if (settled) return
+        settled = true
+        URL.revokeObjectURL(objectUrl)
+        resolve(blob)
+      }
+
+      const timeoutId = window.setTimeout(() => done(null), 10000)
+
+      video.onloadeddata = () => {
+        const targetTime =
+          Number.isFinite(video.duration) && video.duration > 2 ? Math.min(1.5, video.duration / 4) : 0.1
+        try {
+          video.currentTime = targetTime
+        } catch {
+          video.currentTime = 0
+        }
+      }
+
+      video.onseeked = () => {
+        window.clearTimeout(timeoutId)
+        try {
+          const srcW = video.videoWidth || 1200
+          const srcH = video.videoHeight || 675
+          const maxW = 1200
+          const scale = srcW > maxW ? maxW / srcW : 1
+          const w = Math.round(srcW * scale)
+          const h = Math.round(srcH * scale)
+
+          const canvas = document.createElement('canvas')
+          canvas.width = w
+          canvas.height = h
+          const ctx = canvas.getContext('2d')
+          if (!ctx) {
+            done(null)
+            return
+          }
+
+          ctx.drawImage(video, 0, 0, w, h)
+
+          // Subtle vignette so the gold play button stands out cleanly in every inbox
+          const grad = ctx.createRadialGradient(w / 2, h / 2, w * 0.08, w / 2, h / 2, w * 0.65)
+          grad.addColorStop(0, 'rgba(10, 25, 47, 0.06)')
+          grad.addColorStop(1, 'rgba(10, 25, 47, 0.42)')
+          ctx.fillStyle = grad
+          ctx.fillRect(0, 0, w, h)
+
+          // Navy & gold Play button circle
+          const radius = Math.max(38, Math.round(Math.min(w, h) * 0.1))
+          const cx = w / 2
+          const cy = h / 2 - Math.round(radius * 0.12)
+
+          ctx.save()
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'
+          ctx.shadowBlur = 18
+          ctx.shadowOffsetY = 6
+          ctx.beginPath()
+          ctx.arc(cx, cy, radius, 0, Math.PI * 2)
+          ctx.fillStyle = 'rgba(10, 25, 47, 0.88)'
+          ctx.fill()
+          ctx.lineWidth = Math.max(3, Math.round(radius * 0.075))
+          ctx.strokeStyle = '#f59e0b'
+          ctx.stroke()
+
+          // Play triangle
+          const tri = Math.round(radius * 0.44)
+          ctx.beginPath()
+          ctx.moveTo(cx - tri * 0.55, cy - tri * 0.95)
+          ctx.lineTo(cx - tri * 0.55, cy + tri * 0.95)
+          ctx.lineTo(cx + tri * 1.05, cy)
+          ctx.closePath()
+          ctx.fillStyle = '#fcd34d'
+          ctx.fill()
+
+          // WATCH VIDEO pill
+          const pillW = Math.round(radius * 3.6)
+          const pillH = Math.round(radius * 0.62)
+          const pillX = cx - pillW / 2
+          const pillY = cy + radius + Math.round(radius * 0.28)
+          const pillR = pillH / 2
+
+          ctx.beginPath()
+          ctx.moveTo(pillX + pillR, pillY)
+          ctx.lineTo(pillX + pillW - pillR, pillY)
+          ctx.quadraticCurveTo(pillX + pillW, pillY, pillX + pillW, pillY + pillR)
+          ctx.quadraticCurveTo(pillX + pillW, pillY + pillH, pillX + pillW - pillR, pillY + pillH)
+          ctx.lineTo(pillX + pillR, pillY + pillH)
+          ctx.quadraticCurveTo(pillX, pillY + pillH, pillX, pillY + pillR)
+          ctx.quadraticCurveTo(pillX, pillY, pillX + pillR, pillY)
+          ctx.closePath()
+          ctx.fillStyle = 'rgba(10, 25, 47, 0.9)'
+          ctx.fill()
+          ctx.lineWidth = 2
+          ctx.strokeStyle = '#f59e0b'
+          ctx.stroke()
+
+          ctx.shadowColor = 'transparent'
+          ctx.fillStyle = '#fcd34d'
+          ctx.font = `bold ${Math.max(12, Math.round(pillH * 0.42))}px Arial, Helvetica, sans-serif`
+          ctx.textAlign = 'center'
+          ctx.textBaseline = 'middle'
+          ctx.fillText('WATCH VIDEO', cx, pillY + pillH / 2 + 1)
+          ctx.restore()
+
+          canvas.toBlob((blob) => done(blob), 'image/jpeg', 0.86)
+        } catch {
+          done(null)
+        }
+      }
+
+      video.onerror = () => {
+        window.clearTimeout(timeoutId)
+        done(null)
+      }
+
+      video.src = objectUrl
+    })
+  }
+
+  const handleUploadBannerVideo = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploadingVideo(true)
+    setFeedback(null)
+
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-').toLowerCase()
+      const videoBlob = await upload(`campaigns/videos/${Date.now()}-${safeName}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload-video'
+      })
+
+      let thumbUrl = draft.heroImageUrl || 'https://www.theshipinnporlockweir.co.uk/videos/merry-christmas-video-thumb.jpg'
+      const posterBlob = await extractVideoPosterWithPlayButton(file)
+      if (posterBlob) {
+        const fd = new FormData()
+        fd.append('file', posterBlob, 'video-thumbnail.jpg')
+        const imgRes = await fetch('/api/admin/campaigns/upload-image', {
+          method: 'POST',
+          body: fd
+        })
+        const imgData = await imgRes.json()
+        if (imgRes.ok && imgData.success && imgData.url) {
+          thumbUrl = imgData.url
+        }
+      }
+
+      const watchUrl = `https://www.theshipinnporlockweir.co.uk/watch?v=${encodeURIComponent(
+        videoBlob.url
+      )}&title=${encodeURIComponent(draft.headline || 'A Video from The Ship Inn, Porlock Weir')}&poster=${encodeURIComponent(
+        thumbUrl
+      )}`
+
+      setDraft((prev) => ({
+        ...prev,
+        heroImageUrl: thumbUrl,
+        heroLinkUrl: watchUrl,
+        heroCaption: prev.heroCaption || 'Tap above to watch the video'
+      }))
+
+      setFeedback({
+        type: 'success',
+        text: 'Video uploaded. Your email banner now shows a Watch Video thumbnail linked to the Ship Inn video player.'
+      })
+    } catch (err: any) {
+      setFeedback({
+        type: 'error',
+        text: err?.message || 'Could not upload video. Please use an MP4, MOV or WebM file.'
+      })
+    } finally {
+      setUploadingVideo(false)
+      if (videoInputRef.current) videoInputRef.current.value = ''
     }
   }
 
@@ -429,7 +638,14 @@ export default function CampaignStudioClient() {
       })
       return
     }
-    const countLabel = status?.subscriberCount ? `${status.subscriberCount} subscribers` : 'all subscribers'
+    const targetCount =
+      audienceTarget === 'locals' ? status?.localsCount || 0 : status?.subscriberCount || 0
+    const countLabel =
+      audienceTarget === 'locals'
+        ? `${targetCount} Locals Only`
+        : targetCount
+          ? `ALL ${targetCount} subscribers`
+          : 'all subscribers'
     if (useSchedule && !scheduledAt) {
       setFeedback({ type: 'error', text: 'Please pick a future date & time for the scheduled send.' })
       return
@@ -439,7 +655,7 @@ export default function CampaignStudioClient() {
       : 'right now'
     if (
       !window.confirm(
-        `FINAL CONFIRMATION: Send "${draft.subject}" to ALL ${countLabel} (${whenText})? This will deliver a real email to everyone in your Resend Audience.`
+        `FINAL CONFIRMATION: Send "${draft.subject}" to ${countLabel} (${whenText})? This will deliver a real email via Resend.`
       )
     ) {
       return
@@ -455,6 +671,7 @@ export default function CampaignStudioClient() {
         body: JSON.stringify({
           action: 'broadcast',
           draft,
+          audienceTarget,
           scheduledAt: useSchedule ? new Date(scheduledAt).toISOString() : undefined
         })
       })
@@ -739,6 +956,9 @@ export default function CampaignStudioClient() {
                   <option value="" className="bg-white text-slate-600">
                     — Select Seasonal / Special Event Template —
                   </option>
+                  <option value="merrychristmas" className="bg-white text-slate-900">
+                    🎬 Merry Christmas &amp; Update Your Details (Video)
+                  </option>
                   <option value="christmas" className="bg-white text-slate-900">
                     🎄 Christmas &amp; Festive Dining
                   </option>
@@ -813,22 +1033,22 @@ export default function CampaignStudioClient() {
               </div>
             </div>
 
-            {/* Hero Image Upload & Presets */}
+            {/* Hero Image or Video Upload & Presets */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-bold text-slate-700">Email Banner Photo</label>
+                <label className="block text-xs font-bold text-slate-700">Email Banner Photo or Video</label>
                 {draft.heroImageUrl && (
                   <button
                     type="button"
                     onClick={() => setDraft({ ...draft, heroImageUrl: '' })}
                     className="text-[11px] font-semibold text-slate-400 hover:text-red-600 transition cursor-pointer"
                   >
-                    ✕ Remove Photo
+                    ✕ Remove Banner
                   </button>
                 )}
               </div>
 
-              {/* Hidden native phone/PC photo picker */}
+              {/* Hidden native phone/PC photo & video pickers */}
               <input
                 ref={fileInputRef}
                 type="file"
@@ -836,32 +1056,70 @@ export default function CampaignStudioClient() {
                 onChange={handleUploadPhoto}
                 className="hidden"
               />
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept="video/mp4,video/quicktime,video/webm,video/x-m4v"
+                onChange={handleUploadBannerVideo}
+                className="hidden"
+              />
 
-              <button
-                type="button"
-                disabled={uploadingImage}
-                onClick={() => fileInputRef.current?.click()}
-                className="w-full mb-2.5 min-h-[44px] px-4 py-2.5 rounded-xl border-2 border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100/80 text-blue-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
-              >
-                {uploadingImage ? (
-                  <>
-                    <span className="inline-block w-4 h-4 border-2 border-blue-700 border-t-transparent rounded-full animate-spin" />
-                    <span>Optimising &amp; Uploading Photo…</span>
-                  </>
-                ) : (
-                  <>
-                    <span>📷</span>
-                    <span>Choose Photo from Phone or PC</span>
-                  </>
-                )}
-              </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-2.5">
+                <button
+                  type="button"
+                  disabled={uploadingImage || uploadingVideo}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border-2 border-dashed border-blue-400 bg-blue-50/70 hover:bg-blue-100/80 text-blue-900 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
+                >
+                  {uploadingImage ? (
+                    <>
+                      <span className="inline-block w-4 h-4 border-2 border-blue-700 border-t-transparent rounded-full animate-spin" />
+                      <span>Uploading Photo…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>📷</span>
+                      <span>Choose Photo</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={uploadingImage || uploadingVideo}
+                  onClick={() => videoInputRef.current?.click()}
+                  className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border-2 border-dashed border-amber-500 bg-amber-50/80 hover:bg-amber-100/90 text-amber-950 font-bold text-xs flex items-center justify-center gap-2 transition disabled:opacity-60 cursor-pointer"
+                >
+                  {uploadingVideo ? (
+                    <>
+                      <span className="inline-block w-4 h-4 border-2 border-amber-700 border-t-transparent rounded-full animate-spin" />
+                      <span>Uploading Video…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>🎬</span>
+                      <span>Choose Video (MP4/MOV)</span>
+                    </>
+                  )}
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-500 mb-2">
+                Videos automatically create a clickable Watch Video thumbnail for Outlook, Gmail and Apple Mail that opens our branded Ship Inn video player.
+              </p>
 
               <div className="flex flex-wrap gap-1.5 mb-2">
                 {HERO_PRESETS.map((preset) => (
                   <button
                     key={preset.url}
                     type="button"
-                    onClick={() => setDraft({ ...draft, heroImageUrl: preset.url })}
+                    onClick={() =>
+                      setDraft((prev) => ({
+                        ...prev,
+                        heroImageUrl: preset.url,
+                        ...(preset.linkUrl ? { heroLinkUrl: preset.linkUrl } : {}),
+                        ...(preset.caption ? { heroCaption: preset.caption } : {})
+                      }))
+                    }
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${draft.heroImageUrl === preset.url
                       ? 'bg-amber-100 border-amber-500 text-amber-950'
                       : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100'
@@ -1507,6 +1765,42 @@ export default function CampaignStudioClient() {
                 </button>
               )}
 
+              {/* Target Audience Filter: All Subscribers vs Locals Only */}
+              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                  Target Audience
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAudienceTarget('all')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                      audienceTarget === 'all'
+                        ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs'
+                        : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
+                    }`}
+                  >
+                    🌍 All Subscribers ({status?.subscriberCount || 0})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAudienceTarget('locals')}
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
+                      audienceTarget === 'locals'
+                        ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
+                        : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-400'
+                    }`}
+                  >
+                    🏡 Locals Only ({status?.localsCount || 0})
+                  </button>
+                </div>
+                {audienceTarget === 'locals' && (
+                  <p className="text-[11px] text-emerald-800 leading-snug">
+                    Ideal for short-notice midweek Food &amp; Drink specials or quiet-night offers for Exmoor &amp; West Somerset neighbours.
+                  </p>
+                )}
+              </div>
+
               {/* Optional Delayed / Scheduled Send */}
               <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-bold text-slate-800">
@@ -1571,7 +1865,9 @@ export default function CampaignStudioClient() {
                   !status?.broadcastsEnabled ||
                   !status?.domainVerified ||
                   !status?.hasAudience ||
-                  (status?.subscriberCount || 0) === 0 ||
+                  (audienceTarget === 'locals'
+                    ? (status?.localsCount || 0) === 0
+                    : (status?.subscriberCount || 0) === 0) ||
                   lastTestedDraftSig !== JSON.stringify(draft) ||
                   !testApprovedByStaff
                 }
@@ -1584,13 +1880,19 @@ export default function CampaignStudioClient() {
                     ? 'Queueing Broadcast...'
                     : !status?.domainVerified
                       ? '🔒 Verify Domain in Resend to Unlock Full Broadcasts'
-                      : lastTestedDraftSig !== JSON.stringify(draft)
-                        ? '🔒 Send a Test Email First to Unlock Broadcast'
-                        : !testApprovedByStaff
-                          ? '🔒 Tick Confirmation Box Above to Unlock Broadcast'
-                          : useSchedule
-                            ? `⏰ Schedule Broadcast to ${status.subscriberCount} Subscribers`
-                            : `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`}
+                      : audienceTarget === 'locals' && (status?.localsCount || 0) === 0
+                        ? '🏡 No Locals Signed Up Yet (Toggle "I’m a Local" on Signup)'
+                        : lastTestedDraftSig !== JSON.stringify(draft)
+                          ? '🔒 Send a Test Email First to Unlock Broadcast'
+                          : !testApprovedByStaff
+                            ? '🔒 Tick Confirmation Box Above to Unlock Broadcast'
+                            : useSchedule
+                              ? audienceTarget === 'locals'
+                                ? `⏰ Schedule Broadcast to ${status.localsCount} Locals`
+                                : `⏰ Schedule Broadcast to ${status.subscriberCount} Subscribers`
+                              : audienceTarget === 'locals'
+                                ? `🏡 Send Broadcast to ${status.localsCount} Locals Only`
+                                : `📣 Send Broadcast to All ${status.subscriberCount} Subscribers`}
               </button>
             </div>
           </div>

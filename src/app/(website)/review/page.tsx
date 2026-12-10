@@ -21,6 +21,7 @@ export default function GuestReviewPortalPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [marketingOptIn, setMarketingOptIn] = useState(false)
+  const [isLocal, setIsLocal] = useState(false)
   const [location, setLocation] = useState('')
   const [visitDate, setVisitDate] = useState('')
   const [reviewText, setReviewText] = useState('')
@@ -110,6 +111,7 @@ export default function GuestReviewPortalPage() {
         name: name.trim(),
         email: cleanEmail,
         marketingOptIn,
+        isLocal: marketingOptIn ? isLocal : false,
         location: location.trim() || undefined,
         rating,
         stayType,
@@ -474,18 +476,38 @@ export default function GuestReviewPortalPage() {
               )}
             </div>
 
-            {/* UK GDPR Marketing Opt-In */}
-            <label className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-400 cursor-pointer transition">
-              <input
-                type="checkbox"
-                checked={marketingOptIn}
-                onChange={(e) => setMarketingOptIn(e.target.checked)}
-                className="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 shrink-0"
-              />
-              <span className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                <strong className="text-slate-900">Join The Ship Inn, Porlock Weir – Newsletter (Optional):</strong> Yes, please send me seasonal menus, Sunday roast updates, live music &amp; special offers from The Ship Inn, Porlock Weir. Your email is never shown publicly and you can unsubscribe in 1 click anytime.
-              </span>
-            </label>
+            {/* UK GDPR Marketing Opt-In + Optional Local Toggle */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 hover:border-amber-400 transition space-y-3">
+              <label className="flex items-start gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={marketingOptIn}
+                  onChange={(e) => setMarketingOptIn(e.target.checked)}
+                  className="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 shrink-0"
+                />
+                <span className="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  <strong className="text-slate-900">Join The Ship Inn, Porlock Weir – Newsletter (Optional):</strong> Yes, please send me seasonal menus, Sunday roast updates, live music &amp; special offers from The Ship Inn, Porlock Weir. Your email is never shown publicly and you can unsubscribe in 1 click anytime.
+                </span>
+              </label>
+
+              {marketingOptIn && (
+                <label className="flex items-center gap-2.5 pl-7 pt-2 border-t border-slate-200 cursor-pointer">
+                  <span className="relative inline-flex items-center shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={isLocal}
+                      onChange={(e) => setIsLocal(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <span className="w-9 h-5 bg-slate-300 rounded-full peer-checked:bg-emerald-600 transition-colors block" />
+                    <span className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-4" />
+                  </span>
+                  <span className="text-xs text-slate-700">
+                    <strong className="text-slate-900">🏡 I&apos;m a Local (Exmoor / West Somerset)</strong> — include me in short-notice Food &amp; Drink offers
+                  </span>
+                </label>
+              )}
+            </div>
 
             {/* Error Message */}
             {submitError && (

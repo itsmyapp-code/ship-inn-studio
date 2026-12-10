@@ -4,6 +4,7 @@ export type CampaignTemplateId =
   | 'gallery'
   | 'events'
   | 'general'
+  | 'merrychristmas'
   | 'christmas'
   | 'newyear'
   | 'valentines'
@@ -131,6 +132,25 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/food-drink',
     secondaryCtaText: 'View Our Rooms & Stays',
     secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/accommodation'
+  },
+  merrychristmas: {
+    templateId: 'merrychristmas',
+    subject: 'Merry Christmas from The Ship Inn, Porlock Weir',
+    preheader:
+      'Watch our festive video from Porlock Weir Harbour and update your details for 2027.',
+    eyebrow: 'SEASON’S GREETINGS  •  THE SHIP INN, PORLOCK WEIR',
+    headline: 'Merry Christmas and a Happy New Year',
+    subheadline: 'Warm Wishes from All of Us at Porlock Weir Harbour',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/videos/merry-christmas-video-thumb.jpg',
+    heroLinkUrl:
+      'https://www.theshipinnporlockweir.co.uk/watch?v=%2Fvideos%2Fmerry-christmas-ship-inn.mp4&title=Merry%20Christmas%20from%20The%20Ship%20Inn&poster=%2Fvideos%2Fmerry-christmas-poster.jpg',
+    heroCaption: 'Tap above to watch our festive video from Porlock Weir',
+    bodyParagraphs:
+      'Wishing you a very Merry Christmas and a peaceful, happy New Year from all of us at The Ship Inn, Porlock Weir.\n\nThank you for joining us by the fire, on the harbour wall, and throughout another memorable year on the Exmoor coast.\n\n## Quick 10-Second Update for 2027\nWe are refreshing our newsletter so we only send you what is most relevant. Tap the button below to add your first name, let us know if you live locally in Exmoor or West Somerset for short-notice midweek Food and Drink offers, or update your email preferences.\n\nWarmest festive wishes,\nThe Team at The Ship Inn, Porlock Weir',
+    primaryCtaText: 'Update Your Details & Preferences →',
+    primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/preferences',
+    secondaryCtaText: "See What's On This Christmas",
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/news-events'
   },
   christmas: {
     templateId: 'christmas',
@@ -401,6 +421,14 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
       eyebrowCol: '#fcd34d',
       borderCol: '#0f172a',
       subCol: '#cbd5e1'
+    },
+    merrychristmas: {
+      outerBg: '#0a192f',
+      headerBg: '#0f2342',
+      headerText: '#ffffff',
+      eyebrowCol: '#fcd34d',
+      borderCol: '#d97706',
+      subCol: '#fde68a'
     },
     christmas: {
       outerBg: '#2a0a10',
@@ -787,6 +815,7 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
               </p>
               <p style="margin:0; font-size:10px; color:#64748b;">
                 You received this email because you subscribed to updates from The Ship Inn, Porlock Weir.<br/>
+                <a href="https://www.theshipinnporlockweir.co.uk/preferences" style="color:${isLightHeader ? '#475569' : '#94a3b8'}; text-decoration:underline;">Update your details &amp; preferences</a> &nbsp;&bull;&nbsp;
                 <a href="${unsubHref}" style="color:${isLightHeader ? '#475569' : '#94a3b8'}; text-decoration:underline;">Unsubscribe from future emails</a>
               </p>
             </td>

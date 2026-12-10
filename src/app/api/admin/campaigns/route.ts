@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminAuth'
 import { renderBrandedEmailHtml, type CampaignDraft } from '@/lib/emailTemplates'
-import { resolveResendConfig } from '@/lib/resend'
+import { resolveResendConfig, resolveLocalsSegmentId } from '@/lib/resend'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -73,6 +73,7 @@ export async function GET() {
   const sender = await getSenderInfo(apiKey)
   let subscriberCount = 0
   let globalContactCount = 0
+  let localsCount = 0
 
   if (audienceId) {
     try {
@@ -81,6 +82,19 @@ export async function GET() {
         list = await fetchAllResendContacts(`https://api.resend.com/audiences/${audienceId}/contacts`, apiKey)
       }
       subscriberCount = list.filter((c: any) => !c.unsubscribed).length
+    } catch {
+      // ignore
+    }
+  }
+
+  const localsSegmentId = await resolveLocalsSegmentId(apiKey, false)
+  if (localsSegmentId) {
+    try {
+      let localsList = await fetchAllResendContacts(`https://api.resend.com/segments/${localsSegmentId}/contacts`, apiKey)
+      if (localsList.length === 0) {
+        localsList = await fetchAllResendContacts(`https://api.resend.com/audiences/${localsSegmentId}/contacts`, apiKey)
+      }
+      localsCount = localsList.filter((c: any) => !c.unsubscribed).length
     } catch {
       // ignore
     }
@@ -101,10 +115,12 @@ export async function GET() {
   return NextResponse.json({
     configured: true,
     hasAudience: Boolean(audienceId),
+    hasLocalsSegment: Boolean(localsSegmentId),
     domainVerified: sender.domainVerified,
     domainName: sender.domainName || null,
     fromAddress: sender.from,
     subscriberCount,
+    localsCount,
     globalContactCount,
     broadcastsEnabled
   })
@@ -125,12 +141,13 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json()
-    const { action, testEmail, draft, customHtml, scheduledAt } = body as {
+    const { action, testEmail, draft, customHtml, scheduledAt, audienceTarget = 'all' } = body as {
       action: 'test' | 'broadcast' | 'sync_contacts'
       testEmail?: string
       draft?: CampaignDraft
       customHtml?: string
       scheduledAt?: string
+      audienceTarget?: 'all' | 'locals'
     }
 
     // 0. Sync top-level Resend Contacts into The Ship Inn Segment
@@ -284,7 +301,22 @@ export async function POST(request: Request) {
           { status: 400 }
         )
       }
-      if (!audienceId) {
+      let targetAudienceId = audienceId
+      let targetLabel = 'All Subscribers'
+
+      if (audienceTarget === 'locals') {
+        const localsId = await resolveLocalsSegmentId(apiKey, false)
+        if (!localsId) {
+          return NextResponse.json(
+            { success: false, error: 'No Locals subscribers have signed up yet.' },
+            { status: 400 }
+          )
+        }
+        targetAudienceId = localsId
+        targetLabel = 'Locals Only'
+      }
+
+      if (!targetAudienceId) {
         return NextResponse.json(
           { success: false, error: 'RESEND_AUDIENCE_ID is not configured in Vercel.' },
           { status: 400 }
@@ -300,10 +332,10 @@ export async function POST(request: Request) {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          audience_id: audienceId,
+          audience_id: targetAudienceId,
           from: sender.from,
           subject: draft.subject.trim(),
-          name: `Ship Inn Campaign — ${new Date().toISOString().slice(0, 10)}`,
+          name: `Ship Inn (${targetLabel}) — ${new Date().toISOString().slice(0, 10)}`,
           html
         })
       })
