@@ -734,12 +734,19 @@ export default function StaffPwaClient() {
 
   // One-Tap Social Syndication Helper
   const copyFormattedSocialPost = (item: PublishedItem) => {
-    const slug = (item.title || 'post')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '')
-      .slice(0, 45)
     const shareUrl = `https://www.theshipinnporlockweir.co.uk/post/${item.id}`
+
+    // Silently pre-warm the 1200x630 Facebook OG card on Vercel's Edge CDN so Facebook never hits a cold start
+    const isVideoReel = Boolean(item.videoUrl)
+    const isMultiPhoto = !isVideoReel && Array.isArray(item.coverImages) && item.coverImages.length > 1
+    const ov = item.overlayText ? `&ov=${encodeURIComponent(item.overlayStyle || 'brand')}` : ''
+    const warmImgUrl = isVideoReel
+      ? `/api/demo-posh/image?id=${encodeURIComponent(item.id)}&v=play2${ov}`
+      : isMultiPhoto
+        ? `/api/demo-posh/image?id=${encodeURIComponent(item.id)}&v=collage${item.coverImages!.length}`
+        : `/api/demo-posh/image?id=${encodeURIComponent(item.id)}&v=card`
+    fetch(warmImgUrl).catch(() => {})
+    fetch(`/post/${encodeURIComponent(item.id)}`).catch(() => {})
 
     const actionLabel = item.videoUrl ? 'Watch on our Website' : 'View Full Details & Menu on our Website'
     const bodyLine = item.excerpt && item.excerpt !== item.title ? `\n\n${item.excerpt}` : ''
