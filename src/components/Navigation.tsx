@@ -22,13 +22,13 @@ export default function Navigation() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           <div className="flex items-center">
-            <Link href="/" className="flex items-center">
+            <Link href="/" className="flex items-center shrink-0">
               <SmartImage 
                 src="/images/the_ship_inn2.webp" 
                 alt="The Ship Inn Logo" 
-                className="h-16 w-auto mr-3"
+                className="h-14 xl:h-16 w-auto mr-2.5 xl:mr-3 shrink-0"
               />
-              <h1 className="text-2xl font-bold text-blue-900 hidden sm:block">
+              <h1 className="text-xl xl:text-2xl font-bold text-blue-900 hidden sm:block whitespace-nowrap">
                 The Ship Inn
               </h1>
             </Link>

@@ -76,7 +76,7 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk',
     heroCaption: '',
     bodyParagraphs:
-      'Write your message here...\n\nYou can leave this clean text-only or tap "Choose Photo from Phone or PC" above to add an image.',
+      'Write your message here...\n\nYou can leave this clean text-only or tap "Choose Photo" or "Choose Video (MP4/MOV)" above to add an image or video.',
     primaryCtaText: 'Visit Our Website →',
     primaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk',
     secondaryCtaText: '',

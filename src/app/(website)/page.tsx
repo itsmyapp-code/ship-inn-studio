@@ -55,7 +55,7 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative h-[75vh] md:h-screen w-full overflow-hidden">
+      <section className="relative min-h-[calc(100svh-5rem)] w-full flex items-center justify-center py-8 sm:py-10 lg:py-12 overflow-hidden">
         {/* Background Images Carousel */}
         <HeroCarousel images={heroImages} alt={heroAlt} />
 
@@ -69,10 +69,10 @@ export default async function HomePage() {
           glowStyle="gold"
         />
 
-        <div className="relative z-10 flex items-center justify-center h-full">
+        <div className="relative z-10 w-full flex items-center justify-center">
           <div className="text-center max-w-6xl mx-auto px-6">
             {/* Logo Overlay */}
-            <div className="bg-white rounded-full w-32 h-32 md:w-64 md:h-64 mx-auto mb-4 md:mb-8 flex items-center justify-center shadow-2xl overflow-hidden p-4 md:p-6 relative">
+            <div className="bg-white rounded-full w-28 h-28 sm:w-36 sm:h-36 lg:w-44 lg:h-44 xl:w-52 xl:h-52 mx-auto mb-3 sm:mb-4 lg:mb-5 flex items-center justify-center shadow-2xl overflow-hidden p-3 sm:p-4 lg:p-5 relative">
               <SmartImage
                 src="/images/the_ship_inn2.webp"
                 alt="The Ship Inn Logo"
@@ -80,18 +80,18 @@ export default async function HomePage() {
                 className="max-w-full max-h-full object-contain"
               />
             </div>
-            <h1 className="text-2xl md:text-4xl font-semibold mb-6 text-white text-shadow-lg">
+            <h1 className="text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold mb-3 sm:mb-4 text-white text-shadow-lg leading-tight">
               <span className="block">Welcome to</span>
               <span className="block text-yellow-300">The Ship Inn Porlock Weir</span>
             </h1>
-            <p className="text-lg md:text-3xl mb-8 md:mb-12 text-white opacity-90 text-shadow-md">
+            <p className="text-base sm:text-xl lg:text-2xl mb-6 sm:mb-8 text-white opacity-90 text-shadow-md">
               {strapline}
             </p>
-            <div className="flex flex-col sm:flex-row gap-5 justify-center items-center">
+            <div className="flex flex-col sm:flex-row gap-4 sm:gap-5 justify-center items-center">
               <TrackedHeroButton
                 buttonName="Hero: From the Cabins"
                 href="/rooms"
-                className="w-full sm:w-auto bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-sans font-bold px-9 py-4 rounded-full text-lg sm:text-xl shadow-2xl shadow-yellow-500/30 hover:shadow-yellow-500/50 hover:scale-105 transition-all duration-300 inline-flex items-center justify-center gap-2.5"
+                className="w-full sm:w-auto bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-sans font-bold px-8 py-3.5 rounded-full text-base sm:text-lg shadow-2xl shadow-yellow-500/30 hover:shadow-yellow-500/50 hover:scale-105 transition-all duration-300 inline-flex items-center justify-center gap-2.5"
               >
                 <svg className="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -101,7 +101,7 @@ export default async function HomePage() {
               <TrackedHeroButton
                 buttonName="Hero: Contact us"
                 href="/contact"
-                className="w-full sm:w-auto bg-white/15 hover:bg-white/25 text-white border-2 border-white/60 hover:border-white backdrop-blur-md font-sans font-semibold px-9 py-4 rounded-full text-lg sm:text-xl shadow-xl hover:shadow-white/20 hover:scale-105 transition-all duration-300 inline-flex items-center justify-center gap-2.5"
+                className="w-full sm:w-auto bg-white/15 hover:bg-white/25 text-white border-2 border-white/60 hover:border-white backdrop-blur-md font-sans font-semibold px-8 py-3.5 rounded-full text-base sm:text-lg shadow-xl hover:shadow-white/20 hover:scale-105 transition-all duration-300 inline-flex items-center justify-center gap-2.5"
               >
                 <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
