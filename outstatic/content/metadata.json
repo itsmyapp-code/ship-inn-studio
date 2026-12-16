@@ -1,7 +1,368 @@
 {
   "commit": "6cd994dff7f0cb8b5529cd968bf3af3c29ff0f32",
-  "generated": "2026-12-02T11:12:36.937Z",
+  "generated": "2026-12-16T12:06:20.144Z",
   "metadata": [
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-bedroom-2-02.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Rooms",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Bedroom 2_02.webp",
+      "description": "Cosy coastal retreat in Guest Room 2",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-bedroom-2-02",
+      "status": "published",
+      "title": "Guest Room 2 Interior"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-bedroom-2-01.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Rooms",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Bedroom 2_01.webp",
+      "description": "Refurbished en-suite accommodation in Guest Room 2",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-bedroom-2-01",
+      "status": "published",
+      "title": "Guest Room 2"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-bedroom-1-04.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Rooms",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Bedroom 1_04.webp",
+      "description": "Modern en-suite facilities in Guest Room 1",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-bedroom-1-04",
+      "status": "published",
+      "title": "Guest Room 1 En-Suite"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-bedroom-1-03.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Rooms",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Bedroom 1_03.webp",
+      "description": "Relaxing overnight stay in Guest Room 1",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-bedroom-1-03",
+      "status": "published",
+      "title": "Guest Room 1 Interior"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-bedroom-1-02.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Rooms",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Bedroom 1_02.webp",
+      "description": "Comfortable coastal touches in Guest Room 1",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-bedroom-1-02",
+      "status": "published",
+      "title": "Guest Room 1 View"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-bedroom-1-01.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Rooms",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Bedroom 1_01.webp",
+      "description": "Refurbished en-suite accommodation in Guest Room 1",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-bedroom-1-01",
+      "status": "published",
+      "title": "Guest Room 1"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-window-02.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Interior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Window_02.webp",
+      "description": "Relaxed window seating inside The Ship Inn",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-window-02",
+      "status": "published",
+      "title": "Window Seating at The Ship Inn"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-window-01.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Interior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Window_01.webp",
+      "description": "Window view overlooking Porlock Weir",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-window-01",
+      "status": "published",
+      "title": "Harbour Window View"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-interior-05.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Interior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Interior_05.webp",
+      "description": "Cosy seating and West Country hospitality",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-interior-05",
+      "status": "published",
+      "title": "Fireside Dining"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-interior-04.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Interior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Interior_04.webp",
+      "description": "Welcome to the saloon bar at The Ship Inn, Porlock Weir",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-interior-04",
+      "status": "published",
+      "title": "Historic Bar Interior"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-interior-03.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Interior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Interior_03.webp",
+      "description": "Traditional timber beams and cosy tables at The Ship Inn",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-interior-03",
+      "status": "published",
+      "title": "Saloon Bar & Dining"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-interior-01.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Interior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Interior_01.webp",
+      "description": "Relaxed dining and bar area inside The Ship Inn",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-interior-01",
+      "status": "published",
+      "title": "Cosy Pub Interior"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-interior-00.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Interior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Interior_0.webp",
+      "description": "Warm, characterful interior at The Ship Inn",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-interior-00",
+      "status": "published",
+      "title": "The Ship Inn Interior"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-exterior-06.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Exterior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Exterior_06.webp",
+      "description": "Traditional coastal pub charm at Porlock Weir",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-exterior-06",
+      "status": "published",
+      "title": "Porlock Weir Inn Exterior"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-exterior-05.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Exterior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Exterior_05.webp",
+      "description": "The Ship Inn nestled on the Exmoor coast",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-exterior-05",
+      "status": "published",
+      "title": "The Ship Inn at Porlock Weir"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-exterior-04.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Exterior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Exterior_04.webp",
+      "description": "Outdoor seating and harbour views at The Ship Inn",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-exterior-04",
+      "status": "published",
+      "title": "The Ship Inn Outdoor Seating"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-exterior-03.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Exterior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Exterior_03.webp",
+      "description": "Our 15th-century thatched inn beside Porlock Weir",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-exterior-03",
+      "status": "published",
+      "title": "The Ship Inn Thatched Frontage"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-exterior-02.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Exterior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Exterior_02.webp",
+      "description": "Harbourside view of The Ship Inn, Porlock Weir",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-exterior-02",
+      "status": "published",
+      "title": "The Ship Inn Harbourside"
+    },
+    {
+      "__outstatic": {
+        "commit": "local",
+        "hash": "1797422780144",
+        "path": "outstatic/content/gallery/ship-inn-exterior-01.md"
+      },
+      "author": {
+        "name": "Admin",
+        "picture": ""
+      },
+      "category": "Exterior",
+      "collection": "gallery",
+      "coverImage": "/images/Ship_Inn_Exterior_01.webp",
+      "description": "The historic thatched Ship Inn at Porlock Weir Harbour",
+      "publishedAt": "2026-12-16T12:00:00.000Z",
+      "slug": "ship-inn-exterior-01",
+      "status": "published",
+      "title": "The Ship Inn Exterior"
+    },
     {
       "__outstatic": {
         "commit": "bf3d8760e02c2f720a1145e42c8993d7cbbbed81",

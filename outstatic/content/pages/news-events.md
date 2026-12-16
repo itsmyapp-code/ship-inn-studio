@@ -6,8 +6,8 @@ author:
   picture: 'https://avatars.githubusercontent.com/u/0?v=4'
 slug: 'news-events'
 description: 'Latest News & Events at The Ship Inn Porlock Weir'
-coverImage: '/images/shipinn-012.webp'
-heroAlt: 'The Ship Inn Side View'
+coverImage: '/images/Ship_Inn_Exterior_01.webp'
+heroAlt: 'The Ship Inn Porlock Weir Exterior'
 publishedAt: '2026-07-12T12:00:00.000Z'
 ---
 

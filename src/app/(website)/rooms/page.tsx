@@ -21,17 +21,22 @@ export default function RoomsPage() {
       price: "Contact for rates",
       images: [
         {
-          src: "/images/shipinn-031.webp",
+          src: "/images/Ship_Inn_Bedroom 1_01.webp",
           alt: "Guest Room 1",
           caption: "Comfortable accommodation at The Ship Inn"
         },
         {
-          src: "/images/shipinn-197.webp",
+          src: "/images/Ship_Inn_Bedroom 1_02.webp",
           alt: "Guest Room 1",
           caption: "Comfortable accommodation at The Ship Inn"
         },
         {
-          src: "/images/shipinn-035.webp",
+          src: "/images/Ship_Inn_Bedroom 1_03.webp",
+          alt: "Guest Room 1",
+          caption: "Comfortable accommodation at The Ship Inn"
+        },
+        {
+          src: "/images/Ship_Inn_Bedroom 1_04.webp",
           alt: "Guest Room 1",
           caption: "Comfortable accommodation at The Ship Inn"
         }
@@ -45,17 +50,12 @@ export default function RoomsPage() {
       price: "Contact for rates",
       images: [
         {
-          src: "/images/shipinn-124.webp",
+          src: "/images/Ship_Inn_Bedroom 2_01.webp",
           alt: "Guest Room 2",
           caption: "Comfortable accommodation at The Ship Inn"
         },
         {
-          src: "/images/shipinn-039.webp",
-          alt: "Guest Room 2",
-          caption: "Comfortable accommodation at The Ship Inn"
-        },
-        {
-          src: "/images/shipinn-106.webp",
+          src: "/images/Ship_Inn_Bedroom 2_02.webp",
           alt: "Guest Room 2",
           caption: "Comfortable accommodation at The Ship Inn"
         }
