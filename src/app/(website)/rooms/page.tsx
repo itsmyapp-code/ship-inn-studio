@@ -21,11 +21,6 @@ export default function RoomsPage() {
       price: "Contact for rates",
       images: [
         {
-          src: "/images/Ship_Inn_Bedroom 1_01.webp",
-          alt: "Guest Room 1",
-          caption: "Comfortable accommodation at The Ship Inn"
-        },
-        {
           src: "/images/Ship_Inn_Bedroom 1_02.webp",
           alt: "Guest Room 1",
           caption: "Comfortable accommodation at The Ship Inn"
@@ -39,6 +34,11 @@ export default function RoomsPage() {
           src: "/images/Ship_Inn_Bedroom 1_04.webp",
           alt: "Guest Room 1",
           caption: "Comfortable accommodation at The Ship Inn"
+        },
+        {
+          src: "/images/Ship_Inn_Bedroom 1_01.webp",
+          alt: "Guest Room 1 En-Suite Bathroom",
+          caption: "Private en-suite bathroom in Guest Room 1"
         }
       ]
     },

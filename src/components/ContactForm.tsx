@@ -50,7 +50,7 @@ export default function ContactForm() {
   if (status === 'success') {
     return (
       <div className="bg-green-50 border border-green-200 rounded-lg p-8 text-center">
-        <h3 className="text-2xl font-bold text-green-800 mb-4">Message Sent!</h3>
+        <h3 className="text-2xl font-semibold text-green-800 mb-4">Message Sent</h3>
         <p className="text-green-700 mb-6">
           Thank you for contacting us. We have received your message and will get back to you shortly.
         </p>
@@ -76,7 +76,7 @@ export default function ContactForm() {
             id="firstName"
             name="firstName"
             required
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-ship-blue-500"
+            className="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ship-blue-500"
           />
         </div>
         <div>
@@ -88,7 +88,7 @@ export default function ContactForm() {
             id="lastName"
             name="lastName"
             required
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-ship-blue-500"
+            className="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-ship-blue-500"
           />
         </div>
       </div>

@@ -44,7 +44,7 @@ export default function WebsiteLayout({
 }) {
   return (
     <html lang="en">
-      <body className="font-centaur">
+      <body className="font-sans antialiased text-slate-800 bg-white">
         <PWARegister />
         <AnalyticsScripts />
         <Analytics />

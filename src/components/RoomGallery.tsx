@@ -72,7 +72,7 @@ export default function RoomGallery({ images, roomName }: RoomGalleryProps) {
 
         {/* Thumbnail Grid (if more than 1 image) */}
         {images.length > 1 && (
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
             {images.slice(1).map((image, index) => (
               <div
                 key={index + 1}
@@ -87,11 +87,6 @@ export default function RoomGallery({ images, roomName }: RoomGalleryProps) {
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300"></div>
               </div>
             ))}
-            {images.length === 2 && (
-              <div className="col-span-2 flex items-center justify-center text-sm text-gray-500 bg-gray-100 rounded">
-                <span>+{images.length - 1} photo{images.length > 2 ? 's' : ''}</span>
-              </div>
-            )}
           </div>
         )}
       </div>

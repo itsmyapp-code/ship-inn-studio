@@ -126,9 +126,9 @@ export default function ContactPage() {
                           </svg>
                         </TrackedDirectionsLink>
                       </div>
-                      <p className="text-gray-800 text-base font-medium mt-1">
+                      <p className="text-gray-800 text-sm sm:text-base font-normal mt-1 leading-relaxed">
                         {addressLine1}, {addressLine2}<br />
-                        {town}, <span className="font-sans font-bold text-gray-900">{postcode}</span>
+                        {town}, <span className="font-semibold text-gray-900">{postcode}</span>
                       </p>
                     </div>
                   </div>
@@ -147,7 +147,7 @@ export default function ContactPage() {
                       <div className="space-y-1.5 text-sm text-gray-700 font-sans">
                         <div className="flex justify-between items-center py-1 border-b border-gray-200/60">
                           <span className="font-medium text-gray-900">Bar</span>
-                          <span className="font-semibold text-ship-blue-900">{pageData?.openingHoursMon || '11:00 AM - 11:00 PM'}</span>
+                          <span className="font-medium text-gray-800">{pageData?.openingHoursMon || '11:00 AM - 11:00 PM'}</span>
                         </div>
                         <div className="flex justify-between items-start py-1 border-b border-gray-200/60">
                           <span className="font-medium text-gray-900">Kitchen</span>
