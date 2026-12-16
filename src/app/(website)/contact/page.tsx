@@ -69,14 +69,14 @@ export default function ContactPage() {
                       </svg>
                     </div>
                     <div>
-                      <span className="block text-xs font-sans font-semibold text-gray-500 uppercase tracking-wider">Phone</span>
-                      <span className="font-sans font-bold text-lg sm:text-xl text-gray-900 tracking-normal group-hover:text-ship-blue-600 transition-colors">
+                      <span className="block text-xs font-medium text-slate-500 uppercase tracking-wider">Phone</span>
+                      <span className="font-medium text-base text-slate-900 group-hover:text-ship-blue-600 transition-colors">
                         {phone}
                       </span>
                     </div>
                   </div>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-sans font-bold text-ship-blue-600 bg-ship-blue-50 px-3 py-1.5 rounded-full group-hover:bg-ship-blue-600 group-hover:text-white transition-all">
-                    Call Now ➔
+                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-ship-blue-700 bg-white border border-slate-200 px-3 py-1.5 rounded-full group-hover:bg-ship-blue-600 group-hover:text-white group-hover:border-ship-blue-600 transition-all">
+                    Call Now →
                   </span>
                 </TrackedPhoneLink>
 
@@ -93,14 +93,14 @@ export default function ContactPage() {
                       </svg>
                     </div>
                     <div className="min-w-0">
-                      <span className="block text-xs font-sans font-semibold text-gray-500 uppercase tracking-wider">Email</span>
-                      <span className="font-sans font-medium text-base sm:text-lg text-gray-900 truncate block group-hover:text-ship-blue-600 transition-colors">
+                      <span className="block text-xs font-medium text-slate-500 uppercase tracking-wider">Email</span>
+                      <span className="font-medium text-base text-slate-900 truncate block group-hover:text-ship-blue-600 transition-colors">
                         {email}
                       </span>
                     </div>
                   </div>
-                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-sans font-bold text-ship-blue-600 bg-ship-blue-50 px-3 py-1.5 rounded-full group-hover:bg-ship-blue-600 group-hover:text-white transition-all shrink-0 ml-2">
-                    Email Us ➔
+                  <span className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-ship-blue-700 bg-white border border-slate-200 px-3 py-1.5 rounded-full group-hover:bg-ship-blue-600 group-hover:text-white group-hover:border-ship-blue-600 transition-all shrink-0 ml-2">
+                    Email Us →
                   </span>
                 </TrackedEmailLink>
 
@@ -115,10 +115,10 @@ export default function ContactPage() {
                     </div>
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-sans font-semibold text-gray-500 uppercase tracking-wider">Address</span>
+                        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider">Address</span>
                         <TrackedDirectionsLink
                           location="contact_address_card"
-                          className="inline-flex items-center gap-1 text-xs font-sans font-bold text-ship-blue-600 hover:text-ship-blue-800 bg-white px-2.5 py-1 rounded-md border border-gray-200 hover:border-ship-blue-400 shadow-xs transition-all"
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-ship-blue-700 hover:bg-ship-blue-600 hover:text-white hover:border-ship-blue-600 bg-white px-3 py-1.5 rounded-full border border-slate-200 transition-all"
                         >
                           <span>Open in Maps</span>
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,9 +126,9 @@ export default function ContactPage() {
                           </svg>
                         </TrackedDirectionsLink>
                       </div>
-                      <p className="text-gray-800 text-sm sm:text-base font-normal mt-1 leading-relaxed">
+                      <p className="text-slate-900 text-base font-medium mt-1 leading-relaxed">
                         {addressLine1}, {addressLine2}<br />
-                        {town}, <span className="font-semibold text-gray-900">{postcode}</span>
+                        {town}, {postcode}
                       </p>
                     </div>
                   </div>
@@ -143,21 +143,23 @@ export default function ContactPage() {
                       </svg>
                     </div>
                     <div className="flex-1">
-                      <span className="block text-xs font-sans font-semibold text-gray-500 uppercase tracking-wider mb-2">Opening Hours</span>
-                      <div className="space-y-1.5 text-sm text-gray-700 font-sans">
+                      <span className="block text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">Opening Hours</span>
+                      <div className="space-y-1.5 text-sm text-slate-700">
                         <div className="flex justify-between items-center py-1 border-b border-gray-200/60">
-                          <span className="font-medium text-gray-900">Bar</span>
-                          <span className="font-medium text-gray-800">{pageData?.openingHoursMon || '11:00 AM - 11:00 PM'}</span>
+                          <span className="font-medium text-slate-900">Bar</span>
+                          <span className="font-normal text-slate-700">{pageData?.openingHoursMon || '11:00 AM - 11:00 PM'}</span>
                         </div>
                         <div className="flex justify-between items-start py-1 border-b border-gray-200/60">
-                          <span className="font-medium text-gray-900">Kitchen</span>
-                          <span className="text-right font-medium text-gray-800 whitespace-pre-line">{pageData?.kitchenClose || 'Lunch: 12:00 - 14:15\nDinner: 18:00 - 20:15'}</span>
+                          <span className="font-medium text-slate-900">Kitchen</span>
+                          <span className="text-right font-normal text-slate-700 whitespace-pre-line">{pageData?.kitchenClose || 'Lunch: 12:00 - 14:15\nDinner: 18:00 - 20:15'}</span>
                         </div>
                         <div className="flex justify-between items-center py-1">
-                          <span className="font-medium text-gray-900">Breakfast</span>
-                          <span className="font-medium text-gray-800 flex items-center gap-1.5">
-                            {pageData?.breakfastTimes || '8:00 AM - 10:00 AM'}
-                            <span className="text-[10px] bg-amber-100 text-amber-800 font-bold px-2 py-0.5 rounded-full">Residents only</span>
+                          <span className="font-medium text-slate-900">Breakfast</span>
+                          <span className="font-normal text-slate-700 flex items-center gap-2">
+                            {(pageData?.breakfastTimes || '8:00 AM - 10:00 AM')
+                              .replace(/^breakfast:\s*/i, '')
+                              .replace(/\s*\(residents only\)/i, '')}
+                            <span className="text-xs bg-amber-100 text-amber-800 font-medium px-2 py-0.5 rounded-full">Residents only</span>
                           </span>
                         </div>
                         {pageData?.seasonalNote && (

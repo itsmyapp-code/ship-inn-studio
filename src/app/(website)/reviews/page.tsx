@@ -109,14 +109,13 @@ export default async function ReviewsPage() {
         {/* Photographic Background */}
         <div className="absolute inset-0">
           <SmartImage
-            src="/images/Ship -new-thatch.webp"
+            src="/images/Ship_Inn_Exterior_01.webp"
             alt="The Ship Inn Porlock Weir"
             fill
             priority
             className="object-cover object-center"
           />
-          {/* Coastal Navy / Warm pub overlay with soft blur */}
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-900/70 to-slate-950/85 backdrop-blur-[2px]"></div>
+          <div className="absolute inset-0 bg-black/40"></div>
         </div>
 
         <div className="relative z-10 max-w-5xl mx-auto text-center px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
