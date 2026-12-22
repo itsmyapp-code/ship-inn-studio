@@ -6,10 +6,12 @@ import { upload } from '@vercel/blob/client'
 import AdminHelpButton from '@/components/AdminHelpButton'
 import {
   CAMPAIGN_PRESETS,
+  buildEmailDraftFromCalendarMonth,
   renderBrandedEmailHtml,
   type CampaignDraft,
   type CampaignTemplateId
 } from '@/lib/emailTemplates'
+import { getPublishedCalendarMonths } from '@/data/calendarMonths'
 
 interface SavedDraftItem {
   id: string
@@ -985,6 +987,41 @@ export default function CampaignStudioClient() {
                   </option>
                 </select>
               </div>
+
+              {/* 1-Click Monthly Calendar Mailshot Loader (Single Source of Truth from /calendar) */}
+              <div className="mt-3 p-3 rounded-2xl bg-amber-50/80 border border-amber-200">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <span className="text-[11px] font-extrabold text-amber-950">
+                    📅 Generate Mailshot from Active /calendar Data
+                  </span>
+                  <Link
+                    href="/calendar"
+                    target="_blank"
+                    className="text-[11px] font-semibold text-ship-blue-700 hover:underline"
+                  >
+                    Preview /calendar ↗
+                  </Link>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {getPublishedCalendarMonths().map((calMonth) => (
+                    <button
+                      key={calMonth.id}
+                      type="button"
+                      onClick={() => {
+                        setDraft(buildEmailDraftFromCalendarMonth(calMonth))
+                        setActiveDraftId(null)
+                        setFeedback({
+                          type: 'success',
+                          text: `Loaded ${calMonth.monthLabel} ${calMonth.year} directly from /calendar data.`
+                        })
+                      }}
+                      className="px-3 py-1.5 rounded-xl bg-[#0a192f] hover:bg-slate-800 text-amber-300 text-xs font-bold transition cursor-pointer"
+                    >
+                      📅 Load {calMonth.monthLabel} {calMonth.year}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             {/* Subject & Headline */}
@@ -1157,11 +1194,10 @@ export default function CampaignStudioClient() {
                             key={sz.id}
                             type="button"
                             onClick={() => setDraft((prev) => ({ ...prev, heroImageSize: sz.id }))}
-                            className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${
-                              activeSize === sz.id
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold border transition cursor-pointer ${activeSize === sz.id
                                 ? 'bg-slate-900 text-amber-300 border-slate-900'
                                 : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
-                            }`}
+                              }`}
                           >
                             {sz.label}
                           </button>
@@ -1435,11 +1471,10 @@ export default function CampaignStudioClient() {
                       key={sz.id}
                       type="button"
                       onClick={() => setDraft((prev) => ({ ...prev, bodyFontSize: sz.id }))}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer transition ${
-                        (draft.bodyFontSize || 'md') === sz.id
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer transition ${(draft.bodyFontSize || 'md') === sz.id
                           ? 'bg-slate-900 text-amber-300 border-slate-900'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-200'
-                      }`}
+                        }`}
                     >
                       {sz.label}
                     </button>
@@ -1476,11 +1511,10 @@ export default function CampaignStudioClient() {
                       key={al.id}
                       type="button"
                       onClick={() => setDraft((prev) => ({ ...prev, bodyAlign: al.id }))}
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition ${
-                        (draft.bodyAlign || 'left') === al.id
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold border cursor-pointer transition ${(draft.bodyAlign || 'left') === al.id
                           ? 'bg-slate-900 text-amber-300 border-slate-900'
                           : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-200'
-                      }`}
+                        }`}
                     >
                       {al.label}
                     </button>
@@ -1557,7 +1591,7 @@ export default function CampaignStudioClient() {
                     type="checkbox"
                     disabled
                     checked={false}
-                    onChange={() => {}}
+                    onChange={() => { }}
                     className="w-4 h-4 accent-slate-400 cursor-not-allowed"
                   />
                   <span className="text-xs font-extrabold text-slate-500">
@@ -1774,22 +1808,20 @@ export default function CampaignStudioClient() {
                   <button
                     type="button"
                     onClick={() => setAudienceTarget('all')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                      audienceTarget === 'all'
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${audienceTarget === 'all'
                         ? 'bg-slate-900 text-amber-300 border-slate-900 shadow-xs'
                         : 'bg-white text-slate-700 border-slate-300 hover:border-slate-400'
-                    }`}
+                      }`}
                   >
                     🌍 All Subscribers ({status?.subscriberCount || 0})
                   </button>
                   <button
                     type="button"
                     onClick={() => setAudienceTarget('locals')}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${
-                      audienceTarget === 'locals'
+                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition cursor-pointer ${audienceTarget === 'locals'
                         ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
                         : 'bg-white text-slate-700 border-slate-300 hover:border-emerald-400'
-                    }`}
+                      }`}
                   >
                     🏡 Locals Only ({status?.localsCount || 0})
                   </button>
@@ -1827,11 +1859,10 @@ export default function CampaignStudioClient() {
                 const isTested = lastTestedDraftSig === JSON.stringify(draft)
                 return (
                   <div
-                    className={`rounded-2xl p-3 border text-xs space-y-2 ${
-                      isTested
+                    className={`rounded-2xl p-3 border text-xs space-y-2 ${isTested
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-950'
                         : 'bg-amber-50 border-amber-300 text-amber-950'
-                    }`}
+                      }`}
                   >
                     <div className="font-extrabold flex items-center gap-1.5">
                       <span>{isTested ? '✅' : '🔒'}</span>

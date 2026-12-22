@@ -1,3 +1,5 @@
+import type { CalendarMonthConfig } from '@/data/calendarMonths'
+
 export type CampaignTemplateId =
   | 'blank'
   | 'shipslog'
@@ -62,6 +64,60 @@ export interface CampaignDraft {
   secondaryCtaText?: string
   secondaryCtaUrl?: string
   promoVoucher?: PromoVoucherAttachment
+}
+
+export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): CampaignDraft {
+  const sections: string[] = []
+
+  if (month.introNote) {
+    sections.push(month.introNote)
+  }
+
+  if (month.weeklyOffers.length > 0) {
+    const offerLines = month.weeklyOffers.map((o) => {
+      const detail = o.highlight ? `${o.highlight} — ${o.schedule}` : o.schedule
+      return `- **${o.title} (${o.badge}):** ${detail}. ${o.description}`
+    })
+    sections.push(`## ${month.barsSectionTitle}\n${offerLines.join('\n')}`)
+  }
+
+  if (month.fixtures.length > 0) {
+    const fixLines = month.fixtures.map(
+      (f) => `- **${f.dateLabel}:** ${f.match} — **${f.kickOffUk}**${f.note ? ` (${f.note})` : ''}`
+    )
+    sections.push(`## ${month.fixturesSectionTitle || 'Live Sport in the Bars'}\n${fixLines.join('\n')}`)
+  }
+
+  if (month.comingSoon.length > 0) {
+    const soonLines = month.comingSoon.map((c) => `- **${c.title} (${c.badge}):** ${c.description}`)
+    sections.push(`## ${month.comingSoonTitle}\n${soonLines.join('\n')}`)
+  }
+
+  if (month.roomsUpdate) {
+    sections.push(`## In the Rooms — ${month.roomsUpdate.title}\n${month.roomsUpdate.description}`)
+  }
+
+  sections.push('Warm regards,\nThe Team at The Ship Inn, Porlock Weir')
+
+  const calendarUrl = `https://www.theshipinnporlockweir.co.uk/calendar?month=${encodeURIComponent(month.id)}`
+
+  return {
+    templateId: 'events',
+    subject: `${month.headline} — ${month.monthLabel} ${month.year} at The Ship Inn, Porlock Weir`,
+    preheader: `${month.subheadline} Bar specials, Six Nations Rugby 2027, and upcoming dates at Porlock Weir.`,
+    eyebrow: month.eyebrow,
+    headline: month.headline,
+    subheadline: month.subheadline,
+    heroImageUrl: month.emailHeroImage,
+    heroImageSize: 'lg',
+    heroLinkUrl: calendarUrl,
+    heroCaption: `Tap above to view our full ${month.monthLabel} ${month.year} guide online`,
+    bodyParagraphs: sections.join('\n\n'),
+    primaryCtaText: `View Full ${month.monthLabel} ${month.year} Calendar →`,
+    primaryCtaUrl: calendarUrl,
+    secondaryCtaText: 'Book a Table or Call 01643 863288',
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact'
+  }
 }
 
 export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {

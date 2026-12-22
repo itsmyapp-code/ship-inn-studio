@@ -47,6 +47,8 @@ export default function AdminGalleryPage() {
   const [isLoadingItems, setIsLoadingItems] = useState(true)
   const [selectedFilter, setSelectedFilter] = useState('All')
   const [deletingSlug, setDeletingSlug] = useState<string | null>(null)
+  const [rotatingSlug, setRotatingSlug] = useState<string | null>(null)
+  const [cacheBust, setCacheBust] = useState<Record<string, number>>({})
 
   const singleFileInputRef = useRef<HTMLInputElement>(null)
   const batchFileInputRef = useRef<HTMLInputElement>(null)
@@ -70,6 +72,33 @@ export default function AdminGalleryPage() {
   useEffect(() => {
     fetchItems()
   }, [])
+
+  const handleRotateItem = async (item: GalleryItem) => {
+    if (!item.coverImage) return
+    setRotatingSlug(item.slug)
+    setResult(null)
+    try {
+      const res = await fetch('/api/upload-gallery', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imagePath: item.coverImage, degrees: 90 })
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setCacheBust((prev) => ({ ...prev, [item.slug]: data.updatedAt || Date.now() }))
+        setResult({
+          success: true,
+          message: data.message || `Rotated "${item.title}" 90 degrees.`
+        })
+      } else {
+        setResult({ success: false, error: data.error || 'Could not rotate image.' })
+      }
+    } catch {
+      setResult({ success: false, error: 'Network error while rotating image.' })
+    } finally {
+      setRotatingSlug(null)
+    }
+  }
 
   // Handle single file pick
   const handleSingleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -709,12 +738,16 @@ export default function AdminGalleryPage() {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mt-4">
-              {filteredItems.map(item => (
+              {filteredItems.map(item => {
+                const cleanSrc = (item.coverImage || '').replace(/^\/+/, '/')
+                const fileName = cleanSrc ? cleanSrc.split('/').pop() || '' : ''
+                const displaySrc = cleanSrc && cacheBust[item.slug] ? `${cleanSrc}?v=${cacheBust[item.slug]}` : cleanSrc
+                return (
                 <div key={item.slug} className="group bg-gray-50 border border-gray-200 rounded-xl overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-shadow">
                   <div className="relative h-44 bg-gray-200 overflow-hidden">
-                    {item.coverImage ? (
-                      <SmartImage
-                        src={item.coverImage.replace(/^\/+/, '/')}
+                    {displaySrc ? (
+                      <img
+                        src={displaySrc}
                         alt={item.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         loading="lazy"
@@ -736,6 +769,14 @@ export default function AdminGalleryPage() {
                       <h4 className="font-semibold text-gray-900 text-xs line-clamp-1" title={item.title}>
                         {item.title}
                       </h4>
+                      {fileName && (
+                        <p
+                          className="text-[10px] font-mono text-ship-blue-700 bg-ship-blue-50 border border-ship-blue-100 rounded px-1.5 py-0.5 mt-1 truncate"
+                          title={fileName}
+                        >
+                          {fileName}
+                        </p>
+                      )}
                       {item.description && (
                         <p className="text-[11px] text-gray-500 line-clamp-2 mt-1">
                           {item.description}
@@ -743,25 +784,29 @@ export default function AdminGalleryPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between pt-3 mt-3 border-t border-gray-200 text-xs">
-                      <Link
-                        href={`/outstatic/gallery/${item.slug}`}
-                        className="text-ship-blue-600 hover:text-ship-blue-800 font-medium text-[11px]"
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-3 mt-3 border-t border-gray-200 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => handleRotateItem(item)}
+                        disabled={rotatingSlug === item.slug || !item.coverImage}
+                        className="text-amber-700 hover:text-amber-900 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
+                        title="Rotate photo 90 degrees clockwise"
                       >
-                        ✏️ Edit in Outstatic
-                      </Link>
+                        {rotatingSlug === item.slug ? 'Rotating...' : '↻ Rotate 90°'}
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteItem(item.slug, item.title)}
                         disabled={deletingSlug === item.slug}
-                        className="text-red-500 hover:text-red-700 font-medium text-[11px]"
+                        className="text-red-500 hover:text-red-700 font-medium text-[11px] cursor-pointer"
                       >
                         {deletingSlug === item.slug ? 'Deleting...' : '🗑️ Delete'}
                       </button>
                     </div>
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
           )}
 

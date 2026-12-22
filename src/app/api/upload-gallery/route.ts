@@ -313,3 +313,129 @@ export async function DELETE(request: Request) {
     }, { status: 500 })
   }
 }
+
+// PATCH: Rotate an existing gallery image by 90 degrees clockwise (local + GitHub sync)
+export async function PATCH(request: Request) {
+  const unauthorized = await requireStaffOrAdmin()
+  if (unauthorized) return unauthorized
+
+  try {
+    const body = await request.json().catch(() => null)
+    const rawPath = typeof body?.imagePath === 'string' ? body.imagePath.trim() : ''
+    const degrees = Number(body?.degrees) === 270 ? 270 : 90
+
+    const normalized = rawPath.replace(/^\/+/, '')
+    if (!normalized.startsWith('images/') || normalized.includes('..')) {
+      return NextResponse.json({ success: false, error: 'Invalid gallery image path.' }, { status: 400 })
+    }
+
+    const publicDir = path.join(process.cwd(), 'public')
+    const absPath = path.join(publicDir, normalized)
+    const { token: githubToken, owner: repoOwner, repo: repoSlug, branch } = await getGitHubConfig()
+
+    let sourceBuffer: Buffer | null = null
+    if (fs.existsSync(absPath)) {
+      sourceBuffer = fs.readFileSync(absPath)
+    } else if (githubToken) {
+      const ghRes = await fetch(
+        `https://api.github.com/repos/${repoOwner}/${repoSlug}/contents/public/${encodeURI(normalized)}?ref=${branch}`,
+        {
+          headers: {
+            Authorization: `Bearer ${githubToken}`,
+            Accept: 'application/vnd.github.v3+json',
+            'User-Agent': 'Ship-Inn-Gallery-Uploader'
+          }
+        }
+      )
+      if (ghRes.ok) {
+        const ghData = await ghRes.json()
+        if (ghData?.content) {
+          sourceBuffer = Buffer.from(String(ghData.content).replace(/\n/g, ''), 'base64')
+        }
+      }
+    }
+
+    if (!sourceBuffer) {
+      return NextResponse.json({ success: false, error: 'Image file could not be found.' }, { status: 404 })
+    }
+
+    const ext = path.extname(normalized).toLowerCase()
+    const pipeline = sharp(sourceBuffer).rotate(degrees)
+    const rotatedBuffer =
+      ext === '.jpg' || ext === '.jpeg'
+        ? await pipeline.jpeg({ quality: 86, mozjpeg: true }).toBuffer()
+        : ext === '.png'
+          ? await pipeline.png().toBuffer()
+          : await pipeline.webp({ quality: 84 }).toBuffer()
+
+    let savedLocally = false
+    try {
+      if (fs.existsSync(path.dirname(absPath))) {
+        fs.writeFileSync(absPath, rotatedBuffer)
+        savedLocally = true
+        // Also update matching .avif if it exists locally
+        if (ext === '.webp') {
+          const avifPath = absPath.replace(/\.webp$/i, '.avif')
+          if (fs.existsSync(avifPath)) {
+            const rotatedAvif = await sharp(rotatedBuffer).avif({ quality: 65 }).toBuffer()
+            fs.writeFileSync(avifPath, rotatedAvif)
+          }
+        }
+      }
+    } catch (fsErr) {
+      console.log('Local rotate write skipped (read-only filesystem):', fsErr)
+    }
+
+    let githubCommitted = false
+    if (githubToken) {
+      try {
+        const ghPath = `public/${normalized}`
+        const headers = {
+          Authorization: `Bearer ${githubToken}`,
+          Accept: 'application/vnd.github.v3+json',
+          'Content-Type': 'application/json',
+          'User-Agent': 'Ship-Inn-Gallery-Uploader'
+        }
+        const getRes = await fetch(
+          `https://api.github.com/repos/${repoOwner}/${repoSlug}/contents/${encodeURI(ghPath)}?ref=${branch}`,
+          { headers }
+        )
+        let sha: string | undefined
+        if (getRes.ok) {
+          const existing = await getRes.json()
+          sha = existing?.sha
+        }
+        const putRes = await fetch(
+          `https://api.github.com/repos/${repoOwner}/${repoSlug}/contents/${encodeURI(ghPath)}`,
+          {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({
+              message: `chore(gallery): rotate ${path.basename(normalized)} ${degrees}deg`,
+              content: rotatedBuffer.toString('base64'),
+              branch,
+              ...(sha ? { sha } : {})
+            })
+          }
+        )
+        githubCommitted = putRes.ok
+      } catch (ghErr) {
+        console.error('GitHub rotate commit error:', ghErr)
+      }
+    }
+
+    return NextResponse.json({
+      success: true,
+      savedLocally,
+      githubCommitted,
+      updatedAt: Date.now(),
+      message: `Rotated ${path.basename(normalized)} by ${degrees} degrees.`
+    })
+  } catch (error) {
+    console.error('Error rotating gallery image:', error)
+    return NextResponse.json(
+      { success: false, error: error instanceof Error ? error.message : 'Failed to rotate image' },
+      { status: 500 }
+    )
+  }
+}

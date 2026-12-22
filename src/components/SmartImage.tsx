@@ -79,31 +79,26 @@ export default function SmartImage({
   }
 
   return (
-    <picture className={pictureClassName}>
-      <source srcSet={paths.avifSrc} type="image/avif" sizes={sizes} />
-      <source srcSet={paths.webpSrc} type="image/webp" sizes={sizes} />
-      <img
-        src={paths.webpSrc}
-        alt={alt}
-        className={combinedClassName}
-        loading={resolvedLoading}
-        fetchPriority={resolvedFetchPriority}
-        sizes={sizes}
-        {...rest}
-      />
-    </picture>
+    <img
+      src={paths.webpSrc}
+      alt={alt}
+      className={combinedClassName}
+      loading={resolvedLoading}
+      fetchPriority={resolvedFetchPriority}
+      sizes={sizes}
+      {...rest}
+    />
   )
 }
 
 /**
- * Transforms <img> tags inside rendered Markdown HTML into <picture> elements
- * serving .avif with a .webp fallback.
+ * Transforms <img> tags inside rendered Markdown HTML into clean WebP images.
  */
 export function upgradeHtmlImagesToPicture(html: string): string {
   if (!html) return html
   return html.replace(/<img\s+([^>]*?)src=(["'])([^"']+)\2([^>]*?)>/gi, (fullMatch, before, quote, src, after) => {
     const paths = getAvifAndWebpPaths(src)
     if (!paths) return fullMatch
-    return `<picture class="contents"><source srcset="${paths.avifSrc}" type="image/avif" /><source srcset="${paths.webpSrc}" type="image/webp" /><img ${before}src=${quote}${paths.webpSrc}${quote}${after}></picture>`
+    return `<img ${before}src=${quote}${paths.webpSrc}${quote}${after}>`
   })
 }
