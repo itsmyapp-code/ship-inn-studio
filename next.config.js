@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   serverExternalPackages: ['pdfkit', 'sharp'],
+  outputFileTracingExcludes: {
+    '/api/upload-gallery': ['./public/**/*'],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [

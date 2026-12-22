@@ -329,14 +329,12 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: false, error: 'Invalid gallery image path.' }, { status: 400 })
     }
 
-    const publicDir = path.join(process.cwd(), 'public')
-    const absPath = path.join(publicDir, normalized)
     const { token: githubToken, owner: repoOwner, repo: repoSlug, branch } = await getGitHubConfig()
 
+    // Fetch image via GitHub API (or public URL) instead of fs.readFileSync(public/...)
+    // so Next.js does not bundle the entire public/ folder into this serverless function.
     let sourceBuffer: Buffer | null = null
-    if (fs.existsSync(absPath)) {
-      sourceBuffer = fs.readFileSync(absPath)
-    } else if (githubToken) {
+    if (githubToken) {
       const ghRes = await fetch(
         `https://api.github.com/repos/${repoOwner}/${repoSlug}/contents/public/${encodeURI(normalized)}?ref=${branch}`,
         {
@@ -344,7 +342,8 @@ export async function PATCH(request: Request) {
             Authorization: `Bearer ${githubToken}`,
             Accept: 'application/vnd.github.v3+json',
             'User-Agent': 'Ship-Inn-Gallery-Uploader'
-          }
+          },
+          cache: 'no-store'
         }
       )
       if (ghRes.ok) {
@@ -352,6 +351,14 @@ export async function PATCH(request: Request) {
         if (ghData?.content) {
           sourceBuffer = Buffer.from(String(ghData.content).replace(/\n/g, ''), 'base64')
         }
+      }
+    }
+
+    if (!sourceBuffer) {
+      const origin = new URL(request.url).origin
+      const imgRes = await fetch(`${origin}/${encodeURI(normalized)}`, { cache: 'no-store' })
+      if (imgRes.ok) {
+        sourceBuffer = Buffer.from(await imgRes.arrayBuffer())
       }
     }
 
@@ -369,21 +376,16 @@ export async function PATCH(request: Request) {
           : await pipeline.webp({ quality: 84 }).toBuffer()
 
     let savedLocally = false
-    try {
-      if (fs.existsSync(path.dirname(absPath))) {
-        fs.writeFileSync(absPath, rotatedBuffer)
-        savedLocally = true
-        // Also update matching .avif if it exists locally
-        if (ext === '.webp') {
-          const avifPath = absPath.replace(/\.webp$/i, '.avif')
-          if (fs.existsSync(avifPath)) {
-            const rotatedAvif = await sharp(rotatedBuffer).avif({ quality: 65 }).toBuffer()
-            fs.writeFileSync(avifPath, rotatedAvif)
-          }
+    if (process.env.NODE_ENV !== 'production') {
+      try {
+        const localFile = [process.cwd(), 'public', ...normalized.split('/')].join(path.sep)
+        if (fs.existsSync(path.dirname(localFile))) {
+          fs.writeFileSync(localFile, rotatedBuffer)
+          savedLocally = true
         }
+      } catch (fsErr) {
+        console.log('Local rotate write skipped:', fsErr)
       }
-    } catch (fsErr) {
-      console.log('Local rotate write skipped (read-only filesystem):', fsErr)
     }
 
     let githubCommitted = false
