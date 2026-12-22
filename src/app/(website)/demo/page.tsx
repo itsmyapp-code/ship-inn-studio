@@ -9,7 +9,7 @@ import { getPageData } from '@/lib/outstatic'
 import { getPublishedTestimonialsWithGoogle } from '@/lib/testimonials'
 import { TrackedFeatureCard, TrackedHeroButton } from '@/components/TrackedContactLinks'
 
-export const revalidate = 3600
+export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Homepage Preview (2027 Calendar CTA) | The Ship Inn, Porlock Weir',

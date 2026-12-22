@@ -8,7 +8,7 @@ import { getPageData } from '@/lib/outstatic'
 import { getPublishedTestimonialsWithGoogle } from '@/lib/testimonials'
 import { TrackedFeatureCard, TrackedHeroButton } from '@/components/TrackedContactLinks'
 
-export const revalidate = 3600
+export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
   const pageData = getPageData('home')
