@@ -22,8 +22,8 @@ export default async function Page({
   const initialPostId = typeof resolvedParams?.post === 'string' ? resolvedParams.post : undefined
   const pageData = getPageData('news-events')
   
-  const heroImage = pageData?.coverImage
-  const heroAlt = pageData?.heroAlt || 'The Ship Inn Side View'
+  const heroImage = pageData?.coverImage || '/images/Ship_Inn_Exterior_06.webp'
+  const heroAlt = pageData?.heroAlt || 'The Ship Inn Porlock Weir Exterior and Beer Garden'
 
   return (
     <div className="min-h-screen bg-stone-50">
