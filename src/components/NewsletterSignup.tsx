@@ -26,7 +26,11 @@ export default function NewsletterSignup() {
 
       if (response.ok) {
         setStatus('success')
-        trackFormSubmission('newsletter_signup')
+        trackFormSubmission('newsletter_signup', {
+          is_local: isLocal,
+          has_first_name: Boolean(String(firstName || '').trim()),
+          location: 'newsletter_banner',
+        })
       } else {
         setStatus('error')
       }

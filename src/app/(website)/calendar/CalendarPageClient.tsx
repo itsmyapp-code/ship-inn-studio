@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import NewsletterSignup from '@/components/NewsletterSignup'
 import type { CalendarMonthConfig } from '@/data/calendarMonths'
+import { trackCalendarAction } from '@/lib/analytics'
 
 interface CalendarPageClientProps {
   months: CalendarMonthConfig[]
@@ -23,6 +24,10 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
     if (!month.published) return
     setActiveId(month.id)
     setShowAllFixtures(false)
+    trackCalendarAction('Month Switch', {
+      month_id: month.id,
+      month_label: `${month.monthLabel} ${month.year}`,
+    })
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href)
       url.searchParams.set('month', month.id)
@@ -54,12 +59,26 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href={activeMonth.ctaLinks.primaryHref}
+              onClick={() =>
+                trackCalendarAction('Hero Primary CTA Click', {
+                  month_id: activeMonth.id,
+                  label: activeMonth.ctaLinks.primaryText,
+                  target_url: activeMonth.ctaLinks.primaryHref,
+                })
+              }
               className="w-full sm:w-auto bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-semibold px-8 py-3.5 rounded-full text-base shadow-xl transition"
             >
               {activeMonth.ctaLinks.primaryText}
             </Link>
             <a
               href={activeMonth.ctaLinks.secondaryHref}
+              onClick={() =>
+                trackCalendarAction('Hero Secondary CTA Click', {
+                  month_id: activeMonth.id,
+                  label: activeMonth.ctaLinks.secondaryText,
+                  target_url: activeMonth.ctaLinks.secondaryHref,
+                })
+              }
               className="w-full sm:w-auto bg-white/15 hover:bg-white/25 text-white border-2 border-white/60 hover:border-white backdrop-blur-md font-semibold px-8 py-3.5 rounded-full text-base transition"
             >
               {activeMonth.ctaLinks.secondaryText}
@@ -277,7 +296,14 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
                   <div className="mt-6 pt-5 border-t border-slate-200">
                     <button
                       type="button"
-                      onClick={() => setShowAllFixtures((prev) => !prev)}
+                      onClick={() => {
+                        const nextState = !showAllFixtures
+                        setShowAllFixtures(nextState)
+                        trackCalendarAction('Six Nations Full Schedule Toggle', {
+                          month_id: activeMonth.id,
+                          expanded: nextState,
+                        })
+                      }}
                       className="inline-flex items-center gap-2 text-sm font-semibold text-ship-blue-700 hover:text-amber-700 transition cursor-pointer"
                     >
                       <span>
@@ -365,6 +391,13 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
                       <div>
                         <Link
                           href={item.ctaHref}
+                          onClick={() =>
+                            trackCalendarAction('Coming Soon CTA Click', {
+                              month_id: activeMonth.id,
+                              title: item.title,
+                              target_url: item.ctaHref,
+                            })
+                          }
                           className="inline-flex items-center gap-1.5 text-sm font-semibold text-ship-blue-700 hover:text-amber-700 transition"
                         >
                           <span>{item.ctaText} →</span>
@@ -411,6 +444,13 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
                   <div className="pt-3">
                     <Link
                       href={activeMonth.roomsUpdate.ctaHref}
+                      onClick={() =>
+                        trackCalendarAction('Rooms Update CTA Click', {
+                          month_id: activeMonth.id,
+                          label: activeMonth.roomsUpdate?.ctaText,
+                          target_url: activeMonth.roomsUpdate?.ctaHref,
+                        })
+                      }
                       className="inline-block bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-semibold px-7 py-3.5 rounded-full text-base shadow-lg transition"
                     >
                       {activeMonth.roomsUpdate.ctaText} →

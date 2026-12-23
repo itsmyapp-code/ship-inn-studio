@@ -183,5 +183,91 @@ export function trackChristmasVideo(action: 'play' | 'pause' | 'ended' | 'mute_t
   })
 }
 
+/**
+ * Track 2027 Calendar CTA and /calendar page interactions
+ */
+export function trackCalendarAction(action: string, details?: Record<string, AllowedValue>) {
+  trackEvent('Calendar Interaction', {
+    action,
+    page: typeof window !== 'undefined' ? window.location.pathname : '/calendar',
+    ...details,
+  })
+}
+
+/**
+ * Track Guest Review portal submissions, filters, and Share Your Experience clicks
+ */
+export function trackReviewAction(action: string, details?: Record<string, AllowedValue>) {
+  trackEvent('Guest Review Interaction', {
+    action,
+    page: typeof window !== 'undefined' ? window.location.pathname : '/reviews',
+    ...details,
+  })
+}
+
+/**
+ * Track /preferences newsletter preference updates and unsubscribes
+ */
+export function trackPreferencesAction(
+  action: 'update' | 'unsubscribe',
+  details?: Record<string, AllowedValue>
+) {
+  trackEvent(
+    action === 'unsubscribe' ? 'Newsletter Unsubscribe' : 'Newsletter Preferences Updated',
+    {
+      action,
+      page: typeof window !== 'undefined' ? window.location.pathname : '/preferences',
+      ...details,
+    }
+  )
+}
+
+/**
+ * Track /watch branded email video player engagement and CTA clicks
+ */
+export function trackVideoWatch(action: string, details?: Record<string, AllowedValue>) {
+  trackEvent('Watch Video Interaction', {
+    action,
+    page: typeof window !== 'undefined' ? window.location.pathname : '/watch',
+    ...details,
+  })
+}
+
+/**
+ * Track Live POSH News & Events feed actions (filters, menu PDFs, CTAs, share links)
+ */
+export function trackPoshAction(action: string, details?: Record<string, AllowedValue>) {
+  trackEvent('News & Events Interaction', {
+    action,
+    page: typeof window !== 'undefined' ? window.location.pathname : '/news-events',
+    ...details,
+  })
+}
+
+/**
+ * Track Room Availability / Booking CTA clicks (ready for Q-Book Phase 2 switch)
+ */
+export function trackRoomBookingClick(location: string, roomName?: string, targetUrl?: string) {
+  trackEvent('Room Availability Click', {
+    location,
+    room: roomName || 'any',
+    target_url: targetUrl || '/contact',
+    page: typeof window !== 'undefined' ? window.location.pathname : '/rooms',
+  })
+}
+
+/**
+ * Track Table Booking / Dining Enquiry CTA clicks (e.g. next to Menus)
+ */
+export function trackTableEnquiryClick(location: string, contextLabel?: string, targetUrl?: string) {
+  trackEvent('Table Enquiry Click', {
+    location,
+    context: contextLabel || 'general_dining',
+    target_url: targetUrl || '/contact',
+    page: typeof window !== 'undefined' ? window.location.pathname : '/food-drink',
+  })
+}
+
+
 
 

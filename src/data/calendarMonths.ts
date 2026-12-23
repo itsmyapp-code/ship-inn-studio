@@ -226,7 +226,7 @@ const SHARED_COMING_SOON: CalendarComingSoonItem[] = [
       'We are currently working on our Valentine’s menu — check back soon or call 01643 863288 to register your interest and reserve a cosy fireside table.',
     image: '/images/Ship_Inn_Interior_04.webp',
     ctaText: 'Register Interest / Enquire',
-    ctaHref: '/contact'
+    ctaHref: '/contact?type=restaurant-reservation&event=Valentine%27s+Menu+2027&source=calendar#contact-form'
   },
   {
     id: 'sloe-gin-night',
@@ -272,7 +272,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
       'Roaring log fires, daily Happy Hour (finishing Sunday 31st January), and our brand-new Wednesday Pie Night and Friday Fish & Chips evenings at Porlock Weir.',
     ctaLinks: {
       primaryText: 'Book a Table',
-      primaryHref: '/contact',
+      primaryHref: '/contact?type=restaurant-reservation&source=calendar_2027_01#contact-form',
       secondaryText: 'What’s On This Week',
       secondaryHref: '#in-the-bars'
     },
@@ -302,7 +302,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
       'Three huge England Six Nations matches, roaring hearth fires, and our upcoming Valentine’s menu at Porlock Weir.',
     ctaLinks: {
       primaryText: 'Book a Table',
-      primaryHref: '/contact',
+      primaryHref: '/contact?type=restaurant-reservation&source=calendar_2027_02#contact-form',
       secondaryText: 'See February Offers',
       secondaryHref: '#in-the-bars'
     },
@@ -337,7 +337,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
       'Catch Wales v England and Super Saturday’s England v Scotland clash live at The Ship Inn as spring arrives in Porlock Weir.',
     ctaLinks: {
       primaryText: 'Book a Table',
-      primaryHref: '/contact',
+      primaryHref: '/contact?type=restaurant-reservation&source=calendar_2027_03#contact-form',
       secondaryText: 'See March Offers',
       secondaryHref: '#in-the-bars'
     },
@@ -360,7 +360,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
           'Treat Mum to a traditional West Country Sunday Roast beside Porlock Weir Harbour on Sunday 7 March 2027. Early booking recommended.',
         image: '/images/shipinn-207.webp',
         ctaText: 'Reserve a Table',
-        ctaHref: '/contact'
+        ctaHref: '/contact?type=restaurant-reservation&event=Mother%27s+Day+Sunday+Lunch+(7+March+2027)&source=calendar#contact-form'
       },
       {
         id: 'easter-sunday-2027',
@@ -370,7 +370,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
           'Celebrate Easter Weekend (26–29 March 2027) by the harbour with seasonal menus, roaring fires, Exmoor ales, and coastal walks.',
         image: '/images/Ship_Inn_Exterior_06.webp',
         ctaText: 'Book Your Easter Table',
-        ctaHref: '/contact'
+        ctaHref: '/contact?type=restaurant-reservation&event=Easter+Sunday+(28+March+2027)&source=calendar#contact-form'
       }
     ],
     keyDates: UK_KEY_DATES_2027['2027-03'],

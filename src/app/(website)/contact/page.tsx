@@ -173,7 +173,7 @@ export default function ContactPage() {
             </div>
 
             {/* Contact Form */}
-            <div className="bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-xl shadow-slate-100">
+            <div id="contact-form" className="scroll-mt-24 bg-white p-6 sm:p-8 rounded-3xl border border-gray-100 shadow-xl shadow-slate-100">
               <div className="mb-6 overflow-hidden rounded-2xl">
                 <SmartImage
                   src={heroImage}

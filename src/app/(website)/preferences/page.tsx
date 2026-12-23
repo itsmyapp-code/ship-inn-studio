@@ -3,6 +3,7 @@
 import React, { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import { trackPreferencesAction } from '@/lib/analytics'
 
 function PreferencesFormInner() {
   const searchParams = useSearchParams()
@@ -48,6 +49,10 @@ function PreferencesFormInner() {
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.success) {
+        trackPreferencesAction(action, {
+          is_local: isLocal,
+          has_first_name: Boolean(firstName.trim()),
+        })
         setResult({
           type: 'success',
           text: data.message || 'Your preferences have been updated.',

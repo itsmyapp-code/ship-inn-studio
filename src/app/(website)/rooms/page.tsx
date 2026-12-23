@@ -1,10 +1,19 @@
 
 
-import Link from 'next/link'
 import SmartImage from '@/components/SmartImage'
 import RoomGallery from '@/components/RoomGallery'
 import { getPageData, getSharedContactData } from '@/lib/outstatic'
-import { TrackedPhoneLink, TrackedEmailLink } from '@/components/TrackedContactLinks'
+import { TrackedPhoneLink, TrackedBookingLink } from '@/components/TrackedContactLinks'
+
+// Phase 2 Q-Book switch: paste live Q-Book commission-free booking URL here once connected
+const QBOOK_BOOKING_URL = ''
+
+function getRoomAvailabilityHref(roomName?: string, source: string = 'rooms_page'): string {
+  if (QBOOK_BOOKING_URL) return QBOOK_BOOKING_URL
+  const params = new URLSearchParams({ type: 'room-booking', source })
+  if (roomName) params.set('room', roomName)
+  return `/contact?${params.toString()}#contact-form`
+}
 
 export const metadata = {
   title: 'From the Cabins - The Ship Inn Porlock Weir',
@@ -120,6 +129,42 @@ export default function RoomsPage() {
         </div>
       </section>
 
+      {/* Direct Room Booking Action Bar */}
+      <section className="bg-[#0a192f] text-white border-b-2 border-amber-500/70 py-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="text-center md:text-left">
+            <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">
+              Book Direct for Best Rates &amp; Breakfast Included
+            </p>
+            <p className="text-sm sm:text-base text-slate-200 mt-0.5">
+              Check winter and spring availability directly with our team at Porlock Weir.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row items-center gap-3 w-full md:w-auto">
+            <TrackedBookingLink
+              href={getRoomAvailabilityHref(undefined, 'rooms_top_bar')}
+              category="room"
+              location="rooms_top_bar"
+              contextLabel="Any Room"
+              external={Boolean(QBOOK_BOOKING_URL)}
+              className="w-full sm:w-auto bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-semibold px-6 py-3 rounded-xl text-sm shadow-md transition inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <span>Check Room Availability →</span>
+            </TrackedBookingLink>
+            <TrackedPhoneLink
+              phone={contactData.phone}
+              location="rooms_top_bar_reception"
+              className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold px-6 py-3 rounded-xl text-sm transition inline-flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+              </svg>
+              <span>Call Reception: {contactData.phone}</span>
+            </TrackedPhoneLink>
+          </div>
+        </div>
+      </section>
+
       {/* Rooms Overview */}
       <section className="py-16 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -160,8 +205,31 @@ export default function RoomsPage() {
                     </ul>
                   </div>
 
-                  <div className="flex items-center justify-between">
-                    <span className="text-2xl font-bold text-ship-blue-600">{room.price}</span>
+                  <div className="pt-4 border-t border-slate-100 space-y-3">
+                    <span className="block text-lg font-semibold text-ship-blue-700">{room.price}</span>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <TrackedBookingLink
+                        href={getRoomAvailabilityHref(room.name, `rooms_card_${room.id}`)}
+                        category="room"
+                        location={`rooms_card_${room.id}`}
+                        contextLabel={room.name}
+                        external={Boolean(QBOOK_BOOKING_URL)}
+                        className="inline-flex items-center justify-center gap-2 bg-ship-blue-900 hover:bg-ship-blue-800 text-amber-300 font-semibold px-5 py-3 rounded-xl text-sm transition shadow-xs"
+                      >
+                        <span>Check Room Availability →</span>
+                      </TrackedBookingLink>
+
+                      <TrackedPhoneLink
+                        phone={contactData.phone}
+                        location={`rooms_card_${room.id}_reception`}
+                        className="inline-flex items-center justify-center gap-2 bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold px-5 py-3 rounded-xl text-sm transition shadow-xs"
+                      >
+                        <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                        </svg>
+                        <span>Call Reception</span>
+                      </TrackedPhoneLink>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -246,15 +314,19 @@ export default function RoomsPage() {
               <span>Call Us: {contactData.phone}</span>
             </TrackedPhoneLink>
 
-            <Link
-              href="/contact"
+            <TrackedBookingLink
+              href={getRoomAvailabilityHref(undefined, 'rooms_bottom_cta')}
+              category="room"
+              location="rooms_bottom_cta"
+              contextLabel="Bottom CTA"
+              external={Boolean(QBOOK_BOOKING_URL)}
               className="w-full sm:w-auto bg-white/10 hover:bg-white/20 text-white border border-white/30 hover:border-white/60 backdrop-blur-md font-sans font-semibold px-9 py-4 rounded-2xl shadow-lg hover:shadow-white/10 transform hover:-translate-y-0.5 transition-all inline-flex items-center justify-center gap-3 text-lg"
             >
               <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
               </svg>
-              <span>Send Room Enquiry</span>
-            </Link>
+              <span>Check Room Availability</span>
+            </TrackedBookingLink>
           </div>
         </div>
       </section>

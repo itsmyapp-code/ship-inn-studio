@@ -12,6 +12,8 @@ import {
   trackPromoClick,
   trackArticleClick,
   trackChristmasAction,
+  trackRoomBookingClick,
+  trackTableEnquiryClick,
 } from '@/lib/analytics'
 
 interface TrackedPhoneLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
@@ -318,6 +320,54 @@ export function TrackedChristmasLink({
     <a href={href} className={className} onClick={handleClick} {...props}>
       {children}
     </a>
+  )
+}
+
+interface TrackedBookingLinkProps {
+  href: string
+  category: 'room' | 'table'
+  location: string
+  contextLabel?: string
+  className?: string
+  external?: boolean
+  children: React.ReactNode
+}
+
+export function TrackedBookingLink({
+  href,
+  category,
+  location,
+  contextLabel,
+  className,
+  external = false,
+  children,
+}: TrackedBookingLinkProps) {
+  const handleClick = () => {
+    if (category === 'room') {
+      trackRoomBookingClick(location, contextLabel, href)
+    } else {
+      trackTableEnquiryClick(location, contextLabel, href)
+    }
+  }
+
+  if (external || href.startsWith('http://') || href.startsWith('https://')) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        onClick={handleClick}
+      >
+        {children}
+      </a>
+    )
+  }
+
+  return (
+    <Link href={href} className={className} onClick={handleClick}>
+      {children}
+    </Link>
   )
 }
 

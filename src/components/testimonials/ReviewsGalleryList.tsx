@@ -3,6 +3,7 @@
 import React, { useState } from 'react'
 import { Testimonial, StayType, getReviewText, isVerifiedGuest } from '@/lib/testimonials-types'
 import Link from 'next/link'
+import { trackReviewAction } from '@/lib/analytics'
 
 interface ReviewsGalleryListProps {
   initialReviews: Testimonial[]
@@ -38,7 +39,10 @@ export default function ReviewsGalleryList({ initialReviews }: ReviewsGalleryLis
           return (
             <button
               key={cat.filter}
-              onClick={() => setActiveCategory(cat.filter)}
+              onClick={() => {
+                setActiveCategory(cat.filter)
+                trackReviewAction('Category Filter', { category: cat.filter, label: cat.label })
+              }}
               className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center gap-2 ${
                 isSelected
                   ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20'

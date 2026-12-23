@@ -20,7 +20,11 @@ export default function NewsletterForm() {
       })
       if (res.ok) {
         setStatus('success')
-        trackFormSubmission('newsletter_signup')
+        trackFormSubmission('newsletter_signup', {
+          is_local: isLocal,
+          has_first_name: Boolean(firstName.trim()),
+          location: 'compact_form',
+        })
       } else {
         setStatus('error')
       }

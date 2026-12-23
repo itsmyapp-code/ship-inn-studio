@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import SocialVideoEmbed from '@/components/SocialVideoEmbed'
 import PhotoGalleryGrid from '@/components/PhotoGalleryGrid'
-import { trackEvent } from '@/lib/analytics'
+import { trackEvent, trackMenuClick, trackPoshAction } from '@/lib/analytics'
 
 export interface LivePoshItem {
   id: string
@@ -122,6 +122,11 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
       }
       setCopiedId(item.id)
       setTimeout(() => setCopiedId(null), 2500)
+      trackPoshAction('Share Link Copied', {
+        post_id: item.id,
+        post_title: item.title,
+        post_type: item.type,
+      })
     } catch {
       // Ignore clipboard failure
     }
@@ -155,7 +160,7 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
             </h2>
           </div>
           <Link
-            href="/contact"
+            href="/contact?type=restaurant-reservation&source=news_events_header#contact-form"
             className="text-xs font-bold px-4 py-2 rounded-full bg-ship-blue-900 hover:bg-amber-600 text-white transition shadow-xs"
           >
             📞 Book a Table: 01643 863288
@@ -174,7 +179,10 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setActiveTab(tab.key)}
+                onClick={() => {
+                  setActiveTab(tab.key)
+                  trackPoshAction('Filter Tab Click', { tab: tab.key })
+                }}
                 className={`px-3.5 py-2 rounded-full text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 border ${
                   active
                     ? 'bg-ship-blue-900 text-amber-300 border-ship-blue-900 shadow-xs'
@@ -317,6 +325,9 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
                           href={item.pdfUrl}
                           target="_blank"
                           rel="noopener noreferrer"
+                          onClick={() =>
+                            trackMenuClick(item.pdfFileName || item.title, item.pdfUrl || '')
+                          }
                           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-xs"
                         >
                           <span>📄</span>
@@ -330,6 +341,14 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
                             href={item.ctaLink}
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={() =>
+                              trackPoshAction('Post CTA Click', {
+                                post_id: item.id,
+                                post_title: item.title,
+                                label: item.ctaText,
+                                target_url: item.ctaLink,
+                              })
+                            }
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow-xs"
                           >
                             {item.ctaText} ↗
@@ -337,6 +356,14 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
                         ) : (
                           <Link
                             href={item.ctaLink}
+                            onClick={() =>
+                              trackPoshAction('Post CTA Click', {
+                                post_id: item.id,
+                                post_title: item.title,
+                                label: item.ctaText,
+                                target_url: item.ctaLink,
+                              })
+                            }
                             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition shadow-xs"
                           >
                             {item.ctaText} →
@@ -344,7 +371,14 @@ export default function LivePoshFeedClient({ initialPostId }: { initialPostId?: 
                         )
                       ) : !past ? (
                         <Link
-                          href="/contact"
+                          href={`/contact?type=restaurant-reservation&event=${encodeURIComponent(item.title)}&source=news_events_post#contact-form`}
+                          onClick={() =>
+                            trackPoshAction('Reserve Table Click', {
+                              post_id: item.id,
+                              post_title: item.title,
+                              target_url: '/contact',
+                            })
+                          }
                           className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-ship-blue-900 hover:bg-blue-900 text-amber-300 text-xs font-bold transition shadow-xs"
                         >
                           Reserve a Table →

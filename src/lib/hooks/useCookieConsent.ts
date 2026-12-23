@@ -6,10 +6,23 @@ export const useCookieConsent = () => {
     const [consent, setConsent] = useState<ConsentStatus>(null);
 
     useEffect(() => {
-        const storedConsent = localStorage.getItem('cookie_consent');
-        if (storedConsent === 'granted' || storedConsent === 'denied') {
-            setConsent(storedConsent);
-        }
+        const syncConsent = () => {
+            const storedConsent = localStorage.getItem('cookie_consent');
+            if (storedConsent === 'granted' || storedConsent === 'denied') {
+                setConsent(storedConsent);
+            } else {
+                setConsent(null);
+            }
+        };
+
+        syncConsent();
+        window.addEventListener('cookie_consent_updated', syncConsent);
+        window.addEventListener('storage', syncConsent);
+
+        return () => {
+            window.removeEventListener('cookie_consent_updated', syncConsent);
+            window.removeEventListener('storage', syncConsent);
+        };
     }, []);
 
     const acceptCookies = () => {

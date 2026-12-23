@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
+import { trackCalendarAction } from '@/lib/analytics'
 
 export interface CalendarPageItem {
   label: string
@@ -67,6 +68,12 @@ export default function CalendarCTAButton({
     >
       <Link
         href={href}
+        onClick={() =>
+          trackCalendarAction('Hero 3D Calendar CTA Click', {
+            target_url: href,
+            visible_page: current.label,
+          })
+        }
         aria-label="Explore The Ship Inn 2027 Calendar and Events"
         className="cal-cta-link group block focus:outline-none"
       >

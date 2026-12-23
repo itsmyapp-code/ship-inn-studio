@@ -5,6 +5,7 @@ import Link from 'next/link'
 import SmartImage from '@/components/SmartImage'
 import { compressImage, CompressionResult } from '@/lib/imageCompressor'
 import { StayType } from '@/lib/testimonials-types'
+import { trackReviewAction } from '@/lib/analytics'
 
 const STAY_CATEGORIES: { label: string; value: StayType; icon: string; desc: string }[] = [
   { label: 'Dinner / Lunch', value: 'Dine', icon: '🍽️', desc: 'Galley seafood, pub classics & seasonal specials' },
@@ -131,6 +132,13 @@ export default function GuestReviewPortalPage() {
 
       const data = await res.json()
       if (data.success) {
+        trackReviewAction('Review Submitted', {
+          rating,
+          stay_type: stayType,
+          photo_count: compressedPhotos.length,
+          newsletter_opt_in: marketingOptIn,
+          is_local: marketingOptIn ? isLocal : false,
+        })
         setSubmittedSuccess(true)
       } else {
         throw new Error(data.error || 'Failed to submit review.')

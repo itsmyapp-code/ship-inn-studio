@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import { Testimonial, getReviewText, isVerifiedGuest } from '@/lib/testimonials-types'
+import { trackReviewAction } from '@/lib/analytics'
 
 interface TestimonialCarouselProps {
   testimonials: Testimonial[]
@@ -113,6 +114,7 @@ export default function TestimonialCarousel({
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/review"
+                onClick={() => trackReviewAction('Share Your Experience CTA Click', { location: 'homepage_carousel' })}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-serif font-bold text-sm sm:text-base rounded-full transition shadow-md shadow-amber-500/25 group"
               >
                 <span>+ Share Your Experience</span>
