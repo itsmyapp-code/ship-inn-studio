@@ -165,7 +165,11 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
               <p className="text-base text-slate-600">{activeMonth.barsSectionSubtitle}</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div
+              className={`grid grid-cols-1 gap-6 ${
+                activeMonth.weeklyOffers.length === 2 ? 'md:grid-cols-2 max-w-4xl mx-auto' : 'md:grid-cols-3'
+              }`}
+            >
               {activeMonth.weeklyOffers.map((offer) => (
                 <div
                   key={offer.id}

@@ -119,18 +119,19 @@ export const UK_KEY_DATES_2027: Record<string, CalendarKeyDate[]> = {
   ]
 }
 
+const JANUARY_HAPPY_HOUR: CalendarWeeklyOffer = {
+  id: 'happy-hour',
+  badge: 'Back by Popular Demand',
+  title: 'Happy Hour',
+  highlight: 'Pints for £3.80',
+  schedule: 'Every day  •  3:00pm – 5:30pm  •  Finishing Sunday 31st January',
+  description:
+    'Shake off the winter chill with selected pints for £3.80 every day between 3:00pm and 5:30pm in our traditional saloon bar, finishing Sunday 31st January.',
+  image: '/images/Ship_Inn_Interior_05.webp',
+  icon: 'pint'
+}
+
 const SHARED_WEEKLY_OFFERS: CalendarWeeklyOffer[] = [
-  {
-    id: 'happy-hour',
-    badge: 'Back by Popular Demand',
-    title: 'Happy Hour',
-    highlight: 'Pints for £3.80',
-    schedule: 'Monday to Friday inclusive  •  3:00pm – 5:30pm',
-    description:
-      'Shake off the winter chill with selected pints for £3.80 every weekday afternoon in our traditional saloon bar.',
-    image: '/images/Ship_Inn_Interior_05.webp',
-    icon: 'pint'
-  },
   {
     id: 'wednesday-pie',
     badge: 'All New for 2027',
@@ -246,7 +247,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
     headline: 'Happy 2027',
     subheadline: 'The Ship Inn is here to brighten up your New Year.',
     introNote:
-      'Roaring log fires, weekday Happy Hour, and our brand-new Wednesday Pie Night and Friday Fish & Chips evenings at Porlock Weir.',
+      'Roaring log fires, daily Happy Hour (finishing Sunday 31st January), and our brand-new Wednesday Pie Night and Friday Fish & Chips evenings at Porlock Weir.',
     ctaLinks: {
       primaryText: 'Book a Table',
       primaryHref: '/contact',
@@ -254,8 +255,8 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
       secondaryHref: '#in-the-bars'
     },
     barsSectionTitle: 'In the Bars',
-    barsSectionSubtitle: 'Warm fires, local Exmoor ales, and great-value midweek evenings to start 2027.',
-    weeklyOffers: SHARED_WEEKLY_OFFERS,
+    barsSectionSubtitle: 'Warm fires, local Exmoor ales, and great-value evenings to start 2027.',
+    weeklyOffers: [JANUARY_HAPPY_HOUR, ...SHARED_WEEKLY_OFFERS],
     fixtures: [],
     comingSoonTitle: 'Coming Soon: Dates for the Diary',
     comingSoon: SHARED_COMING_SOON,
@@ -284,7 +285,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
       secondaryHref: '#in-the-bars'
     },
     barsSectionTitle: 'In the Bars This February',
-    barsSectionSubtitle: 'Every weekday Happy Hour plus Wednesday Pie Night and Friday Fish & Chips.',
+    barsSectionSubtitle: 'Wednesday Pie Night and Friday Fish & Chips for £20 by the roaring hearth.',
     weeklyOffers: SHARED_WEEKLY_OFFERS,
     fixturesLogo: '/images/calendar-2027/six-nations-logo.webp',
     fixturesSectionTitle: 'February Six Nations Fixtures — Live in the Bars',
@@ -318,7 +319,7 @@ export const CALENDAR_MONTHS: CalendarMonthConfig[] = [
       secondaryHref: '#in-the-bars'
     },
     barsSectionTitle: 'In the Bars This March',
-    barsSectionSubtitle: 'Weekday Happy Hour, Wednesday Pie & Pint, and Friday Fish & Chips for £20.',
+    barsSectionSubtitle: 'Wednesday Pie & Pint and Friday Fish & Chips for £20 beside Porlock Weir Harbour.',
     weeklyOffers: SHARED_WEEKLY_OFFERS,
     fixturesLogo: '/images/calendar-2027/six-nations-logo.webp',
     fixturesSectionTitle: 'March Six Nations Fixtures — Live in the Bars',
