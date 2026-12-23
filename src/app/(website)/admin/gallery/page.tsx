@@ -1,9 +1,8 @@
 'use client'
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import Link from 'next/link'
 import AdminHelpButton from '@/components/AdminHelpButton'
-import SmartImage from '@/components/SmartImage'
 
 interface GalleryItem {
   slug: string
@@ -14,6 +13,35 @@ interface GalleryItem {
   status: string
   publishedAt?: string
 }
+
+interface StagedUploadItem {
+  id: string
+  slug: string
+  title: string
+  category: string
+  description: string
+  imagePath: string
+  webpRepoPath: string
+  webpBlobSha: string
+  fileName: string
+  sizeKb?: number
+  previewUrl?: string
+}
+
+interface StagedRotationItem {
+  slug: string
+  title: string
+  imagePath: string
+  degrees: 90 | 180 | 270
+}
+
+interface StagedDeletionItem {
+  slug: string
+  title: string
+}
+
+const QUEUE_STORAGE_KEY = 'ship_inn_gallery_queue_v1'
+const AUTO_PUBLISH_SECONDS = 180 // 3 minutes idle auto-publish countdown
 
 const PRESET_CATEGORIES = [
   { id: 'Food & Drink', label: 'Food & Drink', icon: '🍽️' },
@@ -46,12 +74,72 @@ export default function AdminGalleryPage() {
   const [items, setItems] = useState<GalleryItem[]>([])
   const [isLoadingItems, setIsLoadingItems] = useState(true)
   const [selectedFilter, setSelectedFilter] = useState('All')
-  const [deletingSlug, setDeletingSlug] = useState<string | null>(null)
-  const [rotatingSlug, setRotatingSlug] = useState<string | null>(null)
-  const [cacheBust, setCacheBust] = useState<Record<string, number>>({})
+
+  // Atomic Staging Queue State (persisted to localStorage)
+  const [stagedUploads, setStagedUploads] = useState<StagedUploadItem[]>([])
+  const [stagedRotations, setStagedRotations] = useState<Record<string, StagedRotationItem>>({})
+  const [stagedDeletions, setStagedDeletions] = useState<Record<string, StagedDeletionItem>>({})
+  const [isPublishingQueue, setIsPublishingQueue] = useState(false)
+  const [secondsUntilAutoPublish, setSecondsUntilAutoPublish] = useState<number>(AUTO_PUBLISH_SECONDS)
+  const [autoPublishPaused, setAutoPublishPaused] = useState(false)
+  const [queueHydrated, setQueueHydrated] = useState(false)
 
   const singleFileInputRef = useRef<HTMLInputElement>(null)
   const batchFileInputRef = useRef<HTMLInputElement>(null)
+
+  const totalQueuedCount =
+    stagedUploads.length + Object.keys(stagedRotations).length + Object.keys(stagedDeletions).length
+
+  // Hydrate persisted staging queue from localStorage on mount
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(QUEUE_STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed.uploads)) setStagedUploads(parsed.uploads)
+        if (parsed.rotations && typeof parsed.rotations === 'object') setStagedRotations(parsed.rotations)
+        if (parsed.deletions && typeof parsed.deletions === 'object') setStagedDeletions(parsed.deletions)
+      }
+    } catch {
+      // ignore corrupted storage
+    } finally {
+      setQueueHydrated(true)
+    }
+  }, [])
+
+  // Persist staging queue (excluding ephemeral blob: preview URLs) to localStorage
+  useEffect(() => {
+    if (!queueHydrated) return
+    try {
+      if (totalQueuedCount === 0) {
+        window.localStorage.removeItem(QUEUE_STORAGE_KEY)
+      } else {
+        const serializableUploads = stagedUploads.map(({ previewUrl: _omit, ...rest }) => rest)
+        window.localStorage.setItem(
+          QUEUE_STORAGE_KEY,
+          JSON.stringify({
+            uploads: serializableUploads,
+            rotations: stagedRotations,
+            deletions: stagedDeletions
+          })
+        )
+      }
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [queueHydrated, stagedUploads, stagedRotations, stagedDeletions, totalQueuedCount])
+
+  // Warn user before closing tab with unpublished changes in queue
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (totalQueuedCount > 0) {
+        e.preventDefault()
+        e.returnValue = ''
+      }
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [totalQueuedCount])
 
   // Load existing gallery items
   const fetchItems = async () => {
@@ -73,31 +161,132 @@ export default function AdminGalleryPage() {
     fetchItems()
   }, [])
 
-  const handleRotateItem = async (item: GalleryItem) => {
-    if (!item.coverImage) return
-    setRotatingSlug(item.slug)
+  const resetAutoPublishTimer = useCallback(() => {
+    setSecondsUntilAutoPublish(AUTO_PUBLISH_SECONDS)
+  }, [])
+
+  // Publish entire staging queue in ONE atomic GitHub commit
+  const handlePublishQueue = useCallback(async () => {
+    if (isPublishingQueue) return
+    const rotationList = Object.values(stagedRotations)
+    const deletionList = Object.values(stagedDeletions)
+    if (stagedUploads.length === 0 && rotationList.length === 0 && deletionList.length === 0) return
+
+    setIsPublishingQueue(true)
     setResult(null)
     try {
-      const res = await fetch('/api/upload-gallery', {
-        method: 'PATCH',
+      const res = await fetch('/api/admin/publish-queue', {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imagePath: item.coverImage, degrees: 90 })
+        body: JSON.stringify({
+          uploads: stagedUploads.map(({ previewUrl: _omit, ...rest }) => rest),
+          rotations: rotationList,
+          deletions: deletionList
+        })
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
       if (res.ok && data.success) {
-        setCacheBust((prev) => ({ ...prev, [item.slug]: data.updatedAt || Date.now() }))
+        // Revoke local preview object URLs
+        stagedUploads.forEach((u) => {
+          if (u.previewUrl) URL.revokeObjectURL(u.previewUrl)
+        })
+        // Optimistically remove deleted items from current list
+        const deletedSlugs = new Set(deletionList.map((d) => d.slug))
+        if (deletedSlugs.size > 0) {
+          setItems((prev) => prev.filter((item) => !deletedSlugs.has(item.slug)))
+        }
+        setStagedUploads([])
+        setStagedRotations({})
+        setStagedDeletions({})
+        setAutoPublishPaused(false)
+        setSecondsUntilAutoPublish(AUTO_PUBLISH_SECONDS)
+        window.localStorage.removeItem(QUEUE_STORAGE_KEY)
         setResult({
           success: true,
-          message: data.message || `Rotated "${item.title}" 90 degrees.`
+          message:
+            data.message ||
+            'All queued gallery changes were published in 1 single atomic commit. Allow ~90 seconds for Vercel to finish the build.'
         })
       } else {
-        setResult({ success: false, error: data.error || 'Could not rotate image.' })
+        setAutoPublishPaused(true)
+        setResult({
+          success: false,
+          error: data.error || 'Could not publish queued changes. Your queue is preserved — please try again.'
+        })
       }
-    } catch {
-      setResult({ success: false, error: 'Network error while rotating image.' })
+    } catch (err) {
+      setAutoPublishPaused(true)
+      setResult({
+        success: false,
+        error:
+          err instanceof Error
+            ? `Network error publishing queue: ${err.message}. Your queue has been preserved.`
+            : 'Network error publishing queue. Your queue has been preserved.'
+      })
     } finally {
-      setRotatingSlug(null)
+      setIsPublishingQueue(false)
     }
+  }, [isPublishingQueue, stagedUploads, stagedRotations, stagedDeletions])
+
+  // Idle auto-publish countdown (3 minutes, resets on any new edit/upload)
+  useEffect(() => {
+    if (totalQueuedCount === 0 || autoPublishPaused || isPublishingQueue || isUploading) return
+    const timer = window.setInterval(() => {
+      setSecondsUntilAutoPublish((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(timer)
+          void handlePublishQueue()
+          return 0
+        }
+        return prev - 1
+      })
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [totalQueuedCount, autoPublishPaused, isPublishingQueue, isUploading, handlePublishQueue])
+
+  const handleDiscardQueue = () => {
+    if (
+      !window.confirm(
+        `Discard all ${totalQueuedCount} queued gallery change${totalQueuedCount === 1 ? '' : 's'} without publishing?`
+      )
+    ) {
+      return
+    }
+    stagedUploads.forEach((u) => {
+      if (u.previewUrl) URL.revokeObjectURL(u.previewUrl)
+    })
+    setStagedUploads([])
+    setStagedRotations({})
+    setStagedDeletions({})
+    setAutoPublishPaused(false)
+    setSecondsUntilAutoPublish(AUTO_PUBLISH_SECONDS)
+    window.localStorage.removeItem(QUEUE_STORAGE_KEY)
+    setResult({ success: true, message: 'Staging queue discarded. No changes were published.' })
+  }
+
+  // Stage a 90-degree clockwise rotation (instant CSS preview — 0 commits until Publish)
+  const handleRotateItem = (item: GalleryItem) => {
+    if (!item.coverImage) return
+    setResult(null)
+    setStagedRotations((prev) => {
+      const existing = prev[item.slug]
+      const nextDeg = ((existing?.degrees || 0) + 90) % 360
+      if (nextDeg === 0) {
+        const copy = { ...prev }
+        delete copy[item.slug]
+        return copy
+      }
+      return {
+        ...prev,
+        [item.slug]: {
+          slug: item.slug,
+          title: item.title,
+          imagePath: item.coverImage,
+          degrees: nextDeg as 90 | 180 | 270
+        }
+      }
+    })
+    resetAutoPublishTimer()
   }
 
   // Handle single file pick
@@ -135,7 +324,7 @@ export default function AdminGalleryPage() {
 
   const activeCategory = category === 'custom' ? (customCategory || 'Other') : category
 
-  // Single upload handler
+  // Single upload handler (stages GitHub blob only — zero commits until Publish)
   const handleSingleUpload = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!file) {
@@ -147,35 +336,49 @@ export default function AdminGalleryPage() {
     setResult(null)
 
     try {
+      const finalTitle = title.trim() || 'Gallery Image'
       const formData = new FormData()
       formData.append('file', file)
-      formData.append('title', title || 'Gallery Image')
-      formData.append('category', activeCategory)
-      formData.append('description', description)
-      formData.append('status', 'published')
+      formData.append('title', finalTitle)
 
-      const res = await fetch('/api/upload-gallery', {
+      const res = await fetch('/api/admin/gallery-stage-blob', {
         method: 'POST',
         body: formData
       })
 
       const data = await res.json()
-      if (data.success) {
+      if (res.ok && data.success && data.webpBlobSha) {
+        const localObjUrl = URL.createObjectURL(file)
+        setStagedUploads((prev) => [
+          ...prev,
+          {
+            id: `${data.slug}-${Date.now()}`,
+            slug: data.slug,
+            title: finalTitle,
+            category: activeCategory,
+            description: description.trim(),
+            imagePath: data.imagePath,
+            webpRepoPath: data.webpRepoPath,
+            webpBlobSha: data.webpBlobSha,
+            fileName: data.fileName,
+            sizeKb: data.sizeKb,
+            previewUrl: localObjUrl
+          }
+        ])
+        resetAutoPublishTimer()
         setResult({
           success: true,
-          message: `Success! "${title || file.name}" was uploaded and added to the ${activeCategory} gallery.`,
-          imagePath: data.imagePath
+          message: `"${finalTitle}" optimised (${data.sizeKb} KB) and added to the Staging Queue. Add more photos or click Publish Now below.`
         })
         setFile(null)
         setPreviewUrl(null)
         setTitle('')
         setDescription('')
         if (singleFileInputRef.current) singleFileInputRef.current.value = ''
-        fetchItems()
       } else {
         setResult({
           success: false,
-          error: data.error || 'Failed to upload image. Please try again.'
+          error: data.error || 'Failed to stage image. Please try again.'
         })
       }
     } catch (err) {
@@ -188,7 +391,7 @@ export default function AdminGalleryPage() {
     }
   }
 
-  // Batch upload handler
+  // Batch upload handler (stages each image blob sequentially — zero commits until Publish)
   const handleBatchUpload = async (e: React.FormEvent) => {
     e.preventDefault()
     if (batchFiles.length === 0) {
@@ -201,6 +404,8 @@ export default function AdminGalleryPage() {
     setBatchProgress({ current: 0, total: batchFiles.length, successCount: 0 })
 
     let successCount = 0
+    const newlyStaged: StagedUploadItem[] = []
+
     for (let i = 0; i < batchFiles.length; i++) {
       const currentFile = batchFiles[i]
       setBatchProgress({ current: i + 1, total: batchFiles.length, successCount })
@@ -214,57 +419,74 @@ export default function AdminGalleryPage() {
         const formData = new FormData()
         formData.append('file', currentFile)
         formData.append('title', autoTitle)
-        formData.append('category', batchCategory)
-        formData.append('description', '')
-        formData.append('status', 'published')
 
-        const res = await fetch('/api/upload-gallery', {
+        const res = await fetch('/api/admin/gallery-stage-blob', {
           method: 'POST',
           body: formData
         })
         const data = await res.json()
-        if (data.success) {
+        if (res.ok && data.success && data.webpBlobSha) {
           successCount++
+          newlyStaged.push({
+            id: `${data.slug}-${Date.now()}-${i}`,
+            slug: data.slug,
+            title: autoTitle,
+            category: batchCategory,
+            description: '',
+            imagePath: data.imagePath,
+            webpRepoPath: data.webpRepoPath,
+            webpBlobSha: data.webpBlobSha,
+            fileName: data.fileName,
+            sizeKb: data.sizeKb,
+            previewUrl: URL.createObjectURL(currentFile)
+          })
         }
       } catch (err) {
-        console.error('Batch item upload error:', err)
+        console.error('Batch item stage error:', err)
       }
     }
 
+    if (newlyStaged.length > 0) {
+      setStagedUploads((prev) => [...prev, ...newlyStaged])
+      resetAutoPublishTimer()
+    }
+
     setResult({
-      success: true,
-      message: `Batch complete! Successfully uploaded ${successCount} of ${batchFiles.length} images to "${batchCategory}".`
+      success: successCount > 0,
+      message:
+        successCount > 0
+          ? `Staged ${successCount} of ${batchFiles.length} photo${batchFiles.length === 1 ? '' : 's'} into the queue (0 builds triggered yet). Click Publish Now below to commit all together.`
+          : undefined,
+      error: successCount === 0 ? 'Could not stage any images. Please check your connection and try again.' : undefined
     })
 
     setBatchFiles([])
     if (batchFileInputRef.current) batchFileInputRef.current.value = ''
     setIsUploading(false)
     setBatchProgress(null)
-    fetchItems()
   }
 
-  // Delete image handler
-  const handleDeleteItem = async (slug: string, itemTitle: string) => {
-    if (!window.confirm(`Are you sure you want to delete "${itemTitle}" from the gallery?`)) {
-      return
-    }
-
-    setDeletingSlug(slug)
-    try {
-      const res = await fetch(`/api/upload-gallery?slug=${encodeURIComponent(slug)}`, {
-        method: 'DELETE'
-      })
-      const data = await res.json()
-      if (data.success) {
-        setItems(prev => prev.filter(item => item.slug !== slug))
-      } else {
-        alert(data.error || 'Failed to delete gallery item.')
+  // Toggle staged deletion for an existing gallery item (0 commits until Publish)
+  const handleDeleteItem = (slug: string, itemTitle: string) => {
+    setStagedDeletions((prev) => {
+      if (prev[slug]) {
+        const copy = { ...prev }
+        delete copy[slug]
+        return copy
       }
-    } catch (err) {
-      alert('Error deleting gallery item.')
-    } finally {
-      setDeletingSlug(null)
-    }
+      return {
+        ...prev,
+        [slug]: { slug, title: itemTitle }
+      }
+    })
+    // If queued for deletion, clear any pending rotation for that slug
+    setStagedRotations((prev) => {
+      if (!prev[slug]) return prev
+      const copy = { ...prev }
+      delete copy[slug]
+      return copy
+    })
+    resetAutoPublishTimer()
   }
 
   // Filter existing gallery items
@@ -358,8 +580,8 @@ export default function AdminGalleryPage() {
           <div className="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
             <div className="bg-ship-blue-900 px-6 py-4 text-white flex justify-between items-center">
               <div>
-                <h2 className="text-lg font-semibold">Upload Single Gallery Photo</h2>
-                <p className="text-xs text-blue-200 mt-0.5">Attach image, set category, and publish directly</p>
+                <h2 className="text-lg font-semibold">Add Single Gallery Photo to Queue</h2>
+                <p className="text-xs text-blue-200 mt-0.5">Stage one or more photos, rotations, or deletions — then publish all together in 1 single build</p>
               </div>
             </div>
 
@@ -539,10 +761,10 @@ export default function AdminGalleryPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
-                      Uploading & Syncing Outstatic...
+                      Staging Photo to Queue...
                     </>
                   ) : (
-                    'Upload & Publish Image'
+                    '+ Add Photo to Publish Queue'
                   )}
                 </button>
               </div>
@@ -680,7 +902,7 @@ export default function AdminGalleryPage() {
                       : 'bg-ship-blue-600 hover:bg-ship-blue-700 focus:outline-hidden'
                   }`}
                 >
-                  {isUploading ? 'Uploading Batch...' : `Upload ${batchFiles.length} Photos`}
+                  {isUploading ? 'Staging Batch to Queue...' : `+ Add ${batchFiles.length} Photo${batchFiles.length === 1 ? '' : 's'} to Publish Queue`}
                 </button>
               </div>
 
@@ -688,8 +910,74 @@ export default function AdminGalleryPage() {
           </div>
         )}
 
+        {/* Staged New Uploads Queue Preview (Pending Single Atomic Commit) */}
+        {stagedUploads.length > 0 && (
+          <div className="bg-amber-50/80 border-2 border-amber-300 rounded-xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-amber-950 font-serif">
+                  Staged New Photos ({stagedUploads.length}) — Ready for Single Commit
+                </h2>
+                <p className="text-xs text-amber-800">
+                  These images are already optimised and staged. Edit titles below or click Publish Now in the bottom bar to deploy all changes in one build.
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5">
+              {stagedUploads.map((u, idx) => (
+                <div key={u.id} className="bg-white border border-amber-200 rounded-xl overflow-hidden shadow-xs flex flex-col">
+                  <div className="relative h-36 bg-slate-100 overflow-hidden">
+                    {u.previewUrl ? (
+                      <img src={u.previewUrl} alt={u.title} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-xs text-slate-400 px-3 text-center">
+                        Staged on GitHub ({u.fileName})
+                      </div>
+                    )}
+                    <span className="absolute top-2 left-2 bg-amber-500 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      Queued #{idx + 1}
+                    </span>
+                  </div>
+                  <div className="p-3 space-y-2 flex-1 flex flex-col justify-between">
+                    <div className="space-y-1.5">
+                      <input
+                        type="text"
+                        value={u.title}
+                        onChange={(e) => {
+                          const val = e.target.value
+                          setStagedUploads((prev) =>
+                            prev.map((item) => (item.id === u.id ? { ...item, title: val } : item))
+                          )
+                          resetAutoPublishTimer()
+                        }}
+                        className="w-full px-2 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded-md focus:outline-none focus:border-amber-500"
+                      />
+                      <div className="flex items-center justify-between text-[10px] text-slate-500">
+                        <span className="font-semibold text-ship-blue-700">{u.category}</span>
+                        {u.sizeKb ? <span>{u.sizeKb} KB WebP</span> : null}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (u.previewUrl) URL.revokeObjectURL(u.previewUrl)
+                        setStagedUploads((prev) => prev.filter((item) => item.id !== u.id))
+                        resetAutoPublishTimer()
+                      }}
+                      className="text-[11px] font-semibold text-red-600 hover:text-red-800 text-left cursor-pointer"
+                    >
+                      ✕ Remove from Queue
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Existing Gallery Images Manager & Browser */}
-        <div className="bg-white rounded-xl shadow-xs border border-gray-200 p-6 sm:p-8">
+        <div className={`bg-white rounded-xl shadow-xs border border-gray-200 p-6 sm:p-8 ${totalQueuedCount > 0 ? 'mb-28' : ''}`}>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-6 border-b border-gray-200 gap-4">
             <div>
               <h2 className="text-xl font-bold text-gray-900 font-serif">Current Gallery Photos ({items.length})</h2>
@@ -741,15 +1029,30 @@ export default function AdminGalleryPage() {
               {filteredItems.map(item => {
                 const cleanSrc = (item.coverImage || '').replace(/^\/+/, '/')
                 const fileName = cleanSrc ? cleanSrc.split('/').pop() || '' : ''
-                const displaySrc = cleanSrc && cacheBust[item.slug] ? `${cleanSrc}?v=${cacheBust[item.slug]}` : cleanSrc
+                const queuedRot = stagedRotations[item.slug]
+                const isQueuedDelete = Boolean(stagedDeletions[item.slug])
                 return (
-                <div key={item.slug} className="group bg-gray-50 border border-gray-200 rounded-xl overflow-hidden flex flex-col shadow-xs hover:shadow-md transition-shadow">
-                  <div className="relative h-44 bg-gray-200 overflow-hidden">
-                    {displaySrc ? (
+                <div
+                  key={item.slug}
+                  className={`group rounded-xl overflow-hidden flex flex-col shadow-xs transition-all border ${
+                    isQueuedDelete
+                      ? 'bg-red-50/70 border-red-300 opacity-70'
+                      : queuedRot
+                        ? 'bg-amber-50/50 border-amber-400 ring-1 ring-amber-300'
+                        : 'bg-gray-50 border-gray-200 hover:shadow-md'
+                  }`}
+                >
+                  <div className="relative h-44 bg-gray-200 overflow-hidden flex items-center justify-center">
+                    {cleanSrc ? (
                       <img
-                        src={displaySrc}
+                        src={cleanSrc}
                         alt={item.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        style={
+                          queuedRot
+                            ? { transform: `rotate(${queuedRot.degrees}deg)`, transition: 'transform 0.25s ease' }
+                            : undefined
+                        }
+                        className="w-full h-full object-cover transition-transform duration-300"
                         loading="lazy"
                       />
                     ) : (
@@ -757,10 +1060,20 @@ export default function AdminGalleryPage() {
                         No image source
                       </div>
                     )}
-                    <div className="absolute top-2 left-2">
+                    <div className="absolute top-2 left-2 flex flex-wrap gap-1">
                       <span className="bg-black/60 backdrop-blur-xs text-white text-[10px] font-semibold px-2 py-0.5 rounded-md">
                         {item.category}
                       </span>
+                      {queuedRot && (
+                        <span className="bg-amber-400 text-slate-950 text-[10px] font-bold px-2 py-0.5 rounded-md shadow">
+                          Staged: +{queuedRot.degrees}°
+                        </span>
+                      )}
+                      {isQueuedDelete && (
+                        <span className="bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow">
+                          Queued for Delete
+                        </span>
+                      )}
                     </div>
                   </div>
 
@@ -788,19 +1101,20 @@ export default function AdminGalleryPage() {
                       <button
                         type="button"
                         onClick={() => handleRotateItem(item)}
-                        disabled={rotatingSlug === item.slug || !item.coverImage}
-                        className="text-amber-700 hover:text-amber-900 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
-                        title="Rotate photo 90 degrees clockwise"
+                        disabled={isQueuedDelete || !item.coverImage}
+                        className="text-amber-700 hover:text-amber-900 font-semibold text-[11px] cursor-pointer disabled:opacity-40"
+                        title="Stage a 90-degree clockwise rotation (tap multiple times for 180° or 270°)"
                       >
-                        {rotatingSlug === item.slug ? 'Rotating...' : '↻ Rotate 90°'}
+                        {queuedRot ? `↻ Rotate (${queuedRot.degrees}°)` : '↻ Rotate 90°'}
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteItem(item.slug, item.title)}
-                        disabled={deletingSlug === item.slug}
-                        className="text-red-500 hover:text-red-700 font-medium text-[11px] cursor-pointer"
+                        className={`font-medium text-[11px] cursor-pointer ${
+                          isQueuedDelete ? 'text-emerald-700 hover:text-emerald-900 font-bold' : 'text-red-500 hover:text-red-700'
+                        }`}
                       >
-                        {deletingSlug === item.slug ? 'Deleting...' : '🗑️ Delete'}
+                        {isQueuedDelete ? '↩ Undo Delete' : '🗑️ Delete'}
                       </button>
                     </div>
                   </div>
@@ -813,6 +1127,64 @@ export default function AdminGalleryPage() {
         </div>
 
       </div>
+
+      {/* Persistent Floating Dark Glassmorphism Publish Bar */}
+      {totalQueuedCount > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-1.5rem)] max-w-4xl">
+          <div className="bg-[#0a192f]/95 backdrop-blur-md text-white border border-amber-400/50 rounded-2xl shadow-2xl px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse" />
+                <span className="text-sm font-bold text-white">
+                  {stagedUploads.length > 0 ? `${stagedUploads.length} upload${stagedUploads.length === 1 ? '' : 's'}` : ''}
+                  {stagedUploads.length > 0 && (Object.keys(stagedRotations).length > 0 || Object.keys(stagedDeletions).length > 0) ? ', ' : ''}
+                  {Object.keys(stagedRotations).length > 0 ? `${Object.keys(stagedRotations).length} rotation${Object.keys(stagedRotations).length === 1 ? '' : 's'}` : ''}
+                  {Object.keys(stagedRotations).length > 0 && Object.keys(stagedDeletions).length > 0 ? ', ' : ''}
+                  {Object.keys(stagedDeletions).length > 0 ? `${Object.keys(stagedDeletions).length} deletion${Object.keys(stagedDeletions).length === 1 ? '' : 's'}` : ''}
+                  {' queued'}
+                </span>
+                <span className="text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2 py-0.5 rounded-full">
+                  1 Single Vercel Build
+                </span>
+              </div>
+              <p className="text-xs text-slate-300">
+                {isPublishingQueue
+                  ? 'Creating single atomic commit on GitHub...'
+                  : autoPublishPaused
+                    ? 'Auto-publish paused — click Publish Now when ready.'
+                    : `Auto-publishing in ${String(Math.floor(secondsUntilAutoPublish / 60)).padStart(2, '0')}:${String(secondsUntilAutoPublish % 60).padStart(2, '0')} (resets on any edit)`}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={isPublishingQueue}
+                onClick={() => setAutoPublishPaused((prev) => !prev)}
+                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-slate-200 border border-white/15 transition cursor-pointer disabled:opacity-50"
+              >
+                {autoPublishPaused ? '▶ Resume Timer' : '⏸ Pause'}
+              </button>
+              <button
+                type="button"
+                disabled={isPublishingQueue}
+                onClick={handleDiscardQueue}
+                className="px-3 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-xs font-semibold text-red-200 border border-red-400/30 transition cursor-pointer disabled:opacity-50"
+              >
+                Discard Queue
+              </button>
+              <button
+                type="button"
+                disabled={isPublishingQueue}
+                onClick={() => void handlePublishQueue()}
+                className="px-5 py-2 rounded-xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 text-xs sm:text-sm font-bold shadow-lg transition cursor-pointer disabled:opacity-60"
+              >
+                {isPublishingQueue ? 'Publishing...' : 'Publish Now'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

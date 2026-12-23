@@ -12,6 +12,7 @@ interface CalendarPageClientProps {
 
 export default function CalendarPageClient({ months, initialMonthId }: CalendarPageClientProps) {
   const [activeId, setActiveId] = useState(initialMonthId)
+  const [showAllFixtures, setShowAllFixtures] = useState(false)
 
   const activeMonth =
     months.find((m) => m.id === activeId && m.published) ||
@@ -21,6 +22,7 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
   const handleSelectMonth = (month: CalendarMonthConfig) => {
     if (!month.published) return
     setActiveId(month.id)
+    setShowAllFixtures(false)
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href)
       url.searchParams.set('month', month.id)
@@ -269,6 +271,60 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
                     </tbody>
                   </table>
                 </div>
+
+                {/* Expandable Full Fixtures List for February & March */}
+                {activeMonth.allFixtures && activeMonth.allFixtures.length > 0 && (
+                  <div className="mt-6 pt-5 border-t border-slate-200">
+                    <button
+                      type="button"
+                      onClick={() => setShowAllFixtures((prev) => !prev)}
+                      className="inline-flex items-center gap-2 text-sm font-semibold text-ship-blue-700 hover:text-amber-700 transition cursor-pointer"
+                    >
+                      <span>
+                        {showAllFixtures
+                          ? `Hide full ${activeMonth.monthLabel} Six Nations match list`
+                          : 'Click here for the full list of all matches we are showing →'}
+                      </span>
+                    </button>
+
+                    {showAllFixtures && (
+                      <div className="mt-5 rounded-2xl bg-slate-50 border border-slate-200 p-4 sm:p-6">
+                        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                          <h3 className="text-base font-semibold text-slate-900">
+                            Full {activeMonth.monthLabel} Six Nations 2027 Schedule — Live in the Bars
+                          </h3>
+                          <span className="text-xs text-slate-500">All kick-offs UK time (GMT)</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left border-collapse text-sm">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                                <th className="py-2 pr-3 font-semibold">Round</th>
+                                <th className="py-2 px-3 font-semibold">Date</th>
+                                <th className="py-2 px-3 font-semibold">Match</th>
+                                <th className="py-2 pl-3 font-semibold text-right">Kick-Off</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-200/70">
+                              {activeMonth.allFixtures.map((m, i) => (
+                                <tr key={`${m.match}-${i}`} className={m.isHighlight ? 'bg-amber-50/70' : ''}>
+                                  <td className="py-2.5 pr-3 text-xs font-medium text-slate-500 whitespace-nowrap">
+                                    {m.round}
+                                  </td>
+                                  <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">{m.dateLabel}</td>
+                                  <td className="py-2.5 px-3 font-semibold text-slate-900">{m.match}</td>
+                                  <td className="py-2.5 pl-3 text-right font-semibold text-ship-blue-700 whitespace-nowrap">
+                                    {m.kickOffUk}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </section>

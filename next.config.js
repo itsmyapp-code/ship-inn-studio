@@ -3,6 +3,8 @@ const nextConfig = {
   serverExternalPackages: ['pdfkit', 'sharp'],
   outputFileTracingExcludes: {
     '/api/upload-gallery': ['./public/**/*'],
+    '/api/admin/gallery-stage-blob': ['./public/**/*'],
+    '/api/admin/publish-queue': ['./public/**/*'],
   },
   images: {
     unoptimized: true,
