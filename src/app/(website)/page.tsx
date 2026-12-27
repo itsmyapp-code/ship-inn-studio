@@ -2,7 +2,6 @@ import Link from 'next/link'
 import HeroCarousel from '@/components/HeroCarousel'
 import NewsletterSignup from '@/components/NewsletterSignup'
 import SmartImage from '@/components/SmartImage'
-import ChristmasCTAButton from '@/components/ChristmasCTAButton'
 import TestimonialCarousel from '@/components/testimonials/TestimonialCarousel'
 import { getPageData } from '@/lib/outstatic'
 import { getPublishedTestimonialsWithGoogle } from '@/lib/testimonials'
@@ -61,13 +60,6 @@ export default async function HomePage() {
 
         {/* Overlay */}
         <div className="absolute inset-0 bg-black/40"></div>
-
-        {/* Live Christmas CTA Button */}
-        <ChristmasCTAButton
-          href="/christmas"
-          position="top-right"
-          glowStyle="gold"
-        />
 
         <div className="relative z-10 w-full flex items-center justify-center">
           <div className="text-center max-w-6xl mx-auto px-6">
