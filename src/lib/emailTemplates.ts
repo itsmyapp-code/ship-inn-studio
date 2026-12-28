@@ -66,16 +66,70 @@ export interface CampaignDraft {
   promoVoucher?: PromoVoucherAttachment
 }
 
-function toAbsoluteSiteUrl(rawPath?: string): string {
-  if (!rawPath) return ''
-  if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) return rawPath
-  const normalized = rawPath.startsWith('/') ? rawPath : `/${rawPath}`
-  // Encode spaces and special filename characters while keeping slashes intact
-  const encodedPath = normalized
-    .split('/')
-    .map((segment) => encodeURIComponent(segment))
-    .join('/')
-  return `https://www.theshipinnporlockweir.co.uk${encodedPath}`
+const STATIC_EMAIL_JPEG_MAP: Record<string, string> = {
+  '/images/Ship_Inn_Exterior_06.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/january-hero.jpg',
+  '/images/Ship_Inn_Exterior_03.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/february-hero.jpg',
+  '/images/Porlock_Beach.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/march-hero.jpg',
+  '/images/Ship_Inn_Interior_05.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/happy-hour.jpg',
+  '/images/calendar-2027/pie1.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/pie1.jpg',
+  '/images/721626006_122132621229039461_4785115120299414845_n-gwNz.webp':
+    'https://www.theshipinnporlockweir.co.uk/images/email-calendar/fish-and-chips.jpg',
+  '/images/calendar-2027/valentines.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/valentines.jpg',
+  '/images/shipinn-216.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/sloe-gin.jpg',
+  '/images/shipinn-207.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/mothers-day.jpg',
+  '/images/Ship_Inn_Bedroom 1_02.webp': 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/rooms.jpg',
+}
+
+/**
+ * Converts any site/Blob WebP or AVIF image URL into an Outlook-safe JPEG URL.
+ * Classic Microsoft Outlook Desktop cannot render .webp images in HTML emails.
+ */
+function toEmailSafeImageUrl(rawPath?: string): string {
+  if (!rawPath || !rawPath.trim()) return ''
+  const trimmed = rawPath.trim()
+
+  // 1. Direct static JPEG match for known calendar assets
+  if (STATIC_EMAIL_JPEG_MAP[trimmed]) {
+    return STATIC_EMAIL_JPEG_MAP[trimmed]
+  }
+
+  let absoluteUrl = trimmed
+  if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+    const normalized = trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+    if (STATIC_EMAIL_JPEG_MAP[normalized]) {
+      return STATIC_EMAIL_JPEG_MAP[normalized]
+    }
+    const encodedPath = normalized
+      .split('/')
+      .map((segment) => encodeURIComponent(segment))
+      .join('/')
+    absoluteUrl = `https://www.theshipinnporlockweir.co.uk${encodedPath}`
+  }
+
+  try {
+    const parsed = new URL(absoluteUrl)
+    const decodedPath = decodeURIComponent(parsed.pathname)
+    if (
+      parsed.hostname.includes('theshipinnporlockweir.co.uk') &&
+      STATIC_EMAIL_JPEG_MAP[decodedPath]
+    ) {
+      return STATIC_EMAIL_JPEG_MAP[decodedPath]
+    }
+
+    const lowerPath = parsed.pathname.toLowerCase()
+    const isModernOnlyFormat = lowerPath.endsWith('.webp') || lowerPath.endsWith('.avif')
+    const isAllowedOrigin =
+      parsed.hostname.includes('theshipinnporlockweir.co.uk') ||
+      parsed.hostname.endsWith('.public.blob.vercel-storage.com')
+
+    if (isModernOnlyFormat && isAllowedOrigin) {
+      return `https://www.theshipinnporlockweir.co.uk/api/email-image?src=${encodeURIComponent(parsed.toString())}`
+    }
+  } catch {
+    return absoluteUrl
+  }
+
+  return absoluteUrl
 }
 
 export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): CampaignDraft {
@@ -125,7 +179,7 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
   for (const offer of month.weeklyOffers) {
     if (offer.image) {
       pushImage({
-        url: toAbsoluteSiteUrl(offer.image),
+        url: toEmailSafeImageUrl(offer.image),
         caption: offer.title,
         description: offer.highlight ? `${offer.highlight} — ${offer.schedule}` : offer.schedule,
         linkUrl: `${calendarUrl}#in-the-bars`
@@ -136,7 +190,7 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
   for (const soon of month.comingSoon) {
     if (soon.image) {
       pushImage({
-        url: toAbsoluteSiteUrl(soon.image),
+        url: toEmailSafeImageUrl(soon.image),
         caption: `${soon.title} (${soon.badge})`,
         description: soon.description,
         linkUrl: soon.ctaHref
@@ -150,7 +204,7 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
 
   if (month.roomsUpdate?.image) {
     pushImage({
-      url: toAbsoluteSiteUrl(month.roomsUpdate.image),
+      url: toEmailSafeImageUrl(month.roomsUpdate.image),
       caption: month.roomsUpdate.title,
       description: month.roomsUpdate.description,
       linkUrl: 'https://www.theshipinnporlockweir.co.uk/rooms'
@@ -222,7 +276,7 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     eyebrow: 'PHOTO SHOWCASE  •  THE SHIP INN, PORLOCK WEIR',
     headline: 'Life by Porlock Weir Harbour',
     subheadline: 'Seasonal Dishes, Fireside Ales & Coastal Stays',
-    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/images/Ship%20-new-thatch.webp',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/ship-new-thatch.jpg',
     heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk',
     heroCaption: 'Our historic 15th-century inn beside Porlock Weir Harbour',
     galleryLayout: 'side_by_side',
@@ -326,7 +380,7 @@ export const CAMPAIGN_PRESETS: Record<CampaignTemplateId, CampaignDraft> = {
     eyebrow: 'THE SHIP INN  •  EXMOOR NATIONAL PARK',
     headline: 'Greetings from Porlock Weir',
     subheadline: 'Historic Charm Meets Modern Comfort by the Sea',
-    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/images/Ship%20-new-thatch.webp',
+    heroImageUrl: 'https://www.theshipinnporlockweir.co.uk/images/email-calendar/ship-new-thatch.jpg',
     heroLinkUrl: 'https://www.theshipinnporlockweir.co.uk',
     heroCaption: 'The Ship Inn, Porlock Weir Harbour',
     bodyParagraphs:
@@ -744,7 +798,10 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
               </table>`
       : ''
 
-  const galleryList = (draft.galleryImages || []).filter((img) => img && img.url && img.url.trim())
+  const galleryList = (draft.galleryImages || [])
+    .filter((img) => img && img.url && img.url.trim())
+    .map((img) => ({ ...img, url: toEmailSafeImageUrl(img.url) }))
+  const safeHeroImageUrl = toEmailSafeImageUrl(draft.heroImageUrl)
   const galleryLayout: EmailGalleryLayout = draft.galleryLayout || 'grid'
   let galleryBlockHtml = ''
   if (galleryList.length > 0) {
@@ -869,12 +926,12 @@ export function renderBrandedEmailHtml(draft: CampaignDraft, isBroadcast = false
             </td>
           </tr>
 
-          ${draft.heroImageUrl
+          ${safeHeroImageUrl
       ? `<!-- Hero Image -->
           <tr>
             <td align="center" style="${isShipsLog ? paperBgCss : `background-color:${isBlank ? '#ffffff' : '#0f172a'};`} padding:16px 22px;">
               <a href="${escapeHtml(trackedHeroUrl)}" target="_blank" style="text-decoration:none; display:inline-block;">
-                <img src="${escapeHtml(draft.heroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="${heroWidthPx}" style="display:block; margin:0 auto; width:100%; max-width:${heroWidthPx}px; height:auto; border-radius:10px; border:${isShipsLog ? '2px solid #b89f72' : isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
+                <img src="${escapeHtml(safeHeroImageUrl)}" alt="${escapeHtml(draft.headline)}" width="${heroWidthPx}" style="display:block; margin:0 auto; width:100%; max-width:${heroWidthPx}px; height:auto; border-radius:10px; border:${isShipsLog ? '2px solid #b89f72' : isBlank ? '1px solid #e2e8f0' : '2px solid #f59e0b'};" />
               </a>
               ${draft.heroCaption
         ? `<p style="margin:9px 0 0 0; font-family:${isShipsLog ? "Georgia, 'Times New Roman', serif; font-style:italic" : 'Arial, Helvetica, sans-serif; font-weight:bold'}; font-size:12px; color:${isLightHeader ? '#475569' : '#fcd34d'};">${escapeHtml(draft.heroCaption)}</p>`

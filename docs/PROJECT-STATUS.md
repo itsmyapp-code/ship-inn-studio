@@ -1,85 +1,91 @@
 # The Ship Inn Website — Project Status & Documentation
 
-**Last Updated:** September 23, 2026  
-**Status:** 🚀 LIVE, OPTIMIZED & FULLY FUNCTIONAL
+**Last Updated:** December 28, 2026  
+**Status:** LIVE, OPTIMIZED & PHASE 1 + WINTER 2027 VELOCITY COMPLETE
 
 ---
 
-## 🎯 Production Overview
+## Production Overview
 
-The official website for **The Ship Inn, Porlock Weir** is live, running on Next.js 16 (Turbopack) with custom admin tools and integrated Outstatic CMS.
+The official website for **The Ship Inn, Porlock Weir** is live on Next.js 16 (App Router) with a custom Staff Admin Hub, In-House Email Campaign Studio, Live POSH News & Events Publisher, Verified Guest Reviews system, Modular 2027 Monthly Calendar, and Outstatic CMS.
 
-### 🌐 Key Production URLs
+### Key Production URLs
 * **Live Website:** [`https://www.theshipinnporlockweir.co.uk`](https://www.theshipinnporlockweir.co.uk)
-* **Vercel Staging/Preview:** [`https://ship-inn-website.vercel.app`](https://ship-inn-website.vercel.app)
-* **Outstatic CMS Dashboard:** [`https://www.theshipinnporlockweir.co.uk/outstatic`](https://www.theshipinnporlockweir.co.uk/outstatic)
+* **2027 Monthly Calendar:** [`https://www.theshipinnporlockweir.co.uk/calendar`](https://www.theshipinnporlockweir.co.uk/calendar)
+* **Live News & Events Feed:** [`https://www.theshipinnporlockweir.co.uk/news-events`](https://www.theshipinnporlockweir.co.uk/news-events)
+* **Guest Reviews Directory:** [`https://www.theshipinnporlockweir.co.uk/reviews`](https://www.theshipinnporlockweir.co.uk/reviews)
+* **Guest QR Review Portal:** [`https://www.theshipinnporlockweir.co.uk/review`](https://www.theshipinnporlockweir.co.uk/review)
+* **Newsletter Preferences & Locals Opt-In:** [`https://www.theshipinnporlockweir.co.uk/preferences`](https://www.theshipinnporlockweir.co.uk/preferences)
+* **Branded Email Video Player:** [`https://www.theshipinnporlockweir.co.uk/watch`](https://www.theshipinnporlockweir.co.uk/watch)
+* **Staff Admin Hub (PWA Installable):** [`https://www.theshipinnporlockweir.co.uk/admin`](https://www.theshipinnporlockweir.co.uk/admin)
+* **Email Campaign Studio:** [`https://www.theshipinnporlockweir.co.uk/admin/campaigns`](https://www.theshipinnporlockweir.co.uk/admin/campaigns)
+* **Staff Mobile Publisher (POSH):** [`https://www.theshipinnporlockweir.co.uk/staff`](https://www.theshipinnporlockweir.co.uk/staff)
+* **Gallery Manager (Atomic Batch Queue):** [`https://www.theshipinnporlockweir.co.uk/admin/gallery`](https://www.theshipinnporlockweir.co.uk/admin/gallery)
 * **Menu Manager & PDF Uploader:** [`https://www.theshipinnporlockweir.co.uk/admin/menus`](https://www.theshipinnporlockweir.co.uk/admin/menus)
-* **Gallery Manager & Photo Uploader:** [`https://www.theshipinnporlockweir.co.uk/admin/gallery`](https://www.theshipinnporlockweir.co.uk/admin/gallery)
+* **Guest Reviews Moderation & Auto-Sync:** [`https://www.theshipinnporlockweir.co.uk/admin/testimonials`](https://www.theshipinnporlockweir.co.uk/admin/testimonials)
+* **Outstatic CMS Dashboard:** [`https://www.theshipinnporlockweir.co.uk/outstatic`](https://www.theshipinnporlockweir.co.uk/outstatic)
 * **RSS Feed:** [`https://www.theshipinnporlockweir.co.uk/feed.xml`](https://www.theshipinnporlockweir.co.uk/feed.xml)
 
 ---
 
-## 📚 Client User Guides & Documentation
+## Live Features & Architecture (December 2026)
 
-| Document | Format | Description |
+### 1. Public Website Pages
+| Page Route | Description | Data Source |
 | :--- | :--- | :--- |
-| **Complete Website & CMS Manual** | [HTML (`/docs/OUTSTATIC-USER-MANUAL.html`)](https://www.theshipinnporlockweir.co.uk/docs/OUTSTATIC-USER-MANUAL.html) | Version 2.0 comprehensive client guide |
-| **Complete Website & CMS Manual** | [Word Doc (`.docx`)](https://www.theshipinnporlockweir.co.uk/docs/The-Ship-Inn-Website-Management-Guide.docx) | Distributable Word format for staff/owners |
-| **Gallery Manager Quick Guide** | [HTML](https://www.theshipinnporlockweir.co.uk/docs/CLIENT-GALLERY-GUIDE.html) / [Markdown](https://www.theshipinnporlockweir.co.uk/docs/CLIENT-GALLERY-GUIDE.md) | 1-minute photo uploader guide |
-| **Menu Manager Quick Guide** | [HTML](https://www.theshipinnporlockweir.co.uk/docs/CLIENT-MENU-GUIDE.html) / [Markdown](https://www.theshipinnporlockweir.co.uk/docs/CLIENT-MENU-GUIDE.md) | 1-minute PDF menu uploader guide |
+| `/` | Homepage with hero carousel, **2027 3D Flip-Page Calendar CTA** (`/calendar`), feature cards, live **Guest Testimonials Carousel**, and Newsletter + Locals signup | Outstatic `pages/home` + Live Reviews |
+| `/calendar` | Modular 2027 Monthly Calendar (Jan, Feb, Mar) with UK 2027 Bank Holidays, weekly bar specials (Happy Hour Jan only, Wednesday Pie & Pint, Friday Fish & Chips), official Guinness Six Nations Rugby fixtures with expandable Feb/Mar full match schedule, Coming Soon dates, and Rooms update | Single source of truth: `src/data/calendarMonths.ts` |
+| `/food-drink` | Dining menus pinned at the top in a balanced 2×2 grid above a single shared **"Ready to book a table?"** bar + slim mobile sticky booking bar; **Breakfast Menu (Residents Only)** placed cleanly in the Breakfast section with no table-booking CTA | Outstatic `menus` + `/admin/menus` |
+| `/rooms` | Refurbished Guest Rooms 1, 2, and 3 galleries, top Direct Booking Bar, per-room **Check Room Availability** and **Call Reception** buttons (with 1-line `QBOOK_BOOKING_URL` switch ready for Phase 2) | Dynamic + Outstatic |
+| `/contact` | Direct contact cards, opening hours, Google Maps directions, and **Smart Pre-Filled Contact Form** (reads URL `?type=`, `?room=`, `?menu=`, `?event=`, `?source=` and scrolls straight to `#contact-form`) | Outstatic `pages/contact` + Formspree |
+| `/news-events` | Live POSH feed (All Updates, Upcoming Events, Pub News, Auto-Archiving Past Events), photo galleries, social videos, Menu PDFs, 1-tap share links, and tides/weather | `/api/demo-posh` + Outstatic |
+| `/reviews` & `/review` | Full filterable Guest Reviews directory (with Google/TripAdvisor/Direct badges + JSON-LD star snippets) and QR Review Portal with in-browser WebP photo compression, GDPR newsletter + Locals opt-in, and branded auto thank-you email | GitHub JSON + Google Places API + TripAdvisor API |
+| `/gallery` | Interactive filterable photo gallery with lightbox (including 19 new Ship Inn photos) | Outstatic `gallery` + `/admin/gallery` |
+| `/preferences` | Self-service subscriber update page (add first name, toggle **I’m a Local**, or 1-click unsubscribe) | Resend Contacts API |
+| `/watch` | Branded video landing page for email video banners with play/completion/CTA tracking | Vercel Blob / `/public/videos` |
+| `/christmas` | Archived Christmas & Festive Dining page kept live for SEO | Static + Outstatic |
+| `/things-to-do`, `/accessibility`, `/terms`, `/privacy` | Local guide and legal compliance pages | Static + Outstatic |
 
 ---
 
-## ✅ Implemented Features & Architecture
-
-### 1. Website Pages
-| Page Route | Description | CMS Integration |
-| :--- | :--- | :--- |
-| `/` | Homepage with hero slides, welcoming text, and feature cards | Outstatic `pages/home` |
-| `/rooms` | Accommodation, cabin details, booking links | Dynamic + Outstatic |
-| `/food-drink` | Pub dining, drink lists, live downloadable PDF menus | Outstatic `menus` + `/admin/menus` |
-| `/gallery` | Interactive filterable image gallery with lightbox | Outstatic `gallery` + `/admin/gallery` |
-| `/news-events` | News announcements, live events, tides, weather | Outstatic `events` + `news` |
-| `/events/[slug]` | Individual event pages with flyer/poster hero display | Outstatic `events` |
-| `/news-events/[slug]` | Individual news articles | Outstatic `news` |
-| `/contact` | Global opening hours, phone, email, address | Outstatic `pages/contact` |
-| `/accessibility` | Accessibility guide and information | Static + Outstatic |
-| `/terms` & `/privacy` | Legal compliance pages | Static |
-
-### 2. Dedicated 1-Minute Admin Tools
-* **Menu Manager (`/admin/menus`)**:
-  * Uploads `.pdf` menus directly into `/public/menus/`.
-  * Creates and synchronizes markdown documents in `outstatic/content/menus/`.
-  * Commits changes directly to GitHub via REST API (`/api/upload-menu`) for automated production deployments.
-* **Gallery Manager (`/admin/gallery`)**:
-  * Single or batch photo uploading with live preview and category preset buttons (🍽️ *Food & Drink*, 🪵 *Interior & Bar*, 🏡 *Exterior & Garden*, 🛏️ *Rooms & Cabins*, 🌿 *Surroundings*).
-  * Creates Outstatic markdown documents in `outstatic/content/gallery/`.
-  * Allows managing/deleting live gallery photos directly from the admin grid (`/api/upload-gallery`).
-* **Cross-Navigation**:
-  * Unified admin header linking between Menu Manager, Gallery Manager, Outstatic CMS, and the live site.
-
-### 3. Outstatic CMS
-* **Version:** 2.0.17
-* **Authentication:** GitHub OAuth with session encryption.
-* **Content Storage:** Git-backed Markdown (`outstatic/content/`), zero database overhead.
-* **Collections:**
-  * `pages` — Homepage, Food & Drink, Contact, Rooms, etc.
-  * `menus` — Breakfast, Lunch, Evening, Sunday Lunch, and Specials.
-  * `gallery` — Photos categorized for the gallery page.
-  * `events` — Upcoming pub events with dates, times, and flyer image extraction.
-  * `news` — Blog updates and pub announcements.
-
-### 4. Interactive Conversion Tracking (Vercel Web Analytics + GA4)
-* **Custom Event Tracking (`/src/lib/analytics.ts`)**:
-  * 📞 **Click-to-Call Phone Numbers (`Phone Call Click`)**: Tracked across Footer, Contact page details, Contact CTA, Rooms booking CTA, and Food & Drink reservation CTA.
-  * ✉️ **Direct Email Clicks (`Direct Email Click`)**: Tracked across Footer, Contact page details & CTA, Food & Drink CTA, Legal, Terms, Privacy, Cookies, and Accessibility pages.
-  * 📝 **Form Submissions (`Form Submission`)**: Tracked on Contact Form submissions with enquiry category breakdown (`room-booking`, `restaurant-reservation`, `group-booking`, `general-enquiry`, etc.) and Newsletter subscriptions.
-  * 🗺️ **Google Maps Directions (`Google Maps Directions Click`)**: Dedicated "Get Directions on Google Maps" button and map address links on the Contact page.
-* **Dual Reporting Engine**: Simultaneously captures custom events in **Vercel Web Analytics** (zero cookies required) and **Google Analytics 4** (`gtag`).
+### 2. Staff Admin Hub & 1-Minute Tools
+* **Admin Hub (`/admin`)**: Passcode-protected, PWA-installable ("Ship Admin") dashboard with updated 2026 Staff User Manual PDF and built-in Help guides.
+* **In-House Email Campaign Studio (`/admin/campaigns`)**:
+  * Connected to live **Resend** subscriber list at £0/month with **All Subscribers** and **Locals Only (Exmoor / West Somerset)** segment filtering.
+  * **1-Click Monthly Calendar Mailshot Loader:** Loads any published month directly from `src/data/calendarMonths.ts` and **automatically populates all calendar images** (Pie & Pint, Valentine’s, Fish & Chips, Happy Hour, Sloe Gin, Rooms) into a side-by-side email photo gallery with captions and booking links.
+  * Supports **Video Banners** (linking to `/watch`), 12+ branded templates (including Ship’s Log & Merry Christmas Video), saved drafts, scheduled sends, and a **3-Step Broadcast Safety Lock**.
+  * Automatic branded **Welcome Email** for all new newsletter signups.
+* **Atomic Batch Gallery Manager (`/admin/gallery`)**:
+  * Staging queue (`localStorage`-persisted with `beforeunload` guard) supporting single/batch uploads, instant CSS 90° rotation previews, filename visibility, and deletions.
+  * Commits all staged changes in **one single atomic GitHub commit** via `/api/admin/gallery-stage-blob` and `/api/admin/publish-queue` (GitHub Git Data API), with a dark glassmorphism floating Publish Bar and 3-minute idle auto-publish countdown (eliminating duplicate sequential Vercel builds).
+* **Staff Mobile Publisher (`/staff`)**: Publish news, events, posters, videos, and Menu PDFs from any phone in 60 seconds with uncropped Facebook OG cards.
+* **Reviews Moderation (`/admin/testimonials`)**: Auto-syncs new 4★–5★ Google & TripAdvisor reviews into Pending Approval so staff control everything before it goes live.
+* **Menu Manager (`/admin/menus`)**: 1-minute PDF upload and Outstatic sync.
 
 ---
 
-## 🛠️ Technical Stack
+### 3. Analytics & Conversion Tracking (Vercel Web Analytics + Google Analytics 4)
+* **Dual Reporting (`src/lib/analytics.ts`)**: All custom events fire simultaneously to **Vercel Web Analytics** (cookieless) and **Google Analytics 4 (`G-60V93GPD0C`)**.
+* **GA4 Consent & SPA Fixes (`useCookieConsent.ts` & `AnalyticsScripts.tsx`)**:
+  * Immediate GA4 activation the moment a visitor clicks Accept on the cookie banner (no page refresh required).
+  * Full Next.js App Router SPA route-change pageview tracking (including query strings such as `/calendar?month=2027-02`).
+* **Tracked Events:** Phone Call Clicks, Direct Email Clicks, Menu PDF Clicks, Table Enquiry Clicks, Room Availability Clicks, Contact Form Submissions (with `enquiry_type` and `source`), Newsletter Signups (with `is_local` and `has_first_name`), Newsletter Preferences / Unsubscribes, 2027 Calendar CTA & `/calendar` interactions, Guest Review submissions & filters, News & Events interactions, `/watch` Video Plays & CTAs, and Google Maps Directions.
+
+---
+
+### 4. Brand Styling & Build Performance
+* **Typography & Brand System:** Standardised 16px root scale, Centaur H1/H2 headings (`font-synthesis-weight: none`), uniform sans-serif body/forms, and consistent hero overlays (`bg-black/40`). Brand guide saved in `docs/The_Ship_Inn_Brand_Colours_and_Typography_Guide_2026.docx`.
+* **Image & Build Optimisation:** `SmartImage.tsx` serves `.webp` directly (eliminating `.avif` 404s); removed unused `prebuild` AVIF conversion script from `package.json` for faster Vercel builds; added `outputFileTracingExcludes` in `next.config.js` to keep serverless functions well under Vercel’s 250 MB limit.
+
+---
+
+## Upcoming Roadmap
+* **Phase 2 (January 2027 — £850.00):** Proposal 01 — 5-Room Expansion & **Q-Book** Direct Commission-Free Booking Integration (pre-wired via `QBOOK_BOOKING_URL` on `/rooms`). Checklist ready in `docs/QBook_Call_Checklist_Jan2027.md`.
+* **Phase 3 (Following Phase 2 — £195.00):** Proposal 04 — **ShipWreck Music Festival 2027** Hub & Live Printable A4 Pocket Timetable PDF.
+
+---
+
+## Technical Stack
 
 | Layer | Technology | Version |
 | :--- | :--- | :--- |
@@ -88,42 +94,22 @@ The official website for **The Ship Inn, Porlock Weir** is live, running on Next
 | **Language** | TypeScript | `5.9.3` |
 | **Styling** | Tailwind CSS (v4) + PostCSS | `4.1.18` |
 | **CMS Engine** | Outstatic | `2.0.17` |
+| **Email & Media** | Resend API + Vercel Blob | Live |
+| **Analytics** | Vercel Web Analytics + Speed Insights + GA4 (`G-60V93GPD0C`) | Live |
 | **Hosting & CI/CD** | Vercel (Production & Staging) | Live |
 | **Code Repository** | GitHub | `itsmyapp-code/ship-inn-studio` (branch: `main`) |
 
 ---
 
-## 🔐 Environment Variables (Configured in Vercel & `.env.local`)
-
-* `OST_GITHUB_ID` — GitHub OAuth Client ID for Outstatic CMS login
-* `OST_GITHUB_SECRET` — GitHub OAuth Client Secret
-* `OST_TOKEN_SECRET` — JWT session encryption key
-* `OST_REPO_SLUG` — Repository name (`ship-inn-studio`)
-* `OST_REPO_OWNER` — Repository owner (`itsmyapp-code`)
-* `OST_REPO_BRANCH` — Primary deployment branch (`main`)
-* `GITHUB_TOKEN` / `OST_GITHUB_TOKEN` — GitHub Personal Access Token for headless API commits from `/api/upload-menu` and `/api/upload-gallery`.
-
----
-
-## 💾 Backups
-
-* **Latest Full Site Backup:** [`Ship-Inn-Website-Backup-2026-09-23.zip`](file:///c:/Users/mcozens/Documents/Websites_Apps/Websites/The%20Ship%20Inn%20Porlock%20Weir/Ship-Inn-Website/Ship-Inn-Website-Backup-2026-09-23.zip) (~140.6 MB)
-* **Previous Backup:** `Ship-Inn-Website-Backup-2026-01-18.zip`
-
----
-
-## 📝 Common Development & Maintenance Commands
+## Common Maintenance Commands
 
 ```powershell
 # Start local development server
 npm run dev
 
-# Run production build and type checking
+# TypeScript check
+npx tsc --noEmit
+
+# Run production build
 npm run build
-
-# Start production server locally
-npm run start
-
-# Regenerate Word Document user manual
-node scripts/generate-manual-docx.mjs
 ```
