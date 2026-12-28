@@ -2,6 +2,7 @@ import Link from 'next/link'
 import HeroCarousel from '@/components/HeroCarousel'
 import NewsletterSignup from '@/components/NewsletterSignup'
 import SmartImage from '@/components/SmartImage'
+import CalendarCTAButton from '@/components/CalendarCTAButton'
 import TestimonialCarousel from '@/components/testimonials/TestimonialCarousel'
 import { getPageData } from '@/lib/outstatic'
 import { getPublishedTestimonialsWithGoogle } from '@/lib/testimonials'
@@ -54,12 +55,15 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative min-h-[calc(100svh-5rem)] w-full flex items-center justify-center py-8 sm:py-10 lg:py-12 overflow-hidden">
+      <section className="relative min-h-[calc(100svh-5rem)] w-full flex items-center justify-center pt-32 pb-10 sm:py-10 lg:py-12 overflow-hidden">
         {/* Background Images Carousel */}
         <HeroCarousel images={heroImages} alt={heroAlt} />
 
         {/* Overlay */}
         <div className="absolute inset-0 bg-black/40"></div>
+
+        {/* 2027 Folding Calendar CTA */}
+        <CalendarCTAButton href="/calendar" />
 
         <div className="relative z-10 w-full flex items-center justify-center">
           <div className="text-center max-w-6xl mx-auto px-6">

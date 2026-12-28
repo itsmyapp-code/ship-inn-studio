@@ -141,7 +141,7 @@ const SHARED_WEEKLY_OFFERS: CalendarWeeklyOffer[] = [
     schedule: 'Starting Wednesday 13th January 2027',
     description:
       'Proper homemade West Country pub pies paired with a pint of local ale or a glass of house wine every Wednesday evening.',
-    image: '/images/shipinn-207.webp',
+    image: '/images/calendar-2027/pie1.webp',
     icon: 'pie'
   },
   {
@@ -224,7 +224,7 @@ const SHARED_COMING_SOON: CalendarComingSoonItem[] = [
     title: 'Valentine’s Menu',
     description:
       'We are currently working on our Valentine’s menu — check back soon or call 01643 863288 to register your interest and reserve a cosy fireside table.',
-    image: '/images/Ship_Inn_Interior_04.webp',
+    image: '/images/calendar-2027/valentines.webp',
     ctaText: 'Register Interest / Enquire',
     ctaHref: '/contact?type=restaurant-reservation&event=Valentine%27s+Menu+2027&source=calendar#contact-form'
   },

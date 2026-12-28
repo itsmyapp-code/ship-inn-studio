@@ -66,6 +66,18 @@ export interface CampaignDraft {
   promoVoucher?: PromoVoucherAttachment
 }
 
+function toAbsoluteSiteUrl(rawPath?: string): string {
+  if (!rawPath) return ''
+  if (rawPath.startsWith('http://') || rawPath.startsWith('https://')) return rawPath
+  const normalized = rawPath.startsWith('/') ? rawPath : `/${rawPath}`
+  // Encode spaces and special filename characters while keeping slashes intact
+  const encodedPath = normalized
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+  return `https://www.theshipinnporlockweir.co.uk${encodedPath}`
+}
+
 export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): CampaignDraft {
   const sections: string[] = []
 
@@ -101,6 +113,50 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
 
   const calendarUrl = `https://www.theshipinnporlockweir.co.uk/calendar?month=${encodeURIComponent(month.id)}`
 
+  // Automatically collect all images from the month's offers, coming soon items, and rooms update
+  const galleryImages: EmailGalleryImage[] = []
+  const seenUrls = new Set<string>()
+  const pushImage = (item: EmailGalleryImage) => {
+    if (!item.url || seenUrls.has(item.url)) return
+    seenUrls.add(item.url)
+    galleryImages.push(item)
+  }
+
+  for (const offer of month.weeklyOffers) {
+    if (offer.image) {
+      pushImage({
+        url: toAbsoluteSiteUrl(offer.image),
+        caption: offer.title,
+        description: offer.highlight ? `${offer.highlight} — ${offer.schedule}` : offer.schedule,
+        linkUrl: `${calendarUrl}#in-the-bars`
+      })
+    }
+  }
+
+  for (const soon of month.comingSoon) {
+    if (soon.image) {
+      pushImage({
+        url: toAbsoluteSiteUrl(soon.image),
+        caption: `${soon.title} (${soon.badge})`,
+        description: soon.description,
+        linkUrl: soon.ctaHref
+          ? soon.ctaHref.startsWith('http')
+            ? soon.ctaHref
+            : `https://www.theshipinnporlockweir.co.uk${soon.ctaHref}`
+          : calendarUrl
+      })
+    }
+  }
+
+  if (month.roomsUpdate?.image) {
+    pushImage({
+      url: toAbsoluteSiteUrl(month.roomsUpdate.image),
+      caption: month.roomsUpdate.title,
+      description: month.roomsUpdate.description,
+      linkUrl: 'https://www.theshipinnporlockweir.co.uk/rooms'
+    })
+  }
+
   return {
     templateId: 'events',
     subject: `${month.headline} — ${month.monthLabel} ${month.year} at The Ship Inn, Porlock Weir`,
@@ -112,11 +168,13 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
     heroImageSize: 'lg',
     heroLinkUrl: calendarUrl,
     heroCaption: `Tap above to view our full ${month.monthLabel} ${month.year} guide online`,
+    galleryLayout: 'side_by_side',
+    galleryImages,
     bodyParagraphs: sections.join('\n\n'),
     primaryCtaText: `View Full ${month.monthLabel} ${month.year} Calendar →`,
     primaryCtaUrl: calendarUrl,
     secondaryCtaText: 'Book a Table or Call 01643 863288',
-    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact'
+    secondaryCtaUrl: 'https://www.theshipinnporlockweir.co.uk/contact?type=restaurant-reservation&source=calendar_email#contact-form'
   }
 }
 

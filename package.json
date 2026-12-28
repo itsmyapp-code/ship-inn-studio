@@ -4,7 +4,6 @@
   "description": "The Ship Inn Porlock Weir - Historic B&B website",
   "main": "index.js",
   "scripts": {
-    "prebuild": "node scripts/optimize-images.mjs",
     "optimize-images": "node scripts/optimize-images.mjs",
     "dev": "next dev",
     "build": "next build",

@@ -1,8 +1,8 @@
 # Project Time Log — The Ship Inn Porlock Weir
 
-- **Total Sessions Logged:** 2
-- **Cumulative Active Time:** 0 hr 22 mins (0.37 hrs)
-- **Last Updated:** 2026-12-27 10:41 UTC
+- **Total Sessions Logged:** 3
+- **Cumulative Active Time:** 0 hr 28 mins (0.47 hrs)
+- **Last Updated:** 2026-12-28 11:05 UTC
 
 ---
 
@@ -12,4 +12,5 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-23 | 17:46 | 18:05 | 20 mins | Full Vercel Analytics & GA4 audit + fixes (cookie consent sync, SPA route-change pageviews, custom event tracking across Calendar, Reviews, News/Events, Newsletter, Preferences, Watch); Food & Drink pinned menus + shared booking bar + Residents Only Breakfast separation; Rooms direct booking CTAs + Q-Book switch; Smart URL pre-filled Contact Form. |
 | 2026-12-27 | 10:39 | 10:41 | 2 mins | Removed Christmas CTA button from homepage while keeping `/christmas` live for SEO; deployed to main. |
+| 2026-12-28 | 10:59 | 11:05 | 6 mins | Updated `/calendar` Pie & Pint (`pie1.webp`) and Valentine’s (`valentines.webp`) images; added 2027 Flip Calendar CTA to homepage; updated Email Studio calendar mailshot to auto-include all month images; removed unused `prebuild` AVIF script from `package.json`. |
 
