@@ -1352,6 +1352,45 @@ export default function CampaignStudioClient() {
                           placeholder="Optional text next to or under this photo..."
                           className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500 resize-none"
                         />
+                        <div className="flex flex-col sm:flex-row gap-1.5">
+                          <input
+                            type="url"
+                            value={img.linkUrl || ''}
+                            onChange={(e) => {
+                              const val = e.target.value
+                              setDraft((prev) => {
+                                const next = [...(prev.galleryImages || [])]
+                                next[idx] = { ...next[idx], linkUrl: val }
+                                return { ...prev, galleryImages: next }
+                              })
+                            }}
+                            placeholder="Click link URL (e.g. https://www.theshipinnporlockweir.co.uk/contact)"
+                            className="flex-1 min-w-0 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500"
+                          />
+                          <select
+                            aria-label="Quick link destination"
+                            value=""
+                            onChange={(e) => {
+                              const val = e.target.value
+                              if (!val) return
+                              setDraft((prev) => {
+                                const next = [...(prev.galleryImages || [])]
+                                next[idx] = { ...next[idx], linkUrl: val }
+                                return { ...prev, galleryImages: next }
+                              })
+                            }}
+                            className="px-2 py-1 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-semibold text-slate-700 cursor-pointer shrink-0"
+                          >
+                            <option value="">Quick pick...</option>
+                            <option value="https://www.theshipinnporlockweir.co.uk/contact?type=restaurant-reservation&source=email_card#contact-form">Book a Table (/contact)</option>
+                            <option value="https://www.theshipinnporlockweir.co.uk/contact?type=event-enquiry&source=email_card#contact-form">Event Enquiry (/contact)</option>
+                            <option value="https://www.theshipinnporlockweir.co.uk/calendar">2027 Calendar (/calendar)</option>
+                            <option value="https://www.theshipinnporlockweir.co.uk/food-drink">Food &amp; Menus (/food-drink)</option>
+                            <option value="https://www.theshipinnporlockweir.co.uk/rooms">Rooms (/rooms)</option>
+                            <option value="https://www.theshipinnporlockweir.co.uk/news-events">News &amp; Events (/news-events)</option>
+                            <option value="https://www.theshipinnporlockweir.co.uk/preferences">Update Preferences (/preferences)</option>
+                          </select>
+                        </div>
                         <div className="flex items-center gap-1.5 text-[10px]">
                           {idx > 0 && (
                             <button

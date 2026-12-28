@@ -235,8 +235,8 @@ const SHARED_COMING_SOON: CalendarComingSoonItem[] = [
     description:
       'A firm Porlock Weir favourite and always popular — bookings will be essential once the date is confirmed.',
     image: '/images/shipinn-216.webp',
-    ctaText: 'Join Newsletter for First Notice',
-    ctaHref: '/preferences'
+    ctaText: 'Register Interest / Enquire',
+    ctaHref: '/contact?type=event-enquiry&event=Sloe+Gin+Night&source=calendar#contact-form'
   }
 ]
 
