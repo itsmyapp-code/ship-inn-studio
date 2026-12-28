@@ -139,14 +139,7 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
     sections.push(month.introNote)
   }
 
-  if (month.weeklyOffers.length > 0) {
-    const offerLines = month.weeklyOffers.map((o) => {
-      const detail = o.highlight ? `${o.highlight} — ${o.schedule}` : o.schedule
-      return `- **${o.title} (${o.badge}):** ${detail}. ${o.description}`
-    })
-    sections.push(`## ${month.barsSectionTitle}\n${offerLines.join('\n')}`)
-  }
-
+  // Keep Six Nations fixtures in the body (February & March) since fixtures do not have individual photo cards
   if (month.fixtures.length > 0) {
     const fixLines = month.fixtures.map(
       (f) => `- **${f.dateLabel}:** ${f.match} — **${f.kickOffUk}**${f.note ? ` (${f.note})` : ''}`
@@ -154,20 +147,13 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
     sections.push(`## ${month.fixturesSectionTitle || 'Live Sport in the Bars'}\n${fixLines.join('\n')}`)
   }
 
-  if (month.comingSoon.length > 0) {
-    const soonLines = month.comingSoon.map((c) => `- **${c.title} (${c.badge}):** ${c.description}`)
-    sections.push(`## ${month.comingSoonTitle}\n${soonLines.join('\n')}`)
-  }
-
-  if (month.roomsUpdate) {
-    sections.push(`## In the Rooms — ${month.roomsUpdate.title}\n${month.roomsUpdate.description}`)
-  }
-
-  sections.push('Warm regards,\nThe Team at The Ship Inn, Porlock Weir')
+  sections.push(
+    `Here is a look at what is coming up at The Ship Inn for ${month.monthLabel} ${month.year} — tap any highlight below for full details or to book a table.`
+  )
 
   const calendarUrl = `https://www.theshipinnporlockweir.co.uk/calendar?month=${encodeURIComponent(month.id)}`
 
-  // Automatically collect all images from the month's offers, coming soon items, and rooms update
+  // Each offer, upcoming date, and rooms update appears once as a clean side-by-side photo card
   const galleryImages: EmailGalleryImage[] = []
   const seenUrls = new Set<string>()
   const pushImage = (item: EmailGalleryImage) => {
@@ -178,10 +164,13 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
 
   for (const offer of month.weeklyOffers) {
     if (offer.image) {
+      const summary = offer.highlight
+        ? `${offer.highlight} (${offer.schedule}). ${offer.description}`
+        : `${offer.schedule}. ${offer.description}`
       pushImage({
         url: toEmailSafeImageUrl(offer.image),
-        caption: offer.title,
-        description: offer.highlight ? `${offer.highlight} — ${offer.schedule}` : offer.schedule,
+        caption: `${offer.title} — ${offer.badge}`,
+        description: summary,
         linkUrl: `${calendarUrl}#in-the-bars`
       })
     }
@@ -205,7 +194,7 @@ export function buildEmailDraftFromCalendarMonth(month: CalendarMonthConfig): Ca
   if (month.roomsUpdate?.image) {
     pushImage({
       url: toEmailSafeImageUrl(month.roomsUpdate.image),
-      caption: month.roomsUpdate.title,
+      caption: `In the Rooms — ${month.roomsUpdate.title}`,
       description: month.roomsUpdate.description,
       linkUrl: 'https://www.theshipinnporlockweir.co.uk/rooms'
     })
