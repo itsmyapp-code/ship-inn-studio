@@ -1352,44 +1352,105 @@ export default function CampaignStudioClient() {
                           placeholder="Optional text next to or under this photo..."
                           className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500 resize-none"
                         />
-                        <div className="flex flex-col sm:flex-row gap-1.5">
-                          <input
-                            type="url"
-                            value={img.linkUrl || ''}
-                            onChange={(e) => {
-                              const val = e.target.value
-                              setDraft((prev) => {
-                                const next = [...(prev.galleryImages || [])]
-                                next[idx] = { ...next[idx], linkUrl: val }
-                                return { ...prev, galleryImages: next }
-                              })
-                            }}
-                            placeholder="Click link URL (e.g. https://www.theshipinnporlockweir.co.uk/contact)"
-                            className="flex-1 min-w-0 px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 focus:outline-none focus:bg-white focus:border-blue-500"
-                          />
-                          <select
-                            aria-label="Quick link destination"
-                            value=""
-                            onChange={(e) => {
-                              const val = e.target.value
-                              if (!val) return
-                              setDraft((prev) => {
-                                const next = [...(prev.galleryImages || [])]
-                                next[idx] = { ...next[idx], linkUrl: val }
-                                return { ...prev, galleryImages: next }
-                              })
-                            }}
-                            className="px-2 py-1 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-semibold text-slate-700 cursor-pointer shrink-0"
-                          >
-                            <option value="">Quick pick...</option>
-                            <option value="https://www.theshipinnporlockweir.co.uk/contact?type=restaurant-reservation&source=email_card#contact-form">Book a Table (/contact)</option>
-                            <option value="https://www.theshipinnporlockweir.co.uk/contact?type=event-enquiry&source=email_card#contact-form">Event Enquiry (/contact)</option>
-                            <option value="https://www.theshipinnporlockweir.co.uk/calendar">2027 Calendar (/calendar)</option>
-                            <option value="https://www.theshipinnporlockweir.co.uk/food-drink">Food &amp; Menus (/food-drink)</option>
-                            <option value="https://www.theshipinnporlockweir.co.uk/rooms">Rooms (/rooms)</option>
-                            <option value="https://www.theshipinnporlockweir.co.uk/news-events">News &amp; Events (/news-events)</option>
-                            <option value="https://www.theshipinnporlockweir.co.uk/preferences">Update Preferences (/preferences)</option>
-                          </select>
+                        <div className="space-y-1 pt-0.5">
+                          {(() => {
+                            const QUICK_LINK_OPTIONS = [
+                              {
+                                label: 'Book a Table (/contact)',
+                                value: 'https://www.theshipinnporlockweir.co.uk/contact?type=restaurant-reservation&source=email_card#contact-form'
+                              },
+                              {
+                                label: 'Event Enquiry (/contact)',
+                                value: 'https://www.theshipinnporlockweir.co.uk/contact?type=event-enquiry&source=email_card#contact-form'
+                              },
+                              {
+                                label: '2027 Calendar (/calendar)',
+                                value: 'https://www.theshipinnporlockweir.co.uk/calendar'
+                              },
+                              {
+                                label: 'Food & Menus (/food-drink)',
+                                value: 'https://www.theshipinnporlockweir.co.uk/food-drink'
+                              },
+                              {
+                                label: 'Rooms (/rooms)',
+                                value: 'https://www.theshipinnporlockweir.co.uk/rooms'
+                              },
+                              {
+                                label: 'News & Events (/news-events)',
+                                value: 'https://www.theshipinnporlockweir.co.uk/news-events'
+                              },
+                              {
+                                label: 'Update Preferences (/preferences)',
+                                value: 'https://www.theshipinnporlockweir.co.uk/preferences'
+                              }
+                            ]
+                            const currentUrl = (img.linkUrl || '').trim()
+                            const matchedOption = QUICK_LINK_OPTIONS.find((o) => o.value === currentUrl)
+                            const selectValue = matchedOption ? matchedOption.value : '__custom__'
+                            const shortDisplay = (() => {
+                              if (!currentUrl) return 'Default campaign button'
+                              try {
+                                const parsed = new URL(currentUrl)
+                                return `${parsed.pathname}${parsed.search ? parsed.search.slice(0, 28) + (parsed.search.length > 28 ? '…' : '') : ''}`
+                              } catch {
+                                return currentUrl
+                              }
+                            })()
+
+                            return (
+                              <>
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                                    Photo Click Link
+                                  </span>
+                                  <span
+                                    title={currentUrl}
+                                    className="text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full truncate max-w-[210px]"
+                                  >
+                                    → {matchedOption ? matchedOption.label : shortDisplay}
+                                  </span>
+                                </div>
+                                <select
+                                  aria-label="Photo click destination"
+                                  value={selectValue}
+                                  onChange={(e) => {
+                                    const val = e.target.value
+                                    if (val === '__custom__') return
+                                    setDraft((prev) => {
+                                      const next = [...(prev.galleryImages || [])]
+                                      next[idx] = { ...next[idx], linkUrl: val }
+                                      return { ...prev, galleryImages: next }
+                                    })
+                                  }}
+                                  className="w-full px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200/70 border border-slate-200 rounded-lg text-[11px] font-semibold text-slate-800 cursor-pointer"
+                                >
+                                  {QUICK_LINK_OPTIONS.map((opt) => (
+                                    <option key={opt.value} value={opt.value}>
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                  <option value="__custom__">
+                                    Custom URL ({shortDisplay})
+                                  </option>
+                                </select>
+                                <input
+                                  type="url"
+                                  value={img.linkUrl || ''}
+                                  title={img.linkUrl || ''}
+                                  onChange={(e) => {
+                                    const val = e.target.value
+                                    setDraft((prev) => {
+                                      const next = [...(prev.galleryImages || [])]
+                                      next[idx] = { ...next[idx], linkUrl: val }
+                                      return { ...prev, galleryImages: next }
+                                    })
+                                  }}
+                                  placeholder="https://www.theshipinnporlockweir.co.uk/..."
+                                  className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg text-[10px] font-mono text-slate-600 focus:outline-none focus:bg-white focus:border-blue-500"
+                                />
+                              </>
+                            )
+                          })()}
                         </div>
                         <div className="flex items-center gap-1.5 text-[10px]">
                           {idx > 0 && (
