@@ -102,7 +102,7 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
             </p>
           </div>
 
-          <div className="flex items-stretch gap-4 overflow-x-auto pb-2">
+          <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-stretch gap-2 sm:gap-4">
             {months.map((m) => {
               const isActive = m.id === activeMonth.id
               return (
@@ -111,7 +111,7 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
                   type="button"
                   disabled={!m.published}
                   onClick={() => handleSelectMonth(m)}
-                  className={`group flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl border-2 text-left shrink-0 transition ${
+                  className={`group flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-1.5 sm:gap-3.5 px-2 py-2.5 sm:px-3.5 sm:py-2.5 rounded-2xl border-2 text-center sm:text-left transition ${
                     isActive
                       ? 'bg-[#0a192f] border-amber-500 text-white shadow-md cursor-pointer'
                       : m.published
@@ -122,22 +122,23 @@ export default function CalendarPageClient({ months, initialMonthId }: CalendarP
                   <img
                     src={m.cardImage}
                     alt={`${m.shortLabel} calendar card`}
-                    className="w-12 h-16 object-contain rounded-md shrink-0 drop-shadow-xs"
+                    className="w-11 h-14 sm:w-12 sm:h-16 object-contain rounded-md shrink-0 drop-shadow-xs"
                   />
-                  <div className="pr-2">
+                  <div className="sm:pr-2 min-w-0">
                     <span
-                      className={`inline-block text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full mb-1 ${
+                      className={`inline-block text-[9px] sm:text-[10px] font-semibold uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full mb-1 ${
                         isActive
                           ? 'bg-amber-400/20 text-amber-300'
                           : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
-                      {isActive ? 'Viewing Now' : 'View Month'}
+                      <span className="sm:hidden">{isActive ? 'Viewing' : 'View'}</span>
+                      <span className="hidden sm:inline">{isActive ? 'Viewing Now' : 'View Month'}</span>
                     </span>
-                    <div className={`text-sm font-semibold ${isActive ? 'text-white' : 'text-slate-900'}`}>
+                    <div className={`text-xs sm:text-sm font-semibold leading-tight ${isActive ? 'text-white' : 'text-slate-900'}`}>
                       {m.monthLabel}
                     </div>
-                    <div className={`text-xs ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>{m.year}</div>
+                    <div className={`text-[11px] sm:text-xs ${isActive ? 'text-slate-300' : 'text-slate-500'}`}>{m.year}</div>
                   </div>
                 </button>
               )
